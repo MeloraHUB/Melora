@@ -483,7 +483,14 @@ mod tests {
         };
         let tagged = |tag: Vec<u8>| {
             let samples = [0u8; 1600];
-            let mut wav = [b"ID3\x03\0\0\0\0\0".as_slice(), &[tag.len() as u8], &tag].concat();
+            let size = tag.len() as u32;
+            let syncsafe = [
+                ((size >> 21) & 0x7f) as u8,
+                ((size >> 14) & 0x7f) as u8,
+                ((size >> 7) & 0x7f) as u8,
+                (size & 0x7f) as u8,
+            ];
+            let mut wav = [b"ID3\x03\0\0".as_slice(), &syncsafe, &tag].concat();
             wav.extend_from_slice(b"RIFF");
             wav.extend_from_slice(&(36 + samples.len() as u32).to_le_bytes());
             wav.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data");
