@@ -298,6 +298,20 @@ impl Rustify {
             self.cache_limit_mb = limits[picked];
         }
 
+        // ── Updates ───────────────────────────────────────────────
+        settings_group(ui, "Updates");
+        let a = padded_row(ui, TOUCH);
+        let (tapped, down) = tap(ui, "check-updates", a, "Check for updates");
+        if down > 0.01 {
+            ui.painter().fill(a, 14.0, Color::white(0.08 * down));
+        }
+        text(ui, a, "Check for updates", 16.0, Weight::Semibold, WHITE);
+        if tapped {
+            if let Some(device) = &self.device {
+                device.check_updates();
+            }
+        }
+
         ui.space(40.0);
         let settings_after = (
             self.audio_quality,
