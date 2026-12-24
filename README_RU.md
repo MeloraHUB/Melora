@@ -19,8 +19,8 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="Лицензия MIT"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="GitHub Discussions"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
 </p>
 
 <p align="center">
