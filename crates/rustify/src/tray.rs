@@ -131,7 +131,7 @@ mod imp {
     use zbus::interface;
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Str, Value};
 
-    const BUS_NAME: &str = "org.kde.StatusNotifierItem.rustify";
+    const BUS_NAME: &str = "org.kde.StatusNotifierItem.melora";
     const ITEM_PATH: &str = "/StatusNotifierItem";
     const ITEM: &str = "org.kde.StatusNotifierItem";
     const WATCHER: &str = "org.kde.StatusNotifierWatcher";
@@ -161,7 +161,7 @@ mod imp {
     fn tip() -> String {
         TIP.lock()
             .map(|s| s.clone())
-            .unwrap_or_else(|_| "Rustify".into())
+            .unwrap_or_else(|_| "Melora".into())
     }
 
     fn icon_pixmap() -> Vec<Pixmap> {
@@ -189,11 +189,11 @@ mod imp {
         }
         #[zbus(property)]
         fn id(&self) -> String {
-            "rustify".into()
+            "melora".into()
         }
         #[zbus(property)]
         fn title(&self) -> String {
-            "Rustify".into()
+            "Melora".into()
         }
         #[zbus(property)]
         fn status(&self) -> String {
@@ -209,7 +209,7 @@ mod imp {
         }
         #[zbus(property)]
         fn icon_name(&self) -> String {
-            "rustify".into()
+            "melora".into()
         }
         #[zbus(property)]
         fn icon_pixmap(&self) -> Vec<Pixmap> {
@@ -238,7 +238,7 @@ mod imp {
         #[zbus(property)]
         fn tool_tip(&self) -> (String, Vec<Pixmap>, String, String) {
             let t = tip();
-            ("rustify".into(), icon_pixmap(), t.clone(), t)
+            ("melora".into(), icon_pixmap(), t.clone(), t)
         }
         #[zbus(property)]
         fn item_is_menu(&self) -> bool {
@@ -285,9 +285,9 @@ mod imp {
             let label = match id {
                 1 => {
                     if VISIBLE.load(Ordering::Relaxed) {
-                        tr("Hide Rustify")
+                        tr("Hide Melora")
                     } else {
-                        tr("Show Rustify")
+                        tr("Show Melora")
                     }
                 }
                 2 => {
@@ -299,7 +299,7 @@ mod imp {
                 }
                 3 => tr("Next track"),
                 4 => tr("Previous track"),
-                5 => tr("Quit Rustify"),
+                5 => tr("Quit Melora"),
                 _ => "",
             };
             p.insert("label".into(), sval(label));
@@ -422,7 +422,7 @@ mod imp {
         }
     }
 
-    /// Shows the window of the Rustify that is already running.
+    /// Shows the window of the Melora that is already running.
     pub fn raise_running() -> bool {
         zbus::blocking::connection::Builder::session()
             .and_then(|b| b.method_timeout(Duration::from_secs(1)).build())
@@ -436,7 +436,7 @@ mod imp {
             return;
         }
         let _ = std::thread::Builder::new()
-            .name("rustify-tray".into())
+            .name("melora-tray".into())
             .spawn(|| {
                 let conn = loop {
                     match serve() {
@@ -587,7 +587,7 @@ mod imp {
             fn previous(&self, _sender: Option<&AnyObject>) {
                 push(Command::Previous);
             }
-            #[unsafe(method(quitRustify:))]
+            #[unsafe(method(quitMelora:))]
             fn quit(&self, _sender: Option<&AnyObject>) {
                 EXITING.store(true, Ordering::Relaxed);
                 push(Command::Quit);
@@ -644,7 +644,7 @@ mod imp {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
         if let Some(button) = item.button(mtm) {
             button.setTitle(&NSString::from_str("♪"));
-            button.setToolTip(Some(&NSString::from_str("Rustify")));
+            button.setToolTip(Some(&NSString::from_str("Melora")));
         }
         let menu = NSMenu::new(mtm);
         menu.setAutoenablesItems(false);
@@ -653,7 +653,7 @@ mod imp {
         let visibility = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Hide Rustify"),
+            crate::i18n::tr("Hide Melora"),
             sel!(toggleVisibility:),
             target,
         );
@@ -683,8 +683,8 @@ mod imp {
         let quit = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Quit Rustify"),
-            sel!(quitRustify:),
+            crate::i18n::tr("Quit Melora"),
+            sel!(quitMelora:),
             target,
         );
         item.setMenu(Some(&menu));
@@ -709,9 +709,9 @@ mod imp {
 
     fn sync_visibility(tray: &MacTray) {
         let label = if VISIBLE.load(Ordering::Relaxed) {
-            crate::i18n::tr("Hide Rustify")
+            crate::i18n::tr("Hide Melora")
         } else {
-            crate::i18n::tr("Show Rustify")
+            crate::i18n::tr("Show Melora")
         };
         tray.visibility.setTitle(&NSString::from_str(label));
     }
@@ -731,7 +731,7 @@ mod imp {
                 tray.previous
                     .setTitle(&NSString::from_str(crate::i18n::tr("Previous track")));
                 tray.quit
-                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit Rustify")));
+                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit Melora")));
             }
         });
     }
@@ -854,7 +854,7 @@ mod imp {
         data.hIcon = HICON(HICON_RAW.load(Ordering::Relaxed) as *mut _);
         let tip = TIP.lock().map(|s| s.clone()).unwrap_or_default();
         let tip = if tip.is_empty() {
-            "Rustify".to_owned()
+            "Melora".to_owned()
         } else {
             tip
         };
@@ -918,9 +918,9 @@ mod imp {
             menu,
             1,
             if visible {
-                tr("Hide Rustify")
+                tr("Hide Melora")
             } else {
-                tr("Show Rustify")
+                tr("Show Melora")
             },
         );
         menu_separator(menu);
@@ -936,7 +936,7 @@ mod imp {
         menu_item(menu, 3, tr("Next track"));
         menu_item(menu, 4, tr("Previous track"));
         menu_separator(menu);
-        menu_item(menu, 5, tr("Quit Rustify"));
+        menu_item(menu, 5, tr("Quit Melora"));
         let mut point = POINT::default();
         let _ = unsafe { GetCursorPos(&mut point) };
         unsafe {
