@@ -158,7 +158,7 @@ fn a_phone_on_its_side_has_its_controls_at_the_right() {
     p.tap(751.0, 298.0);
     assert_eq!(p.app.playback.index, 1);
     // The queue takes the place of the cover.
-    p.tap(837.0, 60.0);
+    p.tap(876.0, 52.0);
     assert!(p.app.nav.queue);
     let next = p.app.playback.queue[2];
     p.tap(150.0, 109.0);
