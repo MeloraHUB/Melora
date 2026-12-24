@@ -13,6 +13,11 @@ use std::path::{Path, PathBuf};
 
 const AUDIO_EXTS: &[&str] = &["mp3", "flac", "ogg", "oga", "wav", "m4a", "aac"];
 
+/// Returns whether a path has a supported local-audio extension.
+pub fn is_audio_file(path: &Path) -> bool {
+    path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| AUDIO_EXTS.iter().any(|known| ext.eq_ignore_ascii_case(known)))
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LocalFile {
     pub uri: String,
