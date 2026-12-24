@@ -450,151 +450,33 @@ impl Desk {
         let response_x = spectrum_x - 5. - response_w;
         let hint = if tiny { line(308. + top, 30.) } else { sub(b, 0., 0., (response_x - 8.).max(0.), 30.) };
         if remote {
-            if link_text_ex(ui, "eq-connect", hint, tr("Play on Rustify to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
+            if link_text_ex(ui, "eq-connect", hint, tr("Play on Melora to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
                 self.connect.refresh();
                 self.v.pane = Pane::Connect;
             }
-            self.extra.eq_preamp =
-                (!auto).then(|| self.v.eq.manual.unwrap_or((amp * 2.).round() * 0.5));
-            self.extra.eq_name = None;
-            self.extra.eq_preset = EQ_CUSTOM;
-        }
-        text(
-            ui,
-            sub(foot, 52., 0., 128., 36.),
-            tr("Auto preamp"),
-            14.,
-            Weight::Semibold,
-            WHITE,
-        );
-        let value = self.extra.eq_preamp.unwrap_or(amp);
-        center(
-            ui,
-            sub(foot, 166., 0., 83., 36.),
-            &db(value),
-            14.,
-            Weight::Semibold,
-            accent_color(),
-        );
-        if !auto {
-            let r = if narrow {
-                sub(foot, 0., 40., w, 34.)
+        } else if !tiny {
+            let hint_text = if self.v.eq.response {
+                tr("Frequency response   ·   Includes preamp gain")
+            } else if narrow && !manual {
+                tr("Automatic gain compensation")
+            } else if narrow {
+                tr("Adjust gain in 0.5 dB steps")
+            } else if self.extra.eq_pro {
+                tr("12 bands   ·   Drag to adjust   ·   Double-click to reset   ·   Arrow keys for fine tuning")
             } else {
                 tr("6 bands   ·   Drag to adjust   ·   Double-click to reset")
             };
-            let mut v = value;
-            let response = ui.in_rect("eq-trim", r, |ui| {
-                ui.add(
-                    Slider::new(&mut v, -18.0..=6.)
-                        .width(r.width())
-                        .scale(0.76)
-                        .step(0.5)
-                        .tint(accent_color()),
-                )
-            });
-            held |= response.held;
-            if response.changed() {
-                self.extra.eq_preamp = Some(v);
-                self.extra.eq_name = None;
-                self.extra.eq_preset = EQ_CUSTOM;
-            }
+            text(ui, hint, hint_text, 12.5, Weight::Regular, MUTED);
         }
-        let fx_top = 386. + dy + if narrow { 41. } else { 0. };
-        let fx = sub(card, 16., fx_top, w, 36.);
-        text(
-            ui,
-            sub(fx, 2., 0., 74., 36.),
-            tr("Effect"),
-            14.,
-            Weight::Semibold,
-            WHITE,
-        );
-        let combo_w = (w * 0.32).clamp(170., 236.);
-        let mut fx_idx = EqEffect::from_index(self.extra.eq_effect as usize).index();
-        let names: Vec<&str> = EqEffect::ALL.iter().map(|e| tr(e.label())).collect();
-        let picked_fx = ui.in_rect("eq-effect", sub(fx, 76., 0., combo_w, 34.), |ui| {
-            ComboBox::new(&mut fx_idx, &names)
-                .width(combo_w)
-                .max_height((ui.ctx.screen.height() * 0.48).min(368.))
-                .show(ui)
-        });
-        if picked_fx {
-            self.extra.eq_effect = EqEffect::ALL[fx_idx.min(EqEffect::ALL.len() - 1)].index() as u8;
-        }
-        if w > 600. {
-            let selected_fx = EqEffect::from_index(self.extra.eq_effect as usize);
-            let hint = match selected_fx {
-                EqEffect::None => tr("Optional sound effect"),
-                EqEffect::Underwater => tr("Steady muffled low-pass, deep underwater tone"),
-                EqEffect::UnderwaterWave => tr("Muffled low-pass with slow underwater drift"),
-                EqEffect::LoFi => tr("Band-limited, crunchy lo-fi texture"),
-                EqEffect::Telephone => tr("Narrow band and saturation like a phone call"),
-                EqEffect::Echo => tr("Slapback echo with soft feedback"),
-                EqEffect::Chorus => tr("Shimmering modulated stereo delay"),
-                EqEffect::Reverb => tr("Cavernous reverb tail"),
-            };
-            let hint_color = if selected_fx != EqEffect::None && self.extra.eq_enabled {
-                accent_color()
-            } else {
-                MUTED
-            };
-            text(
-                ui,
-                sub(
-                    fx,
-                    76. + combo_w + 14.,
-                    0.,
-                    (w - combo_w - 106.).max(0.),
-                    36.,
-                ),
-                hint,
-                12.5,
-                Weight::Medium,
-                hint_color,
-            );
-        }
-        let response_label = if self.v.eq.response {
-            tr("Edit bands")
-        } else {
-            tr("Response")
-        };
-        let response_w = (ui.ctx.measure(response_label, 14., Weight::Semibold).x + 34.).max(111.);
-        if pill(
-            ui,
-            "eq-response",
-            sub(card, width - 17. - response_w, card.height() - 40., response_w, 32.),
-            response_label,
-            None,
-            self.v.eq.response,
-        ) {
+        if chip(ui, "eq-response", sub(b, response_x, 0., response_w, 30.), response_label, 13., self.v.eq.response) {
             self.v.eq.response ^= true;
             self.v.eq.levels.clear();
             ui.ctx.request_repaint();
         }
-        let note = if self.v.eq.response {
-            tr("Frequency response   ·   Includes preamp gain")
-        } else if narrow && auto {
-            tr("Automatic gain compensation")
-        } else if narrow {
-            tr("Adjust gain in 0.5 dB steps")
-        } else if self.extra.eq_pro {
-            tr("12 bands   ·   Drag to adjust   ·   Double-click to reset   ·   Arrow keys for fine tuning")
-        } else {
-            tr("6 bands   ·   Drag to adjust   ·   Double-click to reset")
-        };
-        let footer = sub(card, 18., card.height() - 35., w - 122., 23.);
-        if !self.extra.eq_no_spectrum && self.remote_target().is_some() {
-            let hint = if narrow {
-                tr("Spectrum: select Rustify in Connect")
-            } else {
-                tr("To see the live spectrum, select Rustify in Connect")
-            };
-            if link_text_ex(ui, "eq-connect", footer, hint, 12.5, Weight::Medium, accent_color()).0 {
-                self.connect.refresh();
-                self.v.pane = Pane::Connect;
-            }
-        } else {
-            text(ui, footer, note, 12.5, Weight::Regular, MUTED);
+        if chip(ui, "eq-spectrum", sub(b, spectrum_x, 0., spectrum_w, 30.), spectrum_label, 13., spectrum) {
+            self.extra.eq_no_spectrum = spectrum;
+            self.v.eq.levels.clear();
+            persist = true;
         }
 
         let b = line(352. + view, 36.);
