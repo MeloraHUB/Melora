@@ -179,6 +179,29 @@ jobs:
         with:
           targets: x86_64-apple-darwin, aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+      - name: Import Apple Developer ID certificate
+        env:
+          MACOS_CERTIFICATE_P12: \${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: \${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [[ -z "$MACOS_CERTIFICATE_P12" ]]; then
+            echo "No Developer ID certificate configured; packaging an ad-hoc signed build."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/melora-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/melora-cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/melora-cert.p12" -k "$KEYCHAIN" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F '"' '/Developer ID Application/ {print $2; exit}')"
+          test -n "$IDENTITY" || { echo "::error::No Developer ID Application identity found in certificate"; exit 1; }
+          echo "MACOS_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
       - name: Build universal binaries
         run: |
           cargo build --locked --release --target x86_64-apple-darwin --workspace
@@ -191,7 +214,11 @@ jobs:
             target/x86_64-apple-darwin/release/melora-cli \
             target/aarch64-apple-darwin/release/melora-cli
           lipo -info dist/mac/Melora
-      - name: Package app
+      - name: Package, sign and notarize app
+        env:
+          APPLE_ID: \${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: \${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: \${{ secrets.APPLE_TEAM_ID }}
         run: |
           chmod +x scripts/package-macos.sh
           ARCH=universal ./scripts/package-macos.sh dist/mac/Melora dist/mac/melora-cli
