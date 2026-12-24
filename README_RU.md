@@ -110,7 +110,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
   &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
 </p>
 
-После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS временно отключена, пока разбираемся с проблемой упаковки и запуска.
+Проверенные установщики и пакеты доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). Релиз включает Windows, Linux, универсальную сборку macOS для Intel и Apple Silicon, а также Android APK/AAB. Все опубликованные файлы сопровождаются контрольными суммами SHA-256.
 
 Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
 
