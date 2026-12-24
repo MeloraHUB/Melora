@@ -613,13 +613,13 @@ impl Desk {
             });
     }
     /// Opens the big player, or closes it.
-    pub fn expand_player(&mut self) {
+    pub fn expand_player(&mut self, now: f64) {
         self.v.expanded ^= true;
         if !self.v.expanded {
             self.v.fullscreen = false
         } else if self.v.pane == Pane::Lyrics {
             // The lyrics that were open in the inspector move into the big player.
-            self.show_mode(1)
+            self.show_mode(1, now)
         }
     }
     /// How far the change to the current track has come, from 0 to 1.
@@ -786,7 +786,7 @@ impl Desk {
         let (r, h) = hit(ui, "title", top, name(&t));
         text(ui, top, name(&t), size, Weight::Semibold, WHITE.lerp(accent_color(), h));
         if r.clicked() {
-            self.expand_player()
+            self.expand_player(ui.ctx.time)
         }
         let low = if t.explicit {
             explicit_badge(ui, sub(low, 0., 0., 17., low.height()));
