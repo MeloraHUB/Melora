@@ -40,16 +40,11 @@ fn main() {
         return;
     }
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir");
-    let brand_png = std::path::Path::new(&manifest).join("../../assets/melora-brand-icon-64.png");
-    println!("cargo:rerun-if-changed={}", brand_png.display());
-    let png = std::fs::read(&brand_png).expect("assets/melora-brand-icon-64.png");
-    let mut ico = Vec::with_capacity(png.len() + 22);
-    ico.extend_from_slice(&[0, 0, 1, 0, 1, 0, 64, 64, 0, 0, 1, 0, 32, 0]);
-    ico.extend_from_slice(&(png.len() as u32).to_le_bytes());
-    ico.extend_from_slice(&22u32.to_le_bytes());
-    ico.extend_from_slice(&png);
-    let icon = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("melora.ico");
-    std::fs::write(&icon, ico).expect("write Melora icon");
+    let icon = std::path::Path::new(&manifest)
+        .join("../../assets/rustify.ico")
+        .canonicalize()
+        .expect("assets/rustify.ico");
+    println!("cargo:rerun-if-changed={}", icon.display());
 
     let mut res = winresource::WindowsResource::new();
     res.set_language(0x0409);
