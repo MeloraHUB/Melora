@@ -13,9 +13,9 @@ description: |
 grade: stable
 confinement: strict
 license: MIT AND CC-BY-NC-SA-4.0
-website: https://github.com/Davidonchik/melora
-source-code: https://github.com/Davidonchik/melora
-issues: https://github.com/Davidonchik/melora/issues
+website: https://github.com/MeloraHUB/Melora
+source-code: https://github.com/MeloraHUB/Melora
+issues: https://github.com/MeloraHUB/Melora/issues
 platforms:
   amd64:
     build-on: [amd64]
@@ -23,10 +23,10 @@ platforms:
 
 apps:
   melora:
-    command: bin/Melora
+    command: bin/Rustify
     extensions: [gnome]
-    common-id: app.melora.music
-    desktop: usr/share/applications/app.melora.music.desktop
+    common-id: io.github.davidonchik.Rustify
+    desktop: usr/share/applications/io.github.davidonchik.Rustify.desktop
     plugs:
       - network
       - audio-playback
@@ -34,7 +34,7 @@ apps:
       - removable-media
       - mpris
   melora-cli:
-    command: bin/melora-cli
+    command: bin/rustify-cli
     plugs:
       - network
       - home
@@ -71,17 +71,17 @@ parts:
       - libgcc-s1
     override-build: |
       craftctl default
-      install -Dm755 "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/bin/Melora"
-      install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
-      rm -f "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/melora-cli"
-      install -Dm644 packaging/linux/app.melora.music.desktop \
-        "$CRAFT_PART_INSTALL/usr/share/applications/app.melora.music.desktop"
-      install -Dm644 packaging/linux/app.melora.music.metainfo.xml \
-        "$CRAFT_PART_INSTALL/usr/share/metainfo/app.melora.music.metainfo.xml"
-      install -Dm644 assets/melora_logo.png \
-        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/app.melora.music.png"
+      install -Dm755 "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/bin/Melora"
+      install -Dm755 "$CRAFT_PART_INSTALL/rustify-cli" "$CRAFT_PART_INSTALL/bin/rustify-cli"
+      rm -f "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/rustify-cli"
+      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.davidonchik.Rustify.desktop"
+      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.davidonchik.Rustify.metainfo.xml"
+      install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/melora.svg"
       install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
-      if [ -f crates/melora-core/src/playplay/data/NOTICE.md ]; then
+      if [ -f crates/rustify-core/src/playplay/data/NOTICE.md ]; then
         install -Dm644 crates/melora-core/src/playplay/data/NOTICE.md \
           "$CRAFT_PART_INSTALL/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
       fi
