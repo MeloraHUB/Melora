@@ -2456,35 +2456,7 @@ impl Desk {
             }
         }
     }
-    fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
-        let a = row(ui, 48.);
-        let w = a.width();
-        let size = (w * 0.47).min(266.);
-        let theme = css::active();
-        let op = theme.surface_opacity.unwrap_or(1.0);
-        let fill = theme
-            .surface_bg
-            .map(|c| c.fade(0.45 * op))
-            .unwrap_or_else(|| Color::white(0.044 * op));
-        ui.painter().fill(a, 13., fill);
-        text(
-            ui,
-            sub(a, 15., 0., w - size - 35., 48.),
-            label,
-            15.,
-            Weight::Medium,
-            text_color(),
-        );
-        sub(a, w - size - 14., 7., size, 34.)
-    }
-    fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
-        let a = self.setting(ui, label);
-        ui.in_rect(label, sub(a, a.width() - 56., 1., 56., 32.), |ui| {
-            ui.add(Toggle::new(&mut value).scale(0.86))
-        })
-        .changed()
-    }
-}
+
 
 fn shortcuts(ui: &mut Ui) {
     let items = [
@@ -2510,6 +2482,7 @@ fn shortcuts(ui: &mut Ui) {
             text(ui, desc, label, 14., Weight::Regular, MUTED);
         }
     }
+impl Desk {
     #[cfg(windows)]
     fn startup_setting(&mut self, ui: &mut Ui) {
         use crate::autostart::Mode;
