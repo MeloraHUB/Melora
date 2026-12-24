@@ -1,37 +1,44 @@
-# Android port: plan
+# Android
 
-Goal: the Rustify look on a phone, using the same `rust-glass` renderer.
+Melora's Android client is based on the Android implementation contributed to Rustify in [PR #114](https://github.com/Davidonchik/rustify/pull/114). It uses the shared `rust-glass` renderer with Vulkan and the native `rustify-mobile` crate.
 
-## Scope
+## Implemented
 
-- `crates/rustify-mobile` depends on `rust-glass`, `rustify-audio`, `rustify-playplay`,
-  `rustify-core` and `tokio`. It must not depend on `rustify-player` (the desktop
-  player service with its own queue/prefetch logic).
-- `crates/rustify-playplay` is the standalone PlayPlay decryption engine, shared by both
-  `rustify-core` (desktop streaming) and `rustify-mobile` (Android).
-- Audio source: files on the device **and** online Spotify streams via `rustify-core`
-  (SpClient + PlayPlay decryption). The preview uses made-up tracks and generated covers.
-- The desktop app must keep building and behaving as before.
+- NativeActivity host and touch-oriented mobile interface.
+- Spotify device-code sign-in, home, search, library, browse, recents, artist and album details.
+- Streaming playback, queue, lyrics and saved session state.
+- Android foreground playback service, MediaSession, audio focus and media notification controls.
+- On-disk cover cache and GPU texture refresh after app resume.
 
-## Layout
+## Project layout
 
 | Path | Role |
 |---|---|
-| `vendor/rust-glass` | Android window lifecycle, touch scrolling, fonts, safe area |
-| `crates/rustify-mobile` | Phone UI (`lib.rs`), Windows preview (`main.rs`), `android_main` |
-| `android/` | Gradle project, manifest, build script |
+| `android/` | Gradle project, manifest, Android resources |
+| `crates/rustify-mobile/` | Mobile UI, playback/session state and Android entry point |
+| `crates/rustify-playplay/` | Separately licensed PlayPlay engine and resources |
+| `vendor/rust-glass/` | Shared renderer with Android host and touch support |
+| `vendor/winit/` | Vendored windowing library with Android support |
+| `scripts/android.ps1` | Windows build, install, run and log helper |
 
-Contracts between the parts:
+## Android identity
 
-- `rust_glass::run_android(app: AndroidApp, options: Options, ui: impl App + 'static) -> Result<(), String>`
-- `Context::safe_area() -> Insets` in points, with `top`, `right`, `bottom`, `left`; zero on desktop.
-- The native library is `librustify_mobile.so`; the application id is `io.github.bourdon94m.rustify.mobile`.
+- Display name: **Melora**
+- Application ID / Java package: `app.melora.music`
+- Native library: `librustify_mobile.so` (kept for compatibility with the Rust crate and JNI entry points)
+- Minimum Android version: API 26
+- Vulkan is required by the manifest.
 
-## Milestones
+## Build on Windows
 
-1. **Preview**: phone-sized window on Windows plus PNG renders: Home, Library, Search, full player.
-2. **Prototype**: the same UI in an APK, with finger scrolling and pause/resume. Measure frame
-   times on a real phone; decide here whether to continue with `rust-glass` or move to Compose.
-3. **Audio**: local files, foreground service, MediaSession, audio focus.
-4. **Streaming**: online playback via SpClient (device-code login, fetch, PlayPlay decrypt, decode).
-5. **Screens**: settings, equalizer, queue, lyrics; Android keyboard and file picker.
+Install Android SDK platform-tools, Android NDK `29.0.14206865`, JDK 17 or newer, Rust toolchain `1.98.1`, the Android Rust targets and `cargo-ndk`. Then run:
+
+```powershell
+scripts/android.ps1 build
+scripts/android.ps1 run
+scripts/android.ps1 log
+```
+
+Set `MELORA_ANDROID_ROOT` to change the default Android SDK/AVD/Gradle directory. The script can target `arm64-v8a` or `x86_64`.
+
+The app is an independent project and is not affiliated with Spotify AB. See [ATTRIBUTION.md](../ATTRIBUTION.md) for upstream credits and licensing boundaries.
