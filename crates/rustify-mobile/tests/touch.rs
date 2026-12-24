@@ -111,7 +111,7 @@ fn every_control_of_the_player_answers() {
     p.tap(294.0, 703.0);
     let done = p.app.playback.position / p.app.playback.duration();
     assert!((done - 0.75).abs() < 0.01, "{done}");
-    p.tap(206.0, 865.0);
+    p.tap(240.0, 865.0);
     assert!(p.app.nav.queue);
     // The first song in the queue.
     let next = p.app.playback.queue[1];
@@ -145,7 +145,7 @@ fn the_clock_runs_only_while_playing() {
 fn a_phone_on_its_side_has_its_controls_at_the_right() {
     let mut p = Phone::sized(vec2(915.0, 412.0));
     // The tab bar stands beside the mini player.
-    p.tap(858.0, 352.0);
+    p.tap(785.0, 352.0);
     assert_eq!(p.app.nav.tab, Tab::Library);
     p.tap(617.0, 352.0);
     assert!(p.app.playback.playing && !p.app.nav.player);
