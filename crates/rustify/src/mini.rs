@@ -559,7 +559,7 @@ fn marker_start(ab:rustify_player::AbRepeat)->Option<u64> {
     match ab { Off=>None,Start(a)|Active{start_ms:a,..}=>Some(a) }
 }
 
-fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
+fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->Option<MiniAction>{
     use crate::sung::{look_of, looks, rest, rows as sung_rows};
     use rust_glass::{accessibility::Role,widgets::scroll::{scroll_to,set_scroll_offset}};
     use std::rc::Rc;
@@ -568,7 +568,7 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
     let b=sub(a,10.,33.,a.width()-20.,(a.height()-42.).max(1.));
     let page=snapshot.lyrics.page.as_ref();
     let Some(Page::Lyrics(l))=page.map(Arc::as_ref).filter(|p|matches!(p,Page::Lyrics(x)if !x.lines.is_empty())) else{
-        return ui.in_rect("mini-lyrics-empty",b,|ui|{
+        let retry=ui.in_rect("mini-lyrics-empty",b,|ui|{
             let title=if snapshot.lyrics.loading{
                 if snapshot.lyrics.local{tr("Loading local lyrics…")}else{tr("Loading lyrics…")}
             }else{tr("Lyrics unavailable")};
@@ -591,6 +591,7 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
             }
             false
         });
+        return retry.then_some(MiniAction::LoadLyrics);
     };
     let source=if snapshot.lyrics.local{tr("Local lyrics")}else{
         l.provider_display_name.as_deref().or(l.provider.as_deref()).unwrap_or(tr("Lyrics"))
@@ -603,7 +604,8 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
     let mode=if reduce{LyricMode::Line}else{snapshot.lyric_mode};
     let now=snapshot.position_ms.saturating_add_signed(snapshot.lyric_offset);
     let rows=sung_rows(l,snapshot.duration_ms.max(1));
-    if rows.is_empty(){return false;}
+    if rows.is_empty(){return None;}
+    let mut seek=None;
     ui.in_rect(("mini-lyrics",snapshot.track_key.as_str(),page_id),b,|ui|{
         let style=TextStyle::new(17.).weight(Weight::Bold).wrap((b.width()-12.).max(8.));
         let small_style=TextStyle{size:17.*0.72,weight:Weight::Semibold,..style};
@@ -685,6 +687,14 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
                         let aid=ui.make_id(("mini-lyric-line",i));
                         if let Some(node)=ui.access(aid,Role::Label,vr){node.label(words).selected(on);}
                     }
+                    let (clicked, _) = hit(ui, ("mini-lyric-click", snapshot.track_key.as_str(), ri, j), vr, words);
+                    if clicked.clicked() && synced && snapshot.can_seek {
+                        let target = l.lines[j].start_ms
+                            .saturating_add_signed(-snapshot.lyric_offset)
+                            .min(snapshot.duration_ms.saturating_sub(1));
+                        seek = Some(MiniAction::Seek(target));
+                        ui.ctx.set(manual, 0.01f64);
+                    }
                 }
             }
             ui.space(tail);
@@ -701,7 +711,7 @@ fn mini_lyrics_panel(ui:&mut Ui,a:Rect,snapshot:&Snapshot)->bool{
             ui.ctx.set(id.with("last"),n);ui.ctx.set(manual,0f64);
         }
     });
-    false
+    seek
 }
 
 fn remote_lyrics_route(uri: &str) -> Option<Route> {
@@ -710,8 +720,37 @@ fn remote_lyrics_route(uri: &str) -> Option<Route> {
 
 /// Shared normal/local/remote adapter renderer. A remote command is emitted
 /// only from an enabled widget; the adapter rechecks the current restrictions.
+fn mini_background(ctx: &mut Context, glow: ImageId, wall: Option<ImageId>, tint: u32) {
+    background_bleed(ctx, glow, tint, 64.);
+    if css::spotify() {
+        return;
+    }
+    let Some(wall) = wall else { return };
+    let theme = css::active();
+    let solid = theme.has_custom_bg()
+        && theme.bg_top.is_some_and(|c| c.a >= 0.99)
+        && theme.bg_bottom.is_some_and(|c| c.a >= 0.99);
+    if solid {
+        return;
+    }
+    let alpha = theme.wallpaper_opacity.unwrap_or(1.).clamp(0., 1.);
+    if alpha <= 0.001 {
+        return;
+    }
+    let s = ctx.screen;
+    let mut p = ctx.background();
+    p.image(s, 0., wall, rect(0.03, 0.06, 0.94, 0.88), Color::white(alpha));
+    p.gradient(
+        s,
+        0.,
+        Color::hex(0x080714).fade(0.48 * alpha),
+        Color::hex(0x080714).fade(0.75 * alpha),
+        vec2(-0.14, 1.),
+    );
+}
+
 pub fn draw(
-    ctx: &mut Context, glow: ImageId, snapshot: &Snapshot,
+    ctx: &mut Context, glow: ImageId, wall: Option<ImageId>, tint: u32, snapshot: &Snapshot,
     artwork: impl FnOnce(&mut Ui, Rect),
 ) -> Option<MiniAction> {
     use rustify_player::{AbRepeatAction,MIN_AB_GAP_MS};
@@ -721,7 +760,7 @@ pub fn draw(
     let l=layout(compact);
     // The regular Rustify palette, custom CSS and device-local Glass
     // settings now feed the mini player exactly as they do the main shell.
-    background_bleed(ctx,glow,0x8056fa,64.);
+    mini_background(ctx, glow, wall, tint);
     let cover=l.shape==MiniShape::Cover;
     let art=artwork_bounds(l);
     let radius=artwork_radius(art);
@@ -852,7 +891,7 @@ pub fn draw(
         center(ui,l.duration,&format_ms(duration),10.,Weight::Medium,MUTED);
         if snapshot.lyrics.open && a.bottom()>compact.bottom()+44. {
             let panel=rect(a.left()+12.,compact.bottom()+3.,a.width()-24.,a.bottom()-compact.bottom()-13.);
-            if mini_lyrics_panel(ui,panel,snapshot){action=Some(MiniAction::LoadLyrics);}
+            if let Some(next)=mini_lyrics_panel(ui,panel,snapshot){action=Some(next);}
         }
     });
     if escape {
@@ -912,6 +951,8 @@ impl Desk {
                     panel
                 }
             }else{self.v.mini_lyrics.clear();LyricsPanel{open:true,..Default::default()}};
+        let tint = song.as_ref().and_then(|t| t.color.or_else(|| self.art.color(&t.art))).unwrap_or(0x8056fa);
+        let wall = song.as_ref().and_then(|t| self.art.mini_backdrop(ctx, &t.art));
         let snap=Snapshot {
             track_key:song.as_ref().map(|t|format!("{}:{}",t.uri,self.audio.playback_generation)).unwrap_or_default(),
             title:song.as_ref().map(|t|t.title.clone()).unwrap_or_else(||tr("Nothing playing").into()),
@@ -922,7 +963,7 @@ impl Desk {
             duration_ms:self.audio.duration_ms,volume,ab_available:self.ab_available(),ab:self.audio.ab_repeat,
             lyrics:lyric_panel,lyric_mode:self.extra.lyric_mode,lyric_offset:self.extra.offset as i64,
         };
-        draw(ctx,glow,&snap,|ui,a| {
+        draw(ctx,glow,wall,tint,&snap,|ui,a| {
             if let Some(t)=&song {
                 if local_files::is_playable_local(&t.uri) {
                     self.v.mini_artwork.draw_uri(ui,a,Some(&t.uri));
@@ -1127,7 +1168,7 @@ mod tests {
         impl App for Demo {
             fn update(&mut self,ctx:&mut Context,_:&FrameInfo) {
                 let cover=self.cover;
-                if let Some(a)=draw(ctx,self.glow,&self.snapshot,|ui,r|ui.painter().image(r,0.,cover,UV,WHITE)) {
+                if let Some(a)=draw(ctx,self.glow,None,0x8056fa,&self.snapshot,|ui,r|ui.painter().image(r,0.,cover,UV,WHITE)) {
                     self.actions.push(a);
                     match a {
                         MiniAction::Toggle=>self.snapshot.playing=!self.snapshot.playing,
@@ -1319,7 +1360,7 @@ mod tests {
         use rust_glass::{headless::Headless,input::Event as E,accessibility::Role};
         struct Demo{snapshot:Snapshot,glow:ImageId,actions:Vec<MiniAction>}
         impl App for Demo{fn update(&mut self,ctx:&mut Context,_:&FrameInfo){
-            if let Some(a)=draw(ctx,self.glow,&self.snapshot,default_art){
+            if let Some(a)=draw(ctx,self.glow,None,0x8056fa,&self.snapshot,default_art){
                 self.actions.push(a);
                 if a==MiniAction::Lyrics{self.snapshot.lyrics.open=!self.snapshot.lyrics.open;}
             }
