@@ -383,6 +383,74 @@ mod volume_layout_tests {
     }
 }
 impl Desk {
+    fn bpm_text(bpm: f32) -> Option<String> {
+    (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
+}
+fn tempo_fits(width: f32, tempo_w: f32) -> bool {
+    width >= MIN_TRACK_TEXT + TEMPO_GAP + tempo_w
+}
+struct TempoBlock {
+    bpm: Option<String>,
+    bpm_w: f32,
+    key: Option<rustify_core::mix::Tempo>,
+    chip_w: f32,
+    width: f32,
+}
+impl TempoBlock {
+    fn new(ui: &mut Ui, t: &rustify_core::mix::Tempo) -> Option<Self> {
+        let bpm = bpm_text(t.bpm);
+        let bpm_w = bpm.as_ref().map_or(0., |s| ui.ctx.measure(s, BPM_SIZE, Weight::Regular).x);
+        let chip_w = (!t.key.is_empty()).then(|| ui.ctx.measure(&t.key, 11., Weight::Bold).x + 10.);
+        let width = bpm_w.max(chip_w.unwrap_or(0.));
+        (width > 0.).then(|| Self {
+            bpm,
+            bpm_w,
+            key: chip_w.map(|_| t.clone()),
+            chip_w: chip_w.unwrap_or(0.),
+            width,
+        })
+    }
+    /// BPM above the key chip. Both end at `right`.
+    fn rects(&self, outer: Rect, right: f32) -> (Option<Rect>, Option<Rect>) {
+        let mid = outer.center().y;
+        let place = |w: f32, y: f32, h: f32| rect(right - w, y, w, h);
+        match (self.bpm.is_some(), self.key.is_some()) {
+            (true, true) => {
+                let top = mid - (14. + CHIP_GAP + CHIP_HEIGHT) * 0.5;
+                (Some(place(self.bpm_w, top, 14.)), Some(place(self.chip_w, top + 14. + CHIP_GAP, CHIP_HEIGHT)))
+            }
+            (true, false) => (Some(place(self.bpm_w, mid - 10., 20.)), None),
+            (false, true) => (None, Some(place(self.chip_w, mid - CHIP_HEIGHT * 0.5, CHIP_HEIGHT))),
+            (false, false) => (None, None),
+        }
+    }
+    fn draw(&self, ui: &mut Ui, key: impl Hash, right: f32, outer: Rect) {
+        let (bpm_a, key_a) = self.rects(outer, right);
+        let Some(first) = bpm_a.or(key_a) else { return };
+        let block = bpm_a.zip(key_a).map_or(first, |(a, b)| Rect {
+            min: vec2(a.left().min(b.left()), a.top().min(b.top())),
+            max: vec2(a.right().max(b.right()), a.bottom().max(b.bottom())),
+        });
+        let mut parts = Vec::with_capacity(2);
+        if let Some(bpm) = &self.bpm {
+            parts.push(bpm.clone());
+        }
+        if let Some(t) = &self.key {
+            parts.push(format!("{} {}", tr("Key"), t.key));
+        }
+        let id = ui.make_id(key);
+        if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Label, block) {
+            n.label(parts.join(", "));
+        }
+        if let (Some(a), Some(bpm)) = (bpm_a, &self.bpm) {
+            text(ui, a, bpm, BPM_SIZE, Weight::Regular, MUTED);
+        }
+        if let (Some(a), Some(t)) = (key_a, &self.key) {
+            mixer::key_chip(ui, a, t)
+        }
+    }
+}
+impl Desk {
     pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
         let duration = self.audio.duration_ms.max(1);
         let mut pos = displayed_progress(self.audio.position_ms, duration, self.v.seek);
@@ -615,158 +683,7 @@ impl Desk {
             if t.title.is_empty() {
                 tr("Untitled")
             } else {
-                self.cover(ui, cover, &t.art, false, Icon::Music);
-            }
-            if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
-                self.expand_player(ui.ctx.time)
-            }
-            let tw = edge - a.left() - if small { 95. } else { 141. };
-            let title = sub(a, 92., 17., tw, 28.);
-            let ar = sub(a, 92., 45., tw, 26.);
-            let mut secondary = false;
-            if sliding {
-                let clip = ui.clip;
-                let base = ui.opacity;
-                let dx_old = -sign * 26. * ease;
-                let dx_new = sign * 26. * (1. - ease);
-                let old_alpha = (1. - ease).clamp(0., 1.);
-                let new_alpha = ease.clamp(0., 1.);
-                ui.clip = clip.intersect(title);
-                if let Some(old) = &old {
-                    ui.opacity = base * old_alpha;
-                    text(
-                        ui,
-                        title.translate(vec2(dx_old, 0.)),
-                        &old.title,
-                        16.,
-                        Weight::Semibold,
-                        WHITE,
-                    );
-                }
-                ui.opacity = base * new_alpha;
-                text(
-                    ui,
-                    title.translate(vec2(dx_new, 0.)),
-                    &t.title,
-                    16.,
-                    Weight::Semibold,
-                    WHITE,
-                );
-                ui.clip = clip.intersect(ar);
-                if let Some(old) = &old {
-                    ui.opacity = base * old_alpha;
-                    text(
-                        ui,
-                        ar.translate(vec2(dx_old, 0.)),
-                        &old.artist_names,
-                        14.,
-                        Weight::Regular,
-                        MUTED,
-                    );
-                }
-                ui.opacity = base * new_alpha;
-                text(
-                    ui,
-                    ar.translate(vec2(dx_new, 0.)),
-                    &t.artist_names,
-                    14.,
-                    Weight::Regular,
-                    MUTED,
-                );
-                ui.opacity = base;
-                ui.clip = clip;
-            } else {
-                let (r, h) = hit(ui, "title", title, &t.title);
-                text(
-                    ui,
-                    title,
-                    &t.title,
-                    16.,
-                    Weight::Semibold,
-                    WHITE.lerp(accent_color(), h),
-                );
-                if r.clicked() {
-                    self.expand_player(ui.ctx.time)
-                }
-                self.v
-                    .right_targets
-                    .push((cover.union(title).union(ar), Menu::track(t.clone(), None)));
-                let mut artist_targets = Vec::new();
-                let bar_artists = if t.explicit {
-                    let x = ar.left() + explicit_badge(ui, sub(ar, 0., 0., 17., ar.height()));
-                    rect(x, ar.top(), (ar.width() - 22.).max(0.), ar.height())
-                } else {
-                    ar
-                };
-                let artist_hit = artist_links(
-                    ui,
-                    ui.make_id("bar-artists"),
-                    bar_artists,
-                    &t.artists,
-                    &t.artist_names,
-                    14.,
-                    Weight::Regular,
-                    MUTED,
-                    &mut artist_targets,
-                );
-                for (rect, artist) in artist_targets {
-                    self.v.right_targets.push((rect, Menu::artist(artist)));
-                }
-                let mut artist_menu = false;
-                if let Some(hit) = artist_hit {
-                    if hit.secondary {
-                        self.popup(ui.ctx, Menu::artist(hit.artist));
-                        artist_menu = true;
-                    } else {
-                        self.open(ui.ctx, &hit.artist.uri);
-                    }
-                }
-                secondary = self.v.menu.is_none()
-                    && !artist_menu
-                    && (r.secondary_clicked
-                        || ui.ctx.input.secondary_clicked
-                            && ui.ctx.input.pointer.is_some_and(|p| {
-                                cover.contains(p) || title.contains(p) || ar.contains(p)
-                            }));
-            }
-            if !small
-                && t.narration.is_none()
-                && !local_files::is_local_uri(&t.uri)
-                && icon(
-                    ui,
-                    "fav",
-                    rect(edge - 44., a.top() + 28., 38., 38.),
-                    Icon::Heart,
-                    tr("Like"),
-                    self.saved(&t.uri),
-                )
-            {
-                self.like(ui.ctx, t)
-            }
-            if secondary && t.narration.is_none() {
-                self.popup(ui.ctx, Menu::track(t.clone(), None))
-            }
-        } else {
-            self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
-            let tw = edge - a.left() - 94.;
-            text(
-                ui,
-                sub(a, 92., 17., tw, 28.),
-                tr("Liked Songs"),
-                16.,
-                Weight::Semibold,
-                WHITE,
-            );
-            text(
-                ui,
-                sub(a, 92., 45., tw, 26.),
-                tr("Ready to play"),
-                14.,
-                Weight::Regular,
-                MUTED,
-            );
-            if hit(ui, "liked", cover, tr("Liked Songs")).0.clicked() {
-                self.go(Route::item(LIKED))
+                item_title(&t.uri, &t.title)
             }
         }
         let by_size = size * 0.87;
@@ -1916,12 +1833,6 @@ impl Desk {
                 }
             });
     }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-
     pub fn play_next_up(&mut self, ctx: &mut Context, n: usize) {
         if self.remote_target().is_none() {
             self.player.play_upcoming(n)
