@@ -195,7 +195,13 @@ impl Rustify {
     fn with(playback: Playback, device: Option<device::Device>) -> Self {
         i18n::init();
         let saved_settings = settings_store::load();
-        Self {
+        let audio_quality = saved_settings
+            .audio_quality
+            .unwrap_or_else(|| rustify_core::spclient::audio_quality().index());
+        rustify_core::spclient::set_audio_quality(
+            rustify_core::spclient::AudioQuality::from_index(audio_quality),
+        );
+        let mut app = Self {
             nav: Nav::default(),
             playback,
             query: String::new(),
@@ -270,15 +276,15 @@ impl Rustify {
             lyrics_uri: String::new(),
             lyrics_loading: false,
             lyrics_receiver: None,
-            audio_quality: saved_settings
-                .audio_quality
-                .unwrap_or_else(|| rustify_core::spclient::audio_quality().index()),
+            audio_quality,
             cache_limit_mb: saved_settings.cache_limit_mb.unwrap_or(512),
             eq_enabled: saved_settings.eq_enabled.unwrap_or(false),
             eq_gains: saved_settings.eq_gains.unwrap_or([0.0; 6]),
             eq_preset: saved_settings.eq_preset.unwrap_or(0),
             eq_effect: saved_settings.eq_effect.unwrap_or(0),
-        }
+        };
+        app.apply_eq();
+        app
     }
 
     /// The made-up music, on Home, with a song loaded and paused.
