@@ -773,7 +773,7 @@ pub fn download_button(ui: &mut Ui, key: impl Hash, a: Rect, state: DownloadButt
         ui.ctx.request_repaint_after(Duration::from_millis(33));
     }
     let side = a.width().min(a.height());
-    let scale = 1. + 0.04 * h - 0.08 * d;
+    let scale = 1. - 0.08 * d;
     let mid = a.center();
     let spin = ui.ctx.time as f32 * 2.4;
     let ink = text_color();
@@ -886,11 +886,12 @@ pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, pl
     p.shadow(b, Corner::Capsule, 12., Color::black(0.28 * op));
     p.gradient(b, Corner::Capsule, top, bottom, vec2(0.25, 1.));
     if !loading {
+        let icon = a.width().min(a.height()) * 0.55;
         for (i, k) in [(Icon::Pause, t), (Icon::Play, 1. - t)] {
             if k > 0.01 {
                 p.icon(
                     a.center(),
-                    b.width() * 0.55 * (0.6 + k * 0.4),
+                    icon * (0.6 + k * 0.4),
                     i,
                     fg.fade(k.min(1.)),
                 )
@@ -1548,6 +1549,14 @@ impl Art {
         };
         ui.painter().image(a, 0., entry.id, uv, WHITE);
         true
+    }
+    /// Blurred backdrop of a cover already in the cache, for the mini player's glass.
+    pub(crate) fn mini_backdrop(&mut self, ctx: &Context, art: &ImageSet) -> Option<ImageId> {
+        let source = art.sources.iter().filter(|s| self.images.contains_key(&s.url))
+            .max_by_key(|s| s.width.or(s.height).unwrap_or(0))?;
+        let entry = self.images.get_mut(&source.url)?;
+        entry.seen = ctx.frame;
+        Some(entry.blur)
     }
     pub fn color(&self, art: &ImageSet) -> Option<u32> {
         urls(art).find_map(|u| self.images.get(&*u).map(|i| i.avg))
