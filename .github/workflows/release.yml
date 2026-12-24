@@ -23,9 +23,15 @@ jobs:
       - id: meta
         run: |
           VERSION=$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)
+          TAG="${GITHUB_REF_NAME}"
+          EXPECTED_TAG="v${VERSION}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$TAG" != "$EXPECTED_TAG" ]]; then
+            echo "::error::Release tag '$TAG' does not match Cargo.toml version '$VERSION' (expected '$EXPECTED_TAG'). Update Cargo.toml and release notes before tagging."
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building Melora $VERSION"
+          echo "tag=$EXPECTED_TAG" >> "$GITHUB_OUTPUT"
+          echo "Building Melora $VERSION from $GITHUB_REF"
       - name: Preflight publishing credentials
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
