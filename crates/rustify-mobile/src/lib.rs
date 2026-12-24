@@ -9,6 +9,7 @@ mod deck;
 mod device;
 mod kit;
 mod i18n;
+mod settings_store;
 pub mod library;
 #[cfg(target_os = "android")]
 mod platform;
@@ -193,6 +194,7 @@ impl Default for Rustify {
 impl Rustify {
     fn with(playback: Playback, device: Option<device::Device>) -> Self {
         i18n::init();
+        let saved_settings = settings_store::load();
         Self {
             nav: Nav::default(),
             playback,
@@ -268,12 +270,14 @@ impl Rustify {
             lyrics_uri: String::new(),
             lyrics_loading: false,
             lyrics_receiver: None,
-            audio_quality: rustify_core::spclient::audio_quality().index(),
-            cache_limit_mb: 512,
-            eq_enabled: false,
-            eq_gains: [0.0; 6],
-            eq_preset: 0,
-            eq_effect: 0,
+            audio_quality: saved_settings
+                .audio_quality
+                .unwrap_or_else(|| rustify_core::spclient::audio_quality().index()),
+            cache_limit_mb: saved_settings.cache_limit_mb.unwrap_or(512),
+            eq_enabled: saved_settings.eq_enabled.unwrap_or(false),
+            eq_gains: saved_settings.eq_gains.unwrap_or([0.0; 6]),
+            eq_preset: saved_settings.eq_preset.unwrap_or(0),
+            eq_effect: saved_settings.eq_effect.unwrap_or(0),
         }
     }
 
