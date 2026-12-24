@@ -298,6 +298,8 @@
  "View license": "Посмотреть лицензию",
  "Vocal Booster": "Усиление вокала",
  "Volume": "Громкость",
+ "Volume controls  ·  scroll to adjust  ·  M to mute": "Громкость  ·  колесо для регулировки  ·  M для отключения звука",
+ "Volume {percent}%": "Громкость {percent}%",
  "Volume HTTP": "Громкость HTTP",
  "Volume is controlled on the device": "Громкость регулируется на устройстве",
  "Waiting for the Discord desktop app.": "Ожидание приложения Discord для компьютера.",

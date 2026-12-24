@@ -6,10 +6,9 @@ use crate::catalog::{AlbumRef, ArtistRef, Track};
 use crate::error::SpotifyError;
 use crate::user_data::data_dir;
 use serde::{Deserialize, Serialize};
-use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::hash::{Hash, Hasher};
+use std::io;
 use std::path::{Path, PathBuf};
 
 const AUDIO_EXTS: &[&str] = &["mp3", "flac", "ogg", "oga", "wav", "m4a", "aac"];
@@ -107,10 +106,12 @@ fn enc_component(s: &str) -> String {
     out
 }
 
-fn path_hash(path: &Path) -> String {
-    let mut h = DefaultHasher::new();
-    path.to_string_lossy().hash(&mut h);
-    format!("{:08x}", h.finish() as u32)
+// Explicit, stable non-cryptographic path tag, not a Rust-version-dependent
+// DefaultHasher, and never the raw absolute path in the URI.
+fn path_tag(path: &str) -> u64 {
+    path.bytes().fold(0xcbf29ce484222325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
+    })
 }
 
 fn parse_stem(stem: &str) -> (String, String) {
@@ -134,114 +135,122 @@ fn make_uri(artist: &str, album: &str, title: &str, duration_ms: u64) -> String 
     )
 }
 
-/// Whether the name is that of a format [`scan_and_register`] takes.
-pub fn is_audio_file(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|ext| AUDIO_EXTS.iter().any(|x| ext.eq_ignore_ascii_case(x)))
-}
-
-fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(read) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in read.flatten() {
-        let path = entry.path();
-        let Ok(kind) = entry.file_type() else { continue };
-        if kind.is_symlink() { continue; }
-        #[cfg(windows)]
-        if kind.is_dir() {
-            use std::os::windows::fs::MetadataExt;
-            // Do not descend into directory junctions (including loops).
-            if entry.metadata().is_ok_and(|m| m.file_attributes() & 0x400 != 0) { continue; }
-        }
-        if kind.is_dir() {
-            collect_files(&path, out);
-        } else if is_audio_file(&path) {
-            out.push(path);
+fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_symlink() {
+                continue;
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                // Do not descend through junctions or probe reparse-point files.
+                if entry.metadata()?.file_attributes() & 0x400 != 0 {
+                    continue;
+                }
+            }
+            let path = entry.path();
+            if kind.is_dir() {
+                pending.push(path);
+            } else if kind.is_file()
+                && path.to_str().is_some()
+                && path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|ext| AUDIO_EXTS.iter().any(|x| ext.eq_ignore_ascii_case(x)))
+            {
+                out.push(path);
+            }
         }
     }
+    Ok(())
 }
 
-/// The tags of a file, and where it has none its name and folder. `known` is the
-/// uri it had before: history and queues refer to it, so new tags do not change it.
-fn local_file_from_path(path: &Path, known: Option<&String>, existing: &HashSet<String>) -> LocalFile {
+fn local_file_from_path(path: &Path) -> io::Result<Option<LocalFile>> {
+    let Some(duration_ms) = rustify_audio::probe_local_audio(path)? else {
+        return Ok(None);
+    };
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("Unknown")
+        .unwrap_or("Unknown");
+    let (artist, title) = parse_stem(stem);
+    let album = path
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+        .unwrap_or("Local Files")
         .to_string();
-    let info = rustify_audio::probe_info(path).unwrap_or_default();
-    let (artist, title) = match (info.artist.is_empty(), info.title.is_empty()) {
-        (false, false) => (info.artist, info.title),
-        (true, true) => parse_stem(&stem),
-        (true, false) => (parse_stem(&stem).0, info.title),
-        (false, true) => (info.artist, parse_stem(&stem).1),
-    };
-    let album = if info.album.is_empty() {
-        path.parent()
-            .and_then(|p| p.file_name())
-            .and_then(|n| n.to_str())
-            .unwrap_or("Local Files")
-            .to_string()
-    } else {
-        info.album
-    };
-    let duration_ms = info.duration_ms;
-    let mut uri = known.cloned().unwrap_or_else(|| make_uri(&artist, &album, &title, duration_ms));
-    if existing.contains(&uri) {
-        uri = format!("{uri}:{}", path_hash(path));
-    }
-    LocalFile {
-        uri,
+    Ok(Some(LocalFile {
+        uri: make_uri(&artist, &album, &title, duration_ms),
         path: path.to_path_buf(),
         title,
         artist,
         album,
         duration_ms,
-    }
+    }))
 }
 
-/// Scans `folders` recursively, replaces registry entries for those folders and
-/// persists the merged registry. Returns the complete updated registry. Single
-/// audio files may stand among the folders.
-pub fn scan_and_register(folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyError> {
-    let existing = scan(load_registry(), folders)?;
-    save_registry(&existing)?;
-    Ok(existing)
-}
-
-fn scan(mut existing: Vec<LocalFile>, folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyError> {
-    let mut paths: Vec<PathBuf> = Vec::new();
-    // A single file that is gone is no reason to fail. On a disconnected drive it stays known.
-    let folders: Vec<&PathBuf> = folders
+/// Scan a snapshot first. A missing/inaccessible folder or scan I/O error
+/// must not replace an otherwise valid previous index with partial results.
+fn scan_registry(registry: &Path, folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyError> {
+    // The display path may tolerate missing/bad metadata, but a writer must
+    // not replace a registry it could not read or validate.
+    let mut existing: Vec<LocalFile> = match fs::read(registry) {
+        Ok(bytes) => serde_json::from_slice(&bytes)?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e.into()),
+    };
+    let folders: Vec<_> = folders
         .iter()
-        .filter(|p| !is_audio_file(p) || p.exists() || p.parent().is_some_and(Path::exists))
-        .collect();
-    for &folder in &folders {
-        if is_audio_file(folder) && !folder.is_dir() {
-            if folder.is_file() {
-                paths.push(folder.clone())
-            }
-            continue;
-        }
-        // A disconnected drive should not erase the previous index.
-        fs::read_dir(folder)?;
-        collect_files(folder, &mut paths);
+        .map(std::path::absolute)
+        .collect::<io::Result<_>>()?;
+    let mut paths = Vec::new();
+    for folder in &folders {
+        collect_files(folder, &mut paths)?;
     }
     paths.sort();
     paths.dedup();
-    let known: HashMap<PathBuf, String> = existing.iter().map(|f| (f.path.clone(), f.uri.clone())).collect();
-    // Remove old entries that belong to the rescanned folders.
-    existing.retain(|f| {
-        !folders
-            .iter()
-            .any(|folder| f.path.starts_with(folder))
+
+    let mut counts = HashMap::new();
+    for file in &existing {
+        *counts.entry(file.uri.clone()).or_insert(0usize) += 1;
+    }
+    let mut previous = HashMap::new();
+    existing.retain(|file| {
+        let old_path = std::path::absolute(&file.path).unwrap_or_else(|_| file.path.clone());
+        if folders.iter().any(|folder| old_path.starts_with(folder)) {
+            if counts[&file.uri] == 1 {
+                previous.entry(old_path).or_insert_with(|| file.uri.clone());
+            }
+            false
+        } else {
+            true
+        }
     });
-    let mut ids: HashSet<_> = existing.iter().map(|f| f.uri.clone()).collect();
+    let mut allocated: HashSet<_> = counts.into_keys().collect();
     for path in paths {
-        let entry = local_file_from_path(&path, known.get(&path), &ids);
-        ids.insert(entry.uri.clone());
+        let Some(mut entry) = local_file_from_path(&path)? else {
+            continue;
+        };
+        if let Some(uri) = previous.remove(&path) {
+            entry.uri = uri;
+        } else {
+            // Every new file gets a path-specific tag. A removed legacy
+            // unsuffixed ID cannot be assigned to a different recording.
+            let tag = path_tag(path.to_str().expect("scanner requires a UTF-8 path"));
+            let base = format!("{}:p{tag:016x}", entry.uri);
+            let mut uri = base.clone();
+            let mut serial = 0;
+            while !allocated.insert(uri.clone()) {
+                serial += 1;
+                uri = format!("{base}-{serial}");
+            }
+            entry.uri = uri;
+        }
         existing.push(entry);
     }
     existing.sort_by(|a, b| {
@@ -250,8 +259,15 @@ fn scan(mut existing: Vec<LocalFile>, folders: &[PathBuf]) -> Result<Vec<LocalFi
             .cmp(&b.artist.to_lowercase())
             .then_with(|| a.album.to_lowercase().cmp(&b.album.to_lowercase()))
             .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+            .then_with(|| a.path.cmp(&b.path))
     });
+    save_registry_to(registry, &existing)?;
     Ok(existing)
+}
+
+/// Recursively rescan the given folders without reassigning existing local IDs.
+pub fn scan_and_register(folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyError> {
+    scan_registry(&registry_path(), folders)
 }
 
 pub fn path_for_uri(uri: &str) -> Option<PathBuf> {
@@ -299,12 +315,150 @@ pub fn is_playable_local(uri: &str) -> bool {
 mod tests {
     use super::*;
 
+    struct Temp(PathBuf);
+    impl Temp {
+        fn new() -> Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "rustify-local-test-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed),
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("create test temp directory: {e}"),
+                }
+            }
+        }
+    }
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn wav(path: &Path, sample: i16) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut bytes = b"RIFF".to_vec();
+        bytes.extend(16036u32.to_le_bytes());
+        bytes.extend(b"WAVEfmt ");
+        bytes.extend(16u32.to_le_bytes());
+        bytes.extend(1u16.to_le_bytes());
+        bytes.extend(1u16.to_le_bytes());
+        bytes.extend(8000u32.to_le_bytes());
+        bytes.extend(16000u32.to_le_bytes());
+        bytes.extend(2u16.to_le_bytes());
+        bytes.extend(16u16.to_le_bytes());
+        bytes.extend(b"data");
+        bytes.extend(16000u32.to_le_bytes());
+        for _ in 0..8000 {
+            bytes.extend(sample.to_le_bytes());
+        }
+        fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn rescanning_distinct_duplicate_recordings_preserves_the_survivor_id() {
+        let tmp = Temp::new();
+        let registry = tmp.0.join("local_files.json");
+        let root = tmp.0.join("Music");
+        let a = root.join("a/Album/Track.wav");
+        let b = root.join("b/Album/Track.wav");
+        wav(&a, 31);
+        wav(&b, 99);
+
+        // Seed the preceding release's exact unsuffixed and suffixed registry.
+        let mut first = local_file_from_path(&a).unwrap().unwrap();
+        let mut second = local_file_from_path(&b).unwrap().unwrap();
+        first.uri = "spotify:local:Local%20Files:Album:Track:1000".into();
+        second.uri = format!("{}:01020304", first.uri);
+        save_registry_to(&registry, &[first.clone(), second.clone()]).unwrap();
+        let roots = [root.clone(), root.join("b")];
+        let rows = scan_registry(&registry, &roots).unwrap();
+        assert_eq!(rows.len(), 2, "overlapping roots must not duplicate rows");
+        assert_eq!(
+            (rows[0].path.as_path(), rows[0].uri.as_str()),
+            (a.as_path(), first.uri.as_str())
+        );
+        assert_eq!(
+            (rows[1].path.as_path(), rows[1].uri.as_str()),
+            (b.as_path(), second.uri.as_str())
+        );
+
+        fs::remove_file(&a).unwrap();
+        let c = root.join("c/Album/Track.wav");
+        wav(&c, 123);
+        let rows = scan_registry(&registry, &roots).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].path, b);
+        assert_eq!(rows[0].uri, second.uri);
+        assert_eq!(rows[1].path, c);
+        assert!(!rows.iter().any(|file| file.uri == first.uri));
+        let new_uri = rows[1].uri.clone();
+        assert_ne!(new_uri, second.uri);
+        assert!(new_uri.contains(":p"));
+        fs::remove_file(&b).unwrap();
+        let after = scan_registry(&registry, &roots).unwrap();
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].uri, new_uri);
+    }
+
+    #[test]
+    fn skips_bad_media_and_does_not_replace_the_index_when_a_root_is_missing() {
+        let tmp = Temp::new();
+        let registry = tmp.0.join("local_files.json");
+        let root = tmp.0.join("Music");
+        let good = root.join("valid.WAV");
+        wav(&good, 25);
+        fs::write(root.join("corrupt.wav"), b"not audio").unwrap();
+        #[cfg(unix)]
+        {
+            // Do not open the pipe. This verifies the scan never probes it.
+            assert!(std::process::Command::new("mkfifo")
+                .arg(root.join("not-a-file.wav"))
+                .status()
+                .unwrap()
+                .success());
+            std::os::unix::fs::symlink(&good, root.join("link.WAV")).unwrap();
+            std::os::unix::fs::symlink(&root, root.join("loop")).unwrap();
+            let mut discovered = Vec::new();
+            collect_files(&root, &mut discovered).unwrap();
+            discovered.sort();
+            assert_eq!(discovered, vec![root.join("corrupt.wav"), good.clone()]);
+        }
+        let rows = scan_registry(&registry, std::slice::from_ref(&root)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].path, good);
+        assert_eq!(rows[0].duration_ms, 1000);
+        let before = fs::read(&registry).unwrap();
+        assert!(scan_registry(&registry, &[root, tmp.0.join("missing")]).is_err());
+        assert_eq!(fs::read(&registry).unwrap(), before);
+    }
+
+    #[test]
+    fn a_corrupt_existing_registry_is_not_overwritten() {
+        let tmp = Temp::new();
+        let registry = tmp.0.join("local_files.json");
+        let root = tmp.0.join("Music");
+        wav(&root.join("track.wav"), 25);
+        let invalid = b"[{ incomplete registry";
+        fs::write(&registry, invalid).unwrap();
+        assert!(scan_registry(&registry, &[root]).is_err());
+        assert_eq!(fs::read(&registry).unwrap(), invalid);
+    }
+
     #[test]
     fn parses_artist_title_and_makes_uri() {
         let (artist, title) = parse_stem("Daft Punk - Instant Crush");
         assert_eq!(artist, "Daft Punk");
         assert_eq!(title, "Instant Crush");
-        assert_eq!(parse_stem("Untitled"), ("Local Files".into(), "Untitled".into()));
+        assert_eq!(
+            parse_stem("Untitled"),
+            ("Local Files".into(), "Untitled".into())
+        );
         assert_eq!(
             make_uri("A B", "Alb", "T:1", 1234),
             "spotify:local:A%20B:Alb:T%3A1:1234"
@@ -395,9 +549,8 @@ mod tests {
 
     #[test]
     fn registry_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("rustify-local-test-{}", std::process::id()));
-        let path = dir.join("local_files.json");
-        let _ = fs::remove_dir_all(&dir);
+        let tmp = Temp::new();
+        let path = tmp.0.join("local_files.json");
         let files = vec![LocalFile {
             uri: "spotify:local:A:Alb:T:100".into(),
             path: PathBuf::from("C:/music/a.mp3"),
@@ -410,6 +563,5 @@ mod tests {
         let loaded = load_registry_from(&path);
         assert_eq!(loaded.len(), 1);
         assert_eq!(loaded[0].uri, "spotify:local:A:Alb:T:100");
-        let _ = fs::remove_dir_all(&dir);
     }
 }

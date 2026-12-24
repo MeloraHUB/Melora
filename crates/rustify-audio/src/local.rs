@@ -440,26 +440,26 @@ impl StreamDecoder {
     }
 }
 
-/// What a file says about itself. Empty where it says nothing.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct AudioInfo {
-    pub title: String,
-    pub artist: String,
-    pub album: String,
-    pub duration_ms: u64,
+/// Check that at least one packet of an ordinary local file decodes. A
+/// playable stream can lack duration metadata (e.g. raw AAC), so it reports
+/// zero in that case rather than being mistaken for a corrupt file.
+pub fn probe_local_audio(path: &Path) -> std::io::Result<Option<u64>> {
+    if !std::fs::symlink_metadata(path)?.is_file() {
+        return Ok(None);
+    }
+    let file = File::open(path)?;
+    if !file.metadata()?.is_file() {
+        return Ok(None);
+    }
+    Ok(StreamDecoder::open(Box::new(file), &extension_of(path))
+        .ok()
+        .map(|stream| stream.duration_ms))
 }
 
-/// Cheaply probes a local audio file for its text tags and duration.
-pub fn probe_info(path: &Path) -> Option<AudioInfo> {
-    guarded(|| {
-        let file = File::open(path).map_err(|e| e.to_string())?;
-        probe_source(Box::new(file), &extension_of(path)).ok_or_else(|| "no info".into())
-    })
-    .ok()
-}
-
-fn probe_source(source: Box<dyn MediaSource>, ext: &str) -> Option<AudioInfo> {
-    let mss = MediaSourceStream::new(source, Default::default());
+/// Cheaply probes a local audio file for its duration in milliseconds.
+pub fn probe_duration_ms(path: &Path) -> Option<u64> {
+    let file = File::open(path).ok()?;
+    let mss = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if !ext.is_empty() {
         hint.with_extension(ext);

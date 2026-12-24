@@ -302,48 +302,33 @@ struct Live {
     ime: Option<Rect>,
 }
 
-/// What outlives a destroyed window, so that images and glyphs are still there in the next one.
-struct Parked {
-    gpu: Gpu,
-    config: wgpu::SurfaceConfiguration,
-    renderer: Option<Renderer>,
-}
-
-fn round_corners(window: &Window, caps: &wgpu::SurfaceCapabilities, config: &mut wgpu::SurfaceConfiguration, radius: f32) -> f32 {
-    if radius <= 0.0 {
-        return 0.0;
-    }
-    if caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::PreMultiplied) {
-        config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
-        return radius;
-    }
-    config.alpha_mode = wgpu::CompositeAlphaMode::Auto;
-    window.set_transparent(false);
-    0.0
-}
-
-/// Wayland has no way to hide a window.
-fn hides_by_closing(_el: &ActiveEventLoop) -> bool {
-    #[cfg(target_os = "linux")]
-    return winit::platform::wayland::ActiveEventLoopExtWayland::is_wayland(_el);
-    #[cfg(not(target_os = "linux"))]
-    false
-}
-
-/// Ends what a destroyed window was in the middle of, so that it does not go on in the next one.
-fn abandoned_input() -> Vec<Event> {
-    vec![Event::Focus(false), Event::PointerLeft, Event::Modifiers(Modifiers::default()), Event::Preedit(String::new(), None)]
+// F11 is a toggle, so holding it should not oscillate fullscreen.
+fn should_queue_key(key: Key, repeat: bool) -> bool {
+    key != Key::F11 || !repeat
 }
 
 #[test]
-fn a_press_does_not_outlive_its_window() {
-    let mut input = crate::input::Input::new();
-    let ctrl = Modifiers { ctrl: true, command: true, ..Default::default() };
-    input.begin(&[Event::PointerMoved(vec2(9.0, 9.0)), Event::PointerDown, Event::Modifiers(ctrl)], 0.0);
-    assert!(input.down);
-    input.begin(&abandoned_input(), 1.0);
-    assert!(!input.down && input.pointer.is_none(), "the release must not click what was under the pointer");
-    assert_eq!(input.modifiers, Modifiers::default());
+fn f11_repeats_do_not_toggle_window_mode() {
+    assert!(should_queue_key(Key::F11, false));
+    assert!(!should_queue_key(Key::F11, true));
+    assert!(should_queue_key(Key::Left, true));
+}
+
+#[test]
+fn f11_distinct_presses_toggle_but_holding_does_not() {
+    for initial in [false, true] {
+        let mut fullscreen = initial;
+        for repeat in [false, true, true, true] {
+            if should_queue_key(Key::F11, repeat) {
+                fullscreen = !fullscreen;
+            }
+        }
+        assert_ne!(fullscreen, initial);
+        if should_queue_key(Key::F11, false) {
+            fullscreen = !fullscreen;
+        }
+        assert_eq!(fullscreen, initial);
+    }
 }
 
 /// Shortest time between frames that the GPU surface does not pace.
@@ -1079,7 +1064,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
                         if let Some(t) = self.clipboard.as_mut().and_then(Clipboard::text) {
                             self.events.push(Event::Paste(t));
                         }
-                    } else {
+                    } else if should_queue_key(k, event.repeat) {
                         self.events.push(Event::Key(k));
                     }
                 }

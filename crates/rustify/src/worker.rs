@@ -35,7 +35,7 @@ pub enum Event {
     SearchMore(Route, SearchGroup, u64, Result<SearchData, &'static str>),
     Canvas(String, u64, Result<Option<canvas::CanvasInfo>, ()>),
     Movie(String, u64, Vec<Arc<Vec<u8>>>),
-    History(Option<Vec<RecentItem>>),
+    History(u64, Option<Vec<RecentItem>>),
     Changed(Result<Option<String>, &'static str>),
     Picked(Option<String>),
     Scanned(bool),
@@ -442,15 +442,12 @@ impl Jobs {
             j.send(event)
         });
     }
-    pub fn history(&self) {
+    pub fn history(&self, request: u64) {
         let j = self.clone();
         tokio::spawn(async move {
             let pf = Pathfinder::new(j.api.clone());
-            let searches = tokio::time::timeout(Duration::from_secs(40), load_recent_searches(&pf))
-                .await
-                .ok()
-                .and_then(Result::ok);
-            j.send(Event::History(searches));
+            let searches = load_recent_searches(&pf).await.ok();
+            j.send(Event::History(request, searches));
         });
     }
     pub fn remove_recent_searches(&self, uris: Vec<String>) {

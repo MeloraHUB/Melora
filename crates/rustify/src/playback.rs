@@ -292,78 +292,94 @@ pub fn active_line(l: &lyrics::Lyrics, ms: u64) -> Option<usize> {
     }
     l.lines.partition_point(|x| x.start_ms <= ms).checked_sub(1)
 }
-/// Small tempo and key beside the current track, as on Spotify's player bar.
-const BPM_SIZE: f32 = 11.;
-const TEMPO_GAP: f32 = 16.;
-const CHIP_HEIGHT: f32 = 17.;
-/// Between the tempo and the key under it.
-const CHIP_GAP: f32 = 3.;
-const MIN_TRACK_TEXT: f32 = 44.;
-fn bpm_text(bpm: f32) -> Option<String> {
-    (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
+const INLINE_VOLUME_MIN: f32 = 81.;
+fn compact_volume(width: f32) -> bool { width <= INLINE_VOLUME_MIN }
+// Work in player-local coordinates, so window centering cannot change the
+// width breakpoint or the reserved space for the volume speaker.
+fn volume_region_width(bar_width: f32) -> f32 {
+    let small = bar_width < 930.;
+    let x = bar_width * 0.5 - if small { 13. } else { 0. };
+    let width = (bar_width * 0.37).clamp(267., 600.);
+    let xx = bar_width - 14. - if small { 32. * 4. } else { 37. * 5. };
+    (xx - (x + width * 0.5 + 5.) - 50.).clamp(34., 193.)
 }
-fn tempo_fits(width: f32, tempo_w: f32) -> bool {
-    width >= MIN_TRACK_TEXT + TEMPO_GAP + tempo_w
+fn volume_after_wheel(v: f32, dy: f32) -> f32 {
+    (v + dy / 56. * 0.05).clamp(0., 1.)
 }
-struct TempoBlock {
-    bpm: Option<String>,
-    bpm_w: f32,
-    key: Option<rustify_core::mix::Tempo>,
-    chip_w: f32,
-    width: f32,
+fn volume_icon(v: f32) -> (Icon, &'static str) {
+    if v == 0. { (Icon::VolumeX, tr("Unmute  ·  M")) }
+    else if v < 0.5 { (Icon::VolumeLow, tr("Mute  ·  M")) }
+    else { (Icon::Volume, tr("Mute  ·  M")) }
 }
-impl TempoBlock {
-    fn new(ui: &mut Ui, t: &rustify_core::mix::Tempo) -> Option<Self> {
-        let bpm = bpm_text(t.bpm);
-        let bpm_w = bpm.as_ref().map_or(0., |s| ui.ctx.measure(s, BPM_SIZE, Weight::Regular).x);
-        let chip_w = (!t.key.is_empty()).then(|| ui.ctx.measure(&t.key, 11., Weight::Bold).x + 10.);
-        let width = bpm_w.max(chip_w.unwrap_or(0.));
-        (width > 0.).then(|| Self {
-            bpm,
-            bpm_w,
-            key: chip_w.map(|_| t.clone()),
-            chip_w: chip_w.unwrap_or(0.),
-            width,
-        })
-    }
-    /// BPM above the key chip. Both end at `right`.
-    fn rects(&self, outer: Rect, right: f32) -> (Option<Rect>, Option<Rect>) {
-        let mid = outer.center().y;
-        let place = |w: f32, y: f32, h: f32| rect(right - w, y, w, h);
-        match (self.bpm.is_some(), self.key.is_some()) {
-            (true, true) => {
-                let top = mid - (14. + CHIP_GAP + CHIP_HEIGHT) * 0.5;
-                (Some(place(self.bpm_w, top, 14.)), Some(place(self.chip_w, top + 14. + CHIP_GAP, CHIP_HEIGHT)))
+fn volume_popup_rect(screen: Rect, anchor: Rect) -> Rect {
+    let w = 240.0_f32.min((screen.width() - 16.).max(0.));
+    let x = (anchor.center().x - w * 0.5)
+        .clamp(screen.left() + 8., (screen.right() - w - 8.).max(screen.left() + 8.));
+    let y = (anchor.top() - 38. - 86.).max(screen.top() + 8.);
+    rect(x, y, w, 86.)
+}
+fn volume_slider(ui: &mut Ui, b: Rect, v: &mut f32, locked: bool) -> bool {
+    ui.in_rect("volume", b, |ui| {
+        let from = ui.ctx.access_nodes().len();
+        let mut changed = ui.add_enabled(!locked, |ui| {
+            ui.add(Slider::new(v, 0.0..=1.0).scale(0.59).width(b.width())
+                .tint(WHITE).track_color(Color::white(0.18)))
+        }).changed();
+        ui.ctx.access_label_since(from, tr("Volume"));
+        if !locked {
+            let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), b, false, true);
+            let next = volume_after_wheel(*v, wheel.y);
+            if next != *v {
+                *v = next;
+                changed = true;
             }
-            (true, false) => (Some(place(self.bpm_w, mid - 10., 20.)), None),
-            (false, true) => (None, Some(place(self.chip_w, mid - CHIP_HEIGHT * 0.5, CHIP_HEIGHT))),
-            (false, false) => (None, None),
+        }
+        changed
+    })
+}
+#[cfg(test)]
+mod volume_layout_tests {
+    use super::*;
+    #[test]
+    fn compact_volume_boundary_is_explicit() {
+        for w in [34., 45.32, 80.915, 81.] { assert!(compact_volume(w)); }
+        for w in [81.23, 89.42, 139.12, 193.] { assert!(!compact_volume(w)); }
+        // The original wide-layout breakpoint is non-monotonic: both compact
+        // ranges must retain volume access, not merely the smallest window.
+        for (logical_w, compact) in [
+            (640., true), (760., true), (873., true), (874., false),
+            (900., false), (961., false), (962., true), (1000., true),
+            (1095., true), (1096., false), (1280., false), (2560., false),
+        ] {
+            let b = (logical_w - 32.0_f32).min(1610.);
+            let available = volume_region_width(b);
+            assert!(available >= 34. && available <= 193.);
+            assert_eq!(compact_volume(available), compact, "viewport {logical_w}");
         }
     }
-    fn draw(&self, ui: &mut Ui, key: impl Hash, right: f32, outer: Rect) {
-        let (bpm_a, key_a) = self.rects(outer, right);
-        let Some(first) = bpm_a.or(key_a) else { return };
-        let block = bpm_a.zip(key_a).map_or(first, |(a, b)| Rect {
-            min: vec2(a.left().min(b.left()), a.top().min(b.top())),
-            max: vec2(a.right().max(b.right()), a.bottom().max(b.bottom())),
-        });
-        let mut parts = Vec::with_capacity(2);
-        if let Some(bpm) = &self.bpm {
-            parts.push(bpm.clone());
+    #[test]
+    fn compact_popup_stays_above_player_and_inside_screen() {
+        for (w,h) in [(640.,360.),(760.,540.),(900.,600.),(962.,600.),(1280.,720.),(2560.,1440.)] {
+            let screen = rect(0., 0., w, h);
+            for x in [16., w * 0.5, w - 50.] {
+                let anchor = rect(x, h - 78., 34., 34.);
+                let pop = volume_popup_rect(screen, anchor);
+                let player_top = anchor.top() - 30.;
+                assert!(pop.left() >= screen.left());
+                assert!(pop.right() <= screen.right());
+                assert!(pop.top() >= screen.top());
+                assert!(pop.bottom() < player_top);
+                assert!(pop.width() - 24. - 36. > INLINE_VOLUME_MIN);
+            }
         }
-        if let Some(t) = &self.key {
-            parts.push(format!("{} {}", tr("Key"), t.key));
-        }
-        let id = ui.make_id(key);
-        if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Label, block) {
-            n.label(parts.join(", "));
-        }
-        if let (Some(a), Some(bpm)) = (bpm_a, &self.bpm) {
-            text(ui, a, bpm, BPM_SIZE, Weight::Regular, MUTED);
-        }
-        if let (Some(a), Some(t)) = (key_a, &self.key) {
-            mixer::key_chip(ui, a, t)
-        }
+    }
+    #[test]
+    fn speaker_and_slider_wheel_adjust_and_clamp() {
+        assert!((volume_after_wheel(0.5, 56.) - 0.55).abs() < 1e-6);
+        assert!((volume_after_wheel(0.5, -56.) - 0.45).abs() < 1e-6);
+        assert_eq!(volume_after_wheel(0.99, 112.), 1.);
+        assert_eq!(volume_after_wheel(0.01, -112.), 0.);
+        assert_eq!(volume_after_wheel(0.4, 0.), 0.4);
     }
 }
 impl Desk {
@@ -425,36 +441,13 @@ impl Desk {
         let volume = self.extra.toggle_mute(self.audio.volume);
         self.set_volume_active(volume);
     }
-    pub fn ab_available(&self) -> bool {
-        self.audio.ab_repeat_available && !self.audio.audio_loading
-            && (self.audio.playing || self.audio.paused)
-            && (self.remote_target().is_none() || self.v.connect_pending.is_none())
+    fn current_volume(&self, remote: Option<&str>) -> f32 {
+        remote.and_then(|id| self.v.connect_volume.as_ref()
+            .filter(|rv| rv.target == id).map(|rv| rv.value))
+            .unwrap_or(self.audio.volume)
     }
-
-    pub fn ab_action(&mut self, action: rustify_player::AbRepeatAction) {
-        if let Some(id) = self.remote_target().map(str::to_owned) {
-            if self.v.connect_pending.is_some() {
-                self.v.remote_ab.clear();
-                return;
-            }
-            if let Some(cluster) = self.v.connect.cluster.as_ref() {
-                let key = connect::AbKey::current(&self.v.connect, &id);
-                if let Some((key, ms)) = self.v.remote_ab.action(key, action, &cluster.player, connect::ab_clock_ms()) {
-                    let receipt = self.connect.seek_ab(key, ms);
-                    self.v.remote_ab.requested(receipt, Instant::now(), ms);
-                }
-            } else {
-                self.v.remote_ab.clear();
-            }
-        } else if self.ab_available() {
-            self.player.send(PlayerCommand::SetAbRepeat {
-                generation: self.audio.playback_generation,
-                action,
-            });
-        }
-    }
-
-    pub(crate) fn change_volume(&mut self, remote: Option<String>, v: f32, now: f64) {
+    // Keep the existing coalesced remote-volume update path for both controls.
+    fn change_volume(&mut self, remote: Option<String>, v: f32, now: f64) {
         if self.remote_volume_locked() {
             return;
         }
@@ -475,60 +468,76 @@ impl Desk {
     pub fn volume(&mut self, ui: &mut Ui, a: Rect) {
         let remote = self.remote_target().map(str::to_owned);
         let locked = self.remote_volume_locked();
-        let mut v = remote
-            .as_deref()
-            .and_then(|id| {
-                self.v
-                    .connect_volume
-                    .as_ref()
-                    .filter(|rv| rv.target == id)
-                    .map(|rv| rv.value)
-            })
-            .unwrap_or(self.audio.volume);
-        let (speaker, label) = if v == 0.0 {
-            (Icon::VolumeX, tr("Unmute  ·  M"))
-        } else if v < 0.5 {
-            (Icon::VolumeLow, tr("Mute  ·  M"))
+        let mut v = self.current_volume(remote.as_deref());
+        let (speaker, mute_label) = volume_icon(v);
+        let compact = compact_volume(a.width());
+        let anchor = sub(a, 0., 0., 34., 34.);
+        let label = if compact {
+            tr("Volume controls  ·  scroll to adjust  ·  M to mute")
         } else {
-            (Icon::Volume, tr("Mute  ·  M"))
+            mute_label
         };
-        let mute = ui.add_enabled(!locked, |ui| {
-            icon(ui, "mute", sub(a, 0., 0., 34., 34.), speaker, label, false)
+        let clicked = ui.add_enabled(!locked, |ui| {
+            icon(ui, "mute", anchor, speaker, label, self.v.volume_popup_anchor.is_some())
         });
-        if mute {
-            self.mute()
+        if locked || !compact {
+            self.v.volume_popup_anchor = None;
+        } else if self.v.volume_popup_anchor.is_some() {
+            self.v.volume_popup_anchor = Some(anchor);
         }
-        if a.width() <= 60. {
-            return;
+        if clicked {
+            if compact {
+                self.v.volume_popup_anchor =
+                    if self.v.volume_popup_anchor.is_some() { None } else { Some(anchor) };
+            } else {
+                self.mute();
+            }
         }
-        let b = sub(a, 36., 1., a.width() - 36., 32.);
-        let changed = ui
-            .in_rect("volume", b, |ui| {
-                let r = ui.add_enabled(!locked, |ui| {
-                    ui.add(
-                        tint_slider(Slider::new(&mut v, 0.0..=1.0))
-                            .scale(0.59)
-                            .width(b.width())
-                            .track_color(Color::white(0.18)),
-                    )
-                });
-                ui.ctx.access_label(r.id, tr("Volume"));
-                let mut changed = r.changed();
-                if !locked {
-                    let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), b, false, true);
-                    if wheel.y != 0.0 {
-                        let next = (v + wheel.y / 56.0 * 0.05).clamp(0.0, 1.0);
-                        if next != v {
-                            v = next;
-                            changed = true;
-                        }
-                    }
-                }
-                changed
-            });
+        let mut changed = false;
+        if !locked {
+            let wheel = ui.scroll_wheel(ui.make_id("speaker-wheel"), anchor, false, true);
+            let next = volume_after_wheel(v, wheel.y);
+            changed = next != v;
+            v = next;
+        }
+        if !compact {
+            let b = sub(a, 36., 1., a.width() - 36., 32.);
+            changed |= volume_slider(ui, b, &mut v, locked);
+        }
         if changed {
             self.change_volume(remote, v, ui.ctx.time);
         }
+    }
+    pub fn volume_popup(&mut self, ctx: &mut Context) {
+        let Some(anchor) = self.v.volume_popup_anchor else { return };
+        if self.remote_volume_locked() || !ctx.input.focused || self.v.menu.is_some()
+            || self.dj.open || self.updater.visible() || self.v.artist_modal.is_some() {
+            self.v.volume_popup_anchor = None;
+            return;
+        }
+        let b = volume_popup_rect(ctx.screen, anchor);
+        if ctx.input.pressed && ctx.input.pointer.is_some_and(|p| !b.contains(p) && !anchor.contains(p)) {
+            self.v.volume_popup_anchor = None;
+            return;
+        }
+        let remote = self.remote_target().map(str::to_owned);
+        let mut v = self.current_volume(remote.as_deref());
+        Panel::new("volume-popup", b).corner(18.).padding(12.).order(Order::Popover)
+            .show(ctx, |ui| {
+                let a = ui.available();
+                let percent = ((v * 100.).round() as i32).to_string();
+                text(ui, sub(a, 0., 0., a.width(), 24.),
+                    &tf("Volume {percent}%", &[("percent", &percent)]),
+                    15., Weight::Semibold, WHITE);
+                let (speaker, label) = volume_icon(v);
+                if icon(ui, "popup-mute", sub(a, 0., 28., 34., 34.), speaker, label, false) {
+                    self.mute();
+                }
+                let slider = sub(a, 36., 29., a.width() - 36., 32.);
+                if volume_slider(ui, slider, &mut v, false) {
+                    self.change_volume(remote, v, ui.ctx.time);
+                }
+            });
     }
     /// Opens the big player, or closes it.
     pub fn expand_player(&mut self) {
@@ -925,33 +934,40 @@ impl Desk {
                 }
             }
         }
-    }
-    /// The player that floats over the page. `small` puts the seek line on a row of its own.
-    pub fn player_bar(&mut self, ui: &mut Ui, a: Rect, small: bool) {
-        let w = a.width();
-        let speaking = self.audio.now_playing.as_ref().is_some_and(|t| t.narration.is_some());
-        if speaking {
-            self.v.seek = None;
-        }
-        let art = sub(a, 14., if small { 10. } else { 14. }, 48., 48.);
-        self.now_cover(ui, art);
-        let (r, h) = hit(ui, "expand", art, tr("Expand player"));
-        ui.painter().fill(art, 8., Color::black(0.5 * h));
-        ui.painter().icon(art.center(), 20., Icon::ArrowsOut, WHITE.fade(h));
-        if r.clicked() {
-            self.expand_player()
-        } else if r.secondary_clicked {
-            self.song_menu(ui.ctx)
-        }
-        if small {
-            let right = w - 44.;
-            let mid = right - 62.;
-            let room = mid - 57. - 8. - 74.;
-            self.track_line(ui, sub(a, 74., 14., room, 48.), 14.5);
-            self.steps(ui, vec2(a.left() + mid, a.top() + 34.));
-            self.more_button(ui, sub(a, right, 17., 34., 34.), false);
-            if !speaking {
-                self.progress(ui, sub(a, 10., 64., w - 20., 32.));
+        self.progress(ui, rect(edge, a.top() + 55., width, 32.));
+        let right = a.right() - 14.;
+        let step = if small { 32. } else { 37. };
+        let n = if small { 4. } else { 5. };
+        let mut xx = right - step * n;
+        let vol = volume_region_width(w);
+        let start = xx - 6. - vol;
+        self.dj_button(rect(start - 43., a.center().y - 19., 38., 38.));
+        self.volume(ui, rect(start, a.top() + 30., vol, 34.));
+        for (i, s, on) in [
+            (
+                Icon::TrackDetails,
+                tr("Track details"),
+                self.v.pane == Pane::Details,
+            ),
+            (
+                Icon::Lyrics,
+                tr("Lyrics"),
+                self.v.pane == Pane::Lyrics || self.v.expanded && self.v.stage.mode == 1,
+            ),
+            (Icon::MusicQueue, tr("Queue"), self.v.pane == Pane::Queue),
+            (Icon::Connect, tr("Connect"), self.v.pane == Pane::Connect),
+            (
+                if self.v.expanded {
+                    Icon::ArrowsIn
+                } else {
+                    Icon::ArrowsOut
+                },
+                tr("Now Playing"),
+                self.v.expanded,
+            ),
+        ] {
+            if i == Icon::TrackDetails && small {
+                continue;
             }
             return;
         }

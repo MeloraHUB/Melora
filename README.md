@@ -276,6 +276,11 @@ Tokens and settings are stored locally:
 
 Tokens, keys, and `session.json` are never committed to the repository.
 
+Cached search history and removal markers are kept separately for each signed-in account.
+History is shown and synchronized only after the current account profile is verified.
+Older cached history without an account owner remains on disk for compatibility but is not displayed,
+assigned to an account, or synchronized. This does not migrate your server-side history.
+
 ## Limitations
 
 - Widevine / MP4 video tracks (music videos, video podcasts) are not supported;
