@@ -22,6 +22,9 @@ install -m 755 "$BIN" "$APP/Contents/MacOS/melora"
 install -m 755 "$CLI" "$APP/Contents/MacOS/melora-cli"
 install -m 644 "$ROOT/assets/rustify.icns" "$APP/Contents/Resources/melora.icns"
 install -m 644 "$ROOT/MACOS.md" "$APP/Contents/Resources/README.md" 2>/dev/null || true
+install -m 644 "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE"
+install -m 644 "$ROOT/ATTRIBUTION.md" "$APP/Contents/Resources/ATTRIBUTION.md"
+install -m 644 "$ROOT/crates/rustify-playplay/src/data/NOTICE.md" "$APP/Contents/Resources/PLAYPLAY_NOTICE.md"
 
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
