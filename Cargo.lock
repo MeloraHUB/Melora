@@ -3422,7 +3422,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustify-cli"
+name = "melora-cli"
 version = "0.0.2"
 dependencies = [
  "rustify-audio",
