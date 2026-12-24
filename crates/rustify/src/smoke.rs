@@ -115,7 +115,7 @@ struct Stage {
 impl App for Stage {
     fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
         let (art, movie) = (Some(&self.cover), &mut self.movie);
-        self.art.wallpaper(ctx, art, self.glow, 0x9a60ac, self.scene, movie);
+        self.art.wallpaper(ctx, art, self.glow, 0x9a60ac, 255., self.scene, movie);
         let area = ctx.screen;
         let layer = ctx.layer(Id::new("page"), Order::Window);
         let mut ui = Ui::new(ctx, layer, Id::new("page"), area);
@@ -172,7 +172,7 @@ fn animated_backdrop() {
             }
             px.push(255)
         }
-        app.art.insert(&mut host.ctx, name.into(), Some((1, 1, vec![255; 4], 0, px)));
+        app.art.insert(&mut host.ctx, name.into(), Ok((1, 1, vec![255; 4], 0, px)));
     }
     // Mean change per channel between two frames, in the part without widgets.
     let run = |h: &mut Headless, app: &mut Stage, seconds: f64| {
