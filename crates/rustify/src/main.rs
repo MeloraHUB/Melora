@@ -83,7 +83,7 @@ enum Auth {
     Ready(AuthSession),
     Approved(login::StoredSession),
 }
-struct Rustify {
+struct Melora {
     #[cfg(windows)]
     start_minimized: bool,
     window: Option<Arc<Window>>,
@@ -118,7 +118,7 @@ fn display_scale(points: f32) -> f32 {
 fn signed_out() -> PathBuf {
     user_data::data_dir().join("signed-out")
 }
-impl Rustify {
+impl Melora {
     /// Measures the monitor of the window. Returns whether that changes how large things are.
     fn measure_display(&mut self) -> bool {
         let Some(w) = &self.window else { return false };
@@ -379,7 +379,7 @@ impl Rustify {
                     }
                 }
                 Auth::Start(msg) => {
-                    welcome_header(ui, tr("Welcome to Rustify"), msg, t, false);
+                    welcome_header(ui, tr("Welcome to Melora"), msg, t, false);
                     let retry = !signed_out().exists();
                     center(
                         ui,
@@ -413,7 +413,7 @@ impl Rustify {
                     }
                 }
                 _ => {
-                    welcome_header(ui, tr("Rustify"), tr("Connecting to Spotify…"), t, true);
+                    welcome_header(ui, tr("Melora"), tr("Connecting to Spotify…"), t, true);
                     ui.in_rect("busy", sub(a, w * 0.5 - 14., 210., 28., 28.), |ui| {
                         ui.spinner();
                     });
@@ -430,7 +430,7 @@ impl Rustify {
         });
     }
 }
-impl Rustify {
+impl Melora {
     /// The chosen version of the interface. `None` before the first choice.
     fn skin(&self) -> Option<Skin> {
         self.desk.as_ref().map_or(self.stored_skin, |d| d.extra.skin)
@@ -441,7 +441,7 @@ impl Rustify {
         Look::of(skin).apply(ctx)
     }
 }
-impl App for Rustify {
+impl App for Melora {
     fn zoom(&self) -> f32 {
         // Spotify's 100 % is about a step smaller than the glass layout's usual size.
         let usual = if self.skin() == Some(Skin::Spotify) { USUAL * 0.9 } else { USUAL };
@@ -741,7 +741,7 @@ fn run_app() -> Result<(), String> {
     let stored = std::fs::read(user_data::data_dir().join("interface.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<model::Extras>(&b).ok());
-    let app = Rustify {
+    let app = Melora {
         #[cfg(windows)]
         start_minimized: startup == autostart::Mode::Minimized,
         window: None,
@@ -764,8 +764,8 @@ fn run_app() -> Result<(), String> {
         Options {
             #[cfg(windows)]
             visible: !app.start_minimized,
-            title: tr("Rustify").into(),
-            app_id: "rustify".into(),
+            title: tr("Melora").into(),
+            app_id: "melora".into(),
             icon: Some(chrome::app_icon()),
             size: (1340. * USUAL, 844. * USUAL),
             min_size: MIN_SIZE,
@@ -788,11 +788,11 @@ fn report_startup_error(error: &str) {
     {
         use windows::core::PCWSTR;
         use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-        let body: Vec<u16> = format!("{}\n\n{error}", tr("Rustify couldn’t start:"))
+        let body: Vec<u16> = format!("{}\n\n{error}", tr("Melora couldn’t start:"))
             .encode_utf16()
             .chain(Some(0))
             .collect();
-        let title: Vec<u16> = tr("Rustify").encode_utf16().chain(Some(0)).collect();
+        let title: Vec<u16> = tr("Melora").encode_utf16().chain(Some(0)).collect();
         unsafe {
             MessageBoxW(
                 None,
@@ -803,7 +803,7 @@ fn report_startup_error(error: &str) {
         }
     }
     #[cfg(not(windows))]
-    eprintln!("Rustify couldn’t start: {error}");
+    eprintln!("Melora couldn’t start: {error}");
 }
 
 #[test]
