@@ -62,8 +62,8 @@ pub(crate) fn run(android: AndroidApp) {
         first = true;
         let shared = platform::shared_storage(&android).unwrap_or_else(|| "/sdcard".into());
         let mut app = Rustify::with_folder(
-            shared.join("Music/Rustify"),
-            "Music/Rustify".into(),
+            shared.join("Music/Melora"),
+            "Music/Melora".into(),
             Some(Box::new(platform::Phone(android.clone()))),
         );
         if let Some(private) = android.internal_data_path() {
@@ -87,7 +87,7 @@ pub(crate) fn run(android: AndroidApp) {
         crate::options(),
         Window(app.clone(), android),
     ) {
-        eprintln!("rustify: {e}");
+        eprintln!("Melora: {e}");
     }
 }
 
@@ -172,7 +172,7 @@ fn player(app: &Mutex<Rustify>, messages: &Receiver<Message>) {
         if let Some((file, text)) = write
             && let Err(e) = saved::write(&file, &text)
         {
-            eprintln!("rustify: cannot save: {e}");
+            eprintln!("Melora: cannot save: {e}");
         }
         let news = told.0.differs(&status, told.1.elapsed());
         if news {
@@ -234,13 +234,13 @@ fn show(status: &Status, changed: Option<Option<PathBuf>>) {
         })
     });
     if let Err(e) = done {
-        eprintln!("rustify: cannot show the player: {e}");
+        eprintln!("Melora: cannot show the player: {e}");
     }
 }
 
 /// `PlayerService.nativeCommand`. Only queues, so that the Java main thread never waits.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_bourdon94m_rustify_mobile_PlayerService_nativeCommand(
+pub extern "system" fn Java_app_melora_music_PlayerService_nativeCommand(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     code: i32,
@@ -254,7 +254,7 @@ pub extern "system" fn Java_io_github_bourdon94m_rustify_mobile_PlayerService_na
 /// `MainActivity.nativeDestroyed`, called on the Java main thread before the activity is torn
 /// down. That teardown waits for `android_main` to return.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_bourdon94m_rustify_mobile_MainActivity_nativeDestroyed(
+pub extern "system" fn Java_app_melora_music_MainActivity_nativeDestroyed(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {

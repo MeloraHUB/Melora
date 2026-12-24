@@ -1,4 +1,4 @@
-//! The phone interface of Rustify, on the same `rust-glass` renderer as the desktop app.
+//! The phone interface of Melora, on the same `rust-glass` renderer as the desktop app.
 //!
 //! On a phone, and in the preview given a folder, it plays real files. Without one it shows
 //! made-up music and **playback is simulated**.
@@ -1892,7 +1892,7 @@ impl App for Rustify {
 /// How the window or activity is opened.
 pub fn options() -> Options {
     Options {
-        title: "Rustify mobile preview".into(),
+        title: "Melora mobile preview".into(),
         size: (412.0, 915.0),
         min_size: (320.0, 360.0),
         ..Default::default()

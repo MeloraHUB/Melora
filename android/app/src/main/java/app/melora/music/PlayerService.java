@@ -202,7 +202,7 @@ public final class PlayerService extends Service {
                 .build();
         // Without it the processor sleeps with the screen off and the next song is late.
         awake = getSystemService(PowerManager.class)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rustify:playback");
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "melora:playback");
         awake.setReferenceCounted(false);
     }
 

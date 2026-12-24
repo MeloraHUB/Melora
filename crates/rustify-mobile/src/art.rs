@@ -169,7 +169,7 @@ fn wall(cover: &[Rgb]) -> Vec<u8> {
     let luma = |p: &Rgb| 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
     let max = px.iter().map(luma).fold(0.01, f32::max);
     let dim = WALL_LIGHT / max;
-    // The violet of the desktop background, so that a cold cover still looks like Rustify.
+    // The violet of the desktop background, so that a cold cover still fits Melora.
     let base = rgb(0x2b2348);
     px.iter()
         .flat_map(|p| {

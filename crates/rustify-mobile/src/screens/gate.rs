@@ -34,7 +34,7 @@ impl Rustify {
                 Icon::Library,
                 "Your music, on this phone",
                 [
-                    format!("Rustify plays the audio files in {folder}."),
+                    format!("Melora plays the audio files in {folder}."),
                     "Android asks you to allow that first.".into(),
                 ],
                 &["Allow access"],

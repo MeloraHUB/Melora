@@ -24,7 +24,7 @@ fn with_activity<T>(
         let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&raw)? };
         f(env, activity.as_ref())
     })
-    .inspect_err(|e| eprintln!("rustify: a call into Android failed: {e}"))
+    .inspect_err(|e| eprintln!("Melora: a call into Android failed: {e}"))
     .ok()
 }
 
@@ -57,7 +57,7 @@ pub(crate) fn shared_storage(app: &AndroidApp) -> Option<PathBuf> {
 pub(crate) fn service_class(app: &AndroidApp) -> Option<Global<JClass<'static>>> {
     with_activity(app, |env, _| {
         let class = env.load_class(jni_str!(
-            "io.github.bourdon94m.rustify.mobile.PlayerService"
+            "app.melora.music.PlayerService"
         ))?;
         env.new_global_ref(class)
     })

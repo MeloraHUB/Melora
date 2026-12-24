@@ -59,7 +59,7 @@ fn open(path: &Path, seconds: f32, eq: Arc<EqShared>) -> Receiver<Result<Player,
     let path = path.to_owned();
     std::thread::spawn(move || {
         let made = StreamDecoder::file(&path).and_then(|reader| {
-            let player = Player::play_decoder(reader, 0, None, eq, 1.0, "Rustify")?;
+            let player = Player::play_decoder(reader, 0, None, eq, 1.0, "Melora")?;
             player.pause();
             if seconds > 0.0 {
                 player.seek_ms((seconds * 1000.0) as u64)?;
@@ -83,7 +83,7 @@ fn open_streaming(
         let made = streaming.fetch(&uri).and_then(|data| {
             StreamDecoder::audio(data)
                 .and_then(|reader| {
-                    let player = Player::play_decoder(reader, 0, None, eq, 1.0, "Rustify")?;
+                    let player = Player::play_decoder(reader, 0, None, eq, 1.0, "Melora")?;
                     player.pause();
                     if seconds > 0.0 {
                         player.seek_ms((seconds * 1000.0) as u64).map_err(|e| e)?;
@@ -226,7 +226,7 @@ impl Deck {
                 TrackId::Path(p) => p.display().to_string(),
                 TrackId::Uri(u) => u.clone(),
             };
-            eprintln!("rustify: {label}: {failed}");
+            eprintln!("Melora: {label}: {failed}");
             if self.moving.take().is_some() {
                 self.release();
                 playback.pause();
