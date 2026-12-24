@@ -547,6 +547,8 @@ impl App for Rustify {
         }
         ctx.text.sans = "Spotify Mix UI".into();
         ctx.text.title = "Spotify Mix UI Title".into();
+        ctx.text.sans_cyrillic = "Spotify Mix UI Cyrillic".into();
+        ctx.text.title_cyrillic = "Spotify Mix UI Title Cyrillic".into();
         self.apply_skin(ctx);
         ctx.theme.reduce_motion = self.stored_reduce;
         ctx.quality = Quality::Reduced;
@@ -753,6 +755,7 @@ fn run_app() -> Result<(), String> {
     let stored = std::fs::read(user_data::data_dir().join("interface.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<model::Extras>(&b).ok());
+    css::set_colors(stored.as_ref().map_or_else(Default::default, |e| e.colors));
     let app = Rustify {
         #[cfg(windows)]
         start_minimized: startup == autostart::Mode::Minimized,
