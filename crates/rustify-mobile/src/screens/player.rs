@@ -177,7 +177,7 @@ impl Rustify {
             Weight::Semibold,
             MUTED,
         );
-        centered(
+        centered_raw(
             ui,
             sub(middle, 0.0, 21.0, middle.width(), 20.0),
             self.playback.library.name(self.playback.context),
@@ -195,7 +195,7 @@ impl Rustify {
         let a = card.shrink2(vec2(18.0, 0.0));
         let w = a.width();
 
-        text(
+        text_raw(
             ui,
             sub(a, 0.0, 16.0, w - 52.0, 29.0),
             &track.title,
@@ -203,7 +203,7 @@ impl Rustify {
             Weight::Bold,
             WHITE,
         );
-        text(
+        text_raw(
             ui,
             sub(a, 0.0, 47.0, w - 52.0, 21.0),
             &track.artist,
@@ -445,7 +445,7 @@ impl Rustify {
                         self.art
                             .paint(ui, sub(a, PAD, 7.0, 44.0, 44.0), self.art.of(t), 8.0);
                         let w = a.width() - PAD * 2.0 - 108.0;
-                        text(
+                        text_raw(
                             ui,
                             sub(a, PAD + 56.0, 9.0, w, 21.0),
                             &track.title,
@@ -453,7 +453,7 @@ impl Rustify {
                             Weight::Semibold,
                             WHITE,
                         );
-                        text(
+                        text_raw(
                             ui,
                             sub(a, PAD + 56.0, 31.0, w, 18.0),
                             &track.artist,
