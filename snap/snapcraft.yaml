@@ -42,11 +42,20 @@ apps:
       - removable-media
 
 parts:
+  rust-deps:
+    plugin: nil
+    build-packages:
+      - curl
+    override-pull: |
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+      export PATH="$HOME/.cargo/bin:$PATH"
+      rustup toolchain install stable --profile minimal
+
   melora:
     plugin: rust
     source: .
-    rust-channel: stable
     after: [rust-deps]
+    rust-channel: none
     rust-cargo-parameters:
       - --locked
     build-packages:

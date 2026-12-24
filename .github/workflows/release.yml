@@ -96,6 +96,7 @@ jobs:
   flatpak:
     needs: version
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       FLATPAK_RUNTIME: "26.08"
     steps:
@@ -103,9 +104,18 @@ jobs:
       - name: Regenerate workspace lockfile
         run: cargo generate-lockfile
       - name: Install flatpak-builder
+        timeout-minutes: 12
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq flatpak flatpak-builder imagemagick elfutils
+          # Bound apt network waits so a stalled mirror cannot occupy the runner indefinitely.
+          sudo timeout --signal=TERM --kill-after=30s 5m apt-get update -qq \
+            -o Acquire::Retries=2 \
+            -o Acquire::http::Timeout=20 \
+            -o Acquire::https::Timeout=20
+          sudo timeout --signal=TERM --kill-after=30s 6m apt-get install -y -qq --no-install-recommends \
+            -o Acquire::Retries=2 \
+            -o Acquire::http::Timeout=20 \
+            -o Acquire::https::Timeout=20 \
+            flatpak flatpak-builder imagemagick elfutils
       - name: Install Flatpak SDK and Rust extension
         run: |
           flatpak remote-add --user --if-not-exists flathub \
@@ -166,69 +176,7 @@ jobs:
           name: snap
           path: dist/linux/*.snap
 
-  macos:
-    needs: version
-    runs-on: macos-15-intel
-    env:
-      MACOSX_DEPLOYMENT_TARGET: "12.0"
-    steps:
-      - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-apple-darwin, aarch64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      - name: Import Apple Developer ID certificate
-        env:
-          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-        run: |
-          if [[ -z "$MACOS_CERTIFICATE_P12" ]]; then
-            echo "No Developer ID certificate configured; packaging an ad-hoc signed build."
-            exit 0
-          fi
-          KEYCHAIN="$RUNNER_TEMP/melora-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
-          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/melora-cert.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/melora-cert.p12" -k "$KEYCHAIN" \
-            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s \
-            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security list-keychains -d user -s "$KEYCHAIN"
-          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F '"' '/Developer ID Application/ {print $2; exit}')"
-          test -n "$IDENTITY" || { echo "::error::No Developer ID Application identity found in certificate"; exit 1; }
-          echo "MACOS_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
-      - name: Build universal binaries
-        run: |
-          cargo build --locked --release --target x86_64-apple-darwin --workspace
-          cargo build --locked --release --target aarch64-apple-darwin --workspace
-          mkdir -p dist/mac
-          lipo -create -output dist/mac/Melora \
-            target/x86_64-apple-darwin/release/Melora \
-            target/aarch64-apple-darwin/release/Melora
-          lipo -create -output dist/mac/melora-cli \
-            target/x86_64-apple-darwin/release/melora-cli \
-            target/aarch64-apple-darwin/release/melora-cli
-          lipo -info dist/mac/Melora
-      - name: Package, sign and notarize app
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          chmod +x scripts/package-macos.sh
-          ARCH=universal ./scripts/package-macos.sh dist/mac/Melora dist/mac/melora-cli
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos
-          path: |
-            dist/macos/Melora-*.dmg
-            dist/macos/Melora-*.zip
-
+  # macOS release is temporarily disabled while its packaging/startup issue is investigated.
   android:
     needs: version
     runs-on: ubuntu-24.04
@@ -287,8 +235,8 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
 
   release:
-    needs: [version, windows, linux, macos, flatpak, snap, android]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' }}
+    needs: [version, windows, linux, flatpak, snap, android]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -311,8 +259,7 @@ jobs:
           # Optional packages are included only when their jobs produced assets.
           cp release-assets/android/*.apk release-final/
           cp release-assets/android/*.aab release-final/
-          for f in release-assets/macos/*.dmg release-assets/macos/*.zip \
-                   release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
+          for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
           done
           (cd release-final && sha256sum * > SHA256SUMS.txt)
