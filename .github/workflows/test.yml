@@ -1,7 +1,7 @@
 name: Test
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-ci-v2
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
   push:
@@ -10,6 +10,18 @@ on:
       - feature/melora-all-updates
   pull_request:
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Что проверить"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+          - android
 
 permissions:
   contents: read
@@ -17,6 +29,7 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.name }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,7 +59,7 @@ jobs:
       - name: Sync release metadata from workspace version
         if: runner.os == 'Linux'
         run: |
-          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
+          VERSION="$(sed -n 's/^version = "\\([^"]*\\)"/\\1/p' Cargo.toml | head -1)"
           test -n "$VERSION"
           python3 scripts/update-linux-packaging.py --version "$VERSION" --date "$(date -u +%F)"
       - name: Validate release packaging metadata
@@ -55,9 +68,9 @@ jobs:
           python3 -m py_compile scripts/update-linux-packaging.py scripts/generate-flatpak-sources.py
           grep -q '^name: melora$' snap/snapcraft.yaml
           grep -q '^app-id: io.github.melorahub.Melora$' packaging/flatpak/io.github.melorahub.Melora.yml
-          VERSION="$(sed -n "s/^version: '\([^']*\)'$/\1/p" snap/snapcraft.yaml)"
+          VERSION="$(sed -n "s/^version: '\\([^']*\\)'$/\\1/p" snap/snapcraft.yaml)"
           grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
-          ! grep -R -n 'github.com/Davidonchik/rustify/releases\|github.com/Davidonchik/rustify/archive' scripts packaging snap
+          ! grep -R -n 'github.com/Davidonchik/rustify/releases\\|github.com/Davidonchik/rustify/archive' scripts packaging snap
       - name: Test
         run: cargo test --locked --workspace
       - name: Build release
@@ -68,7 +81,59 @@ jobs:
           rustup target add aarch64-apple-darwin
           cargo check --locked --workspace --target aarch64-apple-darwin
 
+  test-linux:
+    name: Linux
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'linux' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pkg-config libasound2-dev libssl-dev \
+            libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev \
+            libzstd-dev zlib1g-dev mesa-vulkan-drivers vulkan-tools
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release --workspace
+
+  test-windows:
+    name: Windows
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'windows' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release --workspace
+
+  test-macos:
+    name: macOS
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'macos' }}
+    runs-on: macos-15-intel
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release --workspace
+      - name: Check Apple Silicon target
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo check --locked --workspace --target aarch64-apple-darwin
+
   android:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'android' }}
     name: Android (all ABIs)
     runs-on: ubuntu-24.04
     steps:
