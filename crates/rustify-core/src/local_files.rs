@@ -136,6 +136,29 @@ fn make_uri(artist: &str, album: &str, title: &str, duration_ms: u64) -> String 
 }
 
 fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    let root = fs::symlink_metadata(dir)?;
+    if root.file_type().is_symlink() {
+        return Ok(());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if root.file_attributes() & 0x400 != 0 {
+            return Ok(());
+        }
+    }
+    if root.is_file() {
+        if dir.to_str().is_some()
+            && dir.extension().and_then(|e| e.to_str())
+                .is_some_and(|ext| AUDIO_EXTS.iter().any(|x| ext.eq_ignore_ascii_case(x)))
+        {
+            out.push(dir.to_path_buf());
+        }
+        return Ok(());
+    }
+    if !root.is_dir() {
+        return Ok(());
+    }
     let mut pending = vec![dir.to_path_buf()];
     while let Some(dir) = pending.pop() {
         for entry in fs::read_dir(&dir)? {
@@ -528,23 +551,29 @@ mod tests {
     }
 
     #[test]
-    fn rescanning_folder_is_idempotent_and_skips_invalid_audio() {
+    fn rescanning_files_and_folders_is_idempotent_and_skips_invalid_audio() {
         let tmp = Temp::new();
         let registry = tmp.0.join("local_files.json");
         let root = tmp.0.join("Music");
         let valid = root.join("Artist - Track.wav");
+        let single = tmp.0.join("Artist - Single.wav");
         wav(&valid, 42);
+        wav(&single, 24);
         fs::write(root.join("broken.mp3"), b"not audio").unwrap();
+        let roots = [single.clone(), root.clone()];
 
-        let first = scan_registry(&registry, std::slice::from_ref(&root)).unwrap();
-        assert_eq!(first.len(), 1);
-        assert_eq!(first[0].path, valid);
-        assert_eq!(first[0].duration_ms, 1000);
+        let first = scan_registry(&registry, &roots).unwrap();
+        assert_eq!(first.len(), 2);
+        assert!(first.iter().any(|file| file.path == valid && file.duration_ms == 1000));
+        assert!(first.iter().any(|file| file.path == single));
 
-        let second = scan_registry(&registry, std::slice::from_ref(&root)).unwrap();
-        assert_eq!(second.len(), 1);
-        assert_eq!(second[0].uri, first[0].uri);
-        assert_eq!(second[0].path, first[0].path);
+        let second = scan_registry(&registry, &roots).unwrap();
+        assert_eq!(second.len(), 2);
+        for file in &first {
+            let again = second.iter().find(|item| item.path == file.path).unwrap();
+            assert_eq!(again.uri, file.uri);
+            assert_eq!(again.duration_ms, file.duration_ms);
+        }
     }
 
     #[test]
