@@ -318,6 +318,74 @@ impl Rustify {
         g
     }
 
+    /// Drop every account-scoped result and in-flight receiver after sign-out.
+    /// Keep local-device playback and the Streaming handle (it now has no credentials).
+    pub(crate) fn clear_account_data(&mut self) {
+        self.query.clear();
+        self.nav = Nav::default();
+        self.facet = 0;
+        self.filter = 0;
+        self.online_query.clear();
+        self.online_results.clear();
+        self.online_searching = false;
+        self.online_receiver = None;
+        self.online_changed = None;
+        self.search_thumbs.clear();
+        self.thumb_receiver = None;
+        self.online_cover_bytes.clear();
+        self.spotify_home = None;
+        self.home_receiver = None;
+        self.home_loading = false;
+        self.home_loaded_once = false;
+        self.home_thumbs.clear();
+        self.home_thumb_receiver = None;
+        self.spotify_detail = None;
+        self.spotify_detail_receiver = None;
+        self.spotify_detail_cover = None;
+        self.spotify_detail_cover_bytes = None;
+        self.spotify_detail_cover_receiver = None;
+        self.artist_shelf_thumbs.clear();
+        self.artist_shelf_thumb_receiver = None;
+        self.detail_track_thumbs.clear();
+        self.detail_track_bytes.clear();
+        self.detail_track_thumb_receiver = None;
+        self.spotify_library = None;
+        self.library_loading = false;
+        self.library_loaded_once = false;
+        self.library_receiver = None;
+        self.library_thumbs.clear();
+        self.library_thumb_receiver = None;
+        self.library_filter = 0;
+        self.browse_cards = None;
+        self.browse_loading = false;
+        self.browse_loaded_once = false;
+        self.browse_receiver = None;
+        self.browse_thumbs.clear();
+        self.browse_thumb_receiver = None;
+        self.recent_items = None;
+        self.recents_loading = false;
+        self.recents_loaded_once = false;
+        self.recents_receiver = None;
+        self.recents_thumbs.clear();
+        self.recents_thumb_receiver = None;
+        self.restored_cover_receiver = None;
+        self.user_profile = None;
+        self.profile_avatar = None;
+        self.needs_image_refresh = false;
+        self.profile_loading = false;
+        self.profile_loaded = false;
+        self.profile_receiver = None;
+        self.profile_avatar_receiver = None;
+        self.lyrics = None;
+        self.lyrics_uri.clear();
+        self.lyrics_loading = false;
+        self.lyrics_receiver = None;
+        self.login_opened = false;
+        self.notice = None;
+        self.unsaid = false;
+        self.said = None;
+    }
+
     pub(crate) fn apply_eq(&self) {
         let mut cfg = rustify_audio::eq::EqConfig::basic(self.eq_enabled, self.eq_gains);
         cfg.effect = rustify_audio::eq::EqEffect::from_index(self.eq_effect);
@@ -1916,4 +1984,32 @@ pub fn options() -> Options {
 pub fn android_main(app: rust_glass::AndroidApp) {
     i18n::set_system_locale(platform::system_locale(&app).as_deref());
     service::run(app);
+}
+
+#[cfg(test)]
+mod account_reset_tests {
+    use super::*;
+
+    #[test]
+    fn sign_out_clears_cached_account_pages_and_loaded_flags() {
+        let mut app = Rustify::new();
+        app.online_query = "old account query".into();
+        app.online_searching = true;
+        app.home_loaded_once = true;
+        app.library_loaded_once = true;
+        app.browse_loaded_once = true;
+        app.recents_loaded_once = true;
+        app.profile_loaded = true;
+        app.profile_loading = true;
+        app.lyrics_uri = "spotify:track:old".into();
+        app.clear_account_data();
+        assert!(app.online_query.is_empty() && !app.online_searching);
+        assert!(!app.home_loaded_once && !app.library_loaded_once);
+        assert!(!app.browse_loaded_once && !app.recents_loaded_once);
+        assert!(!app.profile_loaded && !app.profile_loading);
+        assert!(app.spotify_home.is_none() && app.spotify_library.is_none());
+        assert!(app.browse_cards.is_none() && app.recent_items.is_none());
+        assert!(app.user_profile.is_none());
+        assert!(app.lyrics.is_none() && app.lyrics_uri.is_empty());
+    }
 }
