@@ -1362,27 +1362,23 @@ impl Art {
                 self.failed.insert(u, (ctx.time, gone));
                 return ctx.request_repaint();
             }
-            self.failed.remove(&u);
-            let size = bytes.len() + backdrop.len();
-            self.bytes += size;
-            self.images.insert(
-                u,
-                ImageEntry {
-                    bytes: size,
-                    palette: backdrop::palette(&backdrop),
-                    blur: ctx.add_image(80, 80, backdrop),
-                    id: ctx.add_image(w, h, bytes),
-                    avg,
-                    born: ctx.time,
-                    seen: ctx.frame,
-                    aspect: w as f32 / h as f32,
-                },
-            );
-            self.trim(ctx);
-            ctx.request_repaint()
-        } else {
-            self.failed.retain(|_, t| ctx.time - *t <= 60.);
-            self.failed.insert(u, ctx.time);
+        };
+        // Nothing there is blurred, and one pixel stands in for the backdrop.
+        let backdrop = if css::spotify() { vec![0; 4] } else { backdrop };
+        let size = bytes.len() + backdrop.len();
+        self.failed.remove(&u);
+        if let Some(e) = self.images.get_mut(&u) {
+            // The same picture in full. Its backdrop may be the wallpaper right now, and stays.
+            if size > e.bytes {
+                let full = ctx.add_image(w, h, bytes);
+                ctx.remove_image(std::mem::replace(&mut e.id, full));
+                self.bytes += size - e.bytes;
+                e.bytes = size;
+                e.born = f64::NEG_INFINITY;
+                self.trim(ctx);
+                ctx.request_repaint()
+            }
+            return;
         }
         if self.known.len() > 8192 {
             self.known.clear();
@@ -1413,6 +1409,7 @@ impl Art {
         self.trim(ctx);
         ctx.request_repaint()
     }
+    /// `light` is the brightest the picture may get behind text, from 0 to 255.
     pub fn wallpaper(
         &mut self,
         ctx: &mut Context,
