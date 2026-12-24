@@ -23,7 +23,7 @@ pollster = "1"
 unicode-segmentation = "1"
 log = "0.4"
 
-[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+[target.'cfg(not(target_os = "android"))'.dependencies]
 arboard = { version = "3", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
