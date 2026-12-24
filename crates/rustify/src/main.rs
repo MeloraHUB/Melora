@@ -758,7 +758,7 @@ fn run_app() -> Result<(), String> {
         .ok()
         .and_then(|b| serde_json::from_slice::<model::Extras>(&b).ok());
     css::set_colors(stored.as_ref().map_or_else(Default::default, |e| e.colors));
-    let app = Rustify {
+    let app = Melora {
         #[cfg(windows)]
         start_minimized: startup == autostart::Mode::Minimized,
         window: None,
@@ -777,7 +777,6 @@ fn run_app() -> Result<(), String> {
         stored_skin: stored.as_ref().and_then(|e| e.skin),
         mini: mini::MiniWindow::default(),
     };
-    session::load_app_icon();
     let result = run(
         Options {
             #[cfg(windows)]
