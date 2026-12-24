@@ -1783,7 +1783,7 @@ impl Desk {
                     if let Some(song) = &audio.now_playing {
                         self.verse(ui, ui.available(), song, audio.position_ms, false, false)
                     } else {
-                        empty(
+                        stage::empty(
                             ui,
                             Icon::Mic,
                             tr("Lyrics"),
