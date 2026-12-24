@@ -26,6 +26,12 @@ fn card_bg(ui: &mut Ui, area: Rect) {
 pub struct Stage {
     /// 1 shows the lyrics next to the cover.
     pub mode: usize,
+    /// Last time the stage mode changed, for its transition animation.
+    pub mode_since: f64,
+    /// A newly expanded stage must reset its visual transition.
+    pub reset: bool,
+    /// The stage is in the middle of a skip transition.
+    pub jump: bool,
     /// Direction the listener skipped in, until the next track arrives.
     requested: i8,
 }
