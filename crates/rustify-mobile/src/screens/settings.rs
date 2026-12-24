@@ -51,6 +51,14 @@ fn signed(v: f32) -> String {
 
 impl Rustify {
     pub(crate) fn settings_screen(&mut self, ui: &mut Ui) {
+        let settings_before = (
+            self.audio_quality,
+            self.cache_limit_mb,
+            self.eq_enabled,
+            self.eq_gains,
+            self.eq_preset,
+            self.eq_effect,
+        );
         ui.space(10.0);
         let a = padded_row(ui, 44.0);
         text(ui, a, "Settings", 30.0, Weight::Bold, WHITE);
@@ -290,6 +298,17 @@ impl Rustify {
         }
 
         ui.space(40.0);
+        let settings_after = (
+            self.audio_quality,
+            self.cache_limit_mb,
+            self.eq_enabled,
+            self.eq_gains,
+            self.eq_preset,
+            self.eq_effect,
+        );
+        if settings_before != settings_after {
+            crate::settings_store::save(self);
+        }
     }
 
     fn eq_bands(&mut self, ui: &mut Ui) {
