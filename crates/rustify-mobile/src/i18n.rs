@@ -23,6 +23,7 @@ enum Choice {
 static CHOICE: AtomicU8 = AtomicU8::new(0);
 static ACTIVE: AtomicU8 = AtomicU8::new(0);
 static SYSTEM: AtomicU8 = AtomicU8::new(0);
+static SYSTEM_OVERRIDE: AtomicU8 = AtomicU8::new(0);
 
 fn language_for_locale(locale: &str) -> Language {
     let code = locale
@@ -59,6 +60,7 @@ fn apply(choice: Choice) {
 pub(crate) fn set_system_locale(locale: Option<&str>) {
     let language = locale.map(language_for_locale).unwrap_or_else(system_language);
     SYSTEM.store(language as u8, Ordering::Relaxed);
+    SYSTEM_OVERRIDE.store(1, Ordering::Relaxed);
     if CHOICE.load(Ordering::Relaxed) == Choice::System as u8 {
         ACTIVE.store(language as u8, Ordering::Relaxed);
     }
@@ -70,7 +72,9 @@ fn config_path() -> PathBuf {
 
 /// Load the shared interface preference without disturbing desktop-only settings.
 pub(crate) fn init() {
-    SYSTEM.store(system_language() as u8, Ordering::Relaxed);
+    if SYSTEM_OVERRIDE.load(Ordering::Relaxed) == 0 {
+        SYSTEM.store(system_language() as u8, Ordering::Relaxed);
+    }
     let path = config_path();
     let choice = std::fs::read(&path)
         .ok()
