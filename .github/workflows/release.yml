@@ -8,6 +8,19 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Что собрать"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - windows
+          - linux
+          - flatpak
+          - snap
+          - android
 
 permissions:
   contents: write
@@ -34,13 +47,19 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS"; exit 1; }
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
-          test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
-          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
-          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          TARGET="${{ inputs.target || 'all' }}"
+          if [ "$TARGET" = "all" ] || [ "$TARGET" = "snap" ]; then
+            test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS"; exit 1; }
+          fi
+          if [ "$TARGET" = "all" ] || [ "$TARGET" = "android" ]; then
+            test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+            test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
+            test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+            test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          fi
 
   windows:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'windows' }}
     needs: version
     runs-on: windows-latest
     steps:
@@ -60,6 +79,7 @@ jobs:
           path: dist/windows/*.exe
 
   linux:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
     needs: version
     runs-on: ubuntu-24.04
     env:
@@ -94,6 +114,7 @@ jobs:
             dist/linux/Melora-*-linux-x86_64
 
   flatpak:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'flatpak' }}
     needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -140,6 +161,7 @@ jobs:
           path: dist/linux/*.flatpak
 
   snap:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'snap' }}
     needs: version
     runs-on: ubuntu-24.04
     steps:
@@ -178,6 +200,7 @@ jobs:
 
   # macOS release is temporarily disabled while its packaging/startup issue is investigated.
   android:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'android' }}
     needs: version
     runs-on: ubuntu-24.04
     steps:
