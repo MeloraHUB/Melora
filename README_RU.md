@@ -76,10 +76,9 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <br>
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
-      <sub>Apple silicon и Intel · 12+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
-      <br><br>
-      <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
+      <sub>Временно недоступна в автоматических релизах</sub><br><br>
+      <span>Разбираемся с упаковкой и запуском</span><br><br>
+      <a href="MACOS.md#running-on-a-mac">Сборка и решение проблем</a>
     </td>
     <td align="center" valign="top" width="30%">
       <br>
@@ -88,7 +87,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
       <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Android"></a>
       <br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Пакет для Google Play (AAB)</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Android App Bundle (AAB)</a>
     </td>
     <td align="center" valign="top" width="40%">
       <br>
@@ -111,7 +110,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
   &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
 </p>
 
-После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, macOS, Linux, Android APK/AAB, Flatpak и Snap — после успешной проверки соответствующих платформ.
+После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS временно отключена, пока разбираемся с проблемой упаковки и запуска.
 
 Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
 
