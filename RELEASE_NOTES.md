@@ -1,29 +1,20 @@
-# Melora 0.1.8
+# Melora 0.0.1
 
-Первый публичный выпуск Melora — независимого музыкального клиента на Rust.
+Первый публичный выпуск Melora — кроссплатформенного музыкального приложения на Rust.
 
-## Возможности
+## Платформы
 
-- Нативное приложение для Windows, Linux и macOS.
-- Android-приложение с фоновым воспроизведением, MediaSession и системными медиакнопками.
+- Windows x64 — установщик и portable.
+- Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap и Nix.
+- macOS — универсальные сборки для Apple Silicon и Intel.
+- Android — APK для ARM64, ARMv7, x86 и x86_64, а также Android App Bundle (AAB).
+
+## Основные возможности
+
 - Авторизация Spotify, поиск, библиотека, альбомы, исполнители, тексты песен и очередь.
-- Потоковое воспроизведение, сохранение сессии и кэширование обложек.
+- Потоковое воспроизведение и локальные файлы.
+- Эквалайзер, пресеты, эффекты и управление воспроизведением.
+- Системные медиаклавиши и управление с гарнитуры на поддерживаемых платформах.
+- Проверка обновлений из GitHub Releases репозитория MeloraHUB/Melora.
 
-## Android
-
-Сборки Android включают следующие ABI:
-- `arm64-v8a` — современные 64-битные ARM-устройства.
-- `armeabi-v7a` — 32-битные ARM-устройства.
-- `x86` — 32-битные x86-эмуляторы.
-- `x86_64` — 64-битные x86-эмуляторы и устройства.
-
-| Platform | Files |
-| --- | --- |
-| Windows x64 | `Rustify-0.1.8-windows-x86_64-Setup.exe` (installer) or `Rustify-0.1.8-windows-x86_64.exe` (portable) |
-| macOS 12+ (Apple Silicon and Intel) | `Rustify-0.1.8-macos-universal.dmg` or `.zip` |
-| Linux x86_64 (glibc 2.39+) | `.deb`, `.rpm`, Arch `.pkg.tar.zst`, AppImage, `.tar.gz`, or the standalone binary |
-| NixOS / Nix | `nix run github:MeloraHUB/Melora` or `nix profile install github:MeloraHUB/Melora` |
-
-The macOS app is ad-hoc signed. See the [macOS guide](https://github.com/MeloraHUB/Melora/blob/v0.1.8/MACOS.md#running-on-a-mac) for first-launch instructions.
-
-[Full changelog](https://github.com/MeloraHUB/Melora/compare/v0.1.7...v0.1.8) · [License and third-party resources](https://github.com/MeloraHUB/Melora/tree/v0.1.8#license-and-third-party-resources)
+Все установочные файлы публикуются на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases).
