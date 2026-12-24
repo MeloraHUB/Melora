@@ -148,7 +148,7 @@ impl Rustify {
                 w,
                 H,
             );
-            let (tapped, down) = tap(ui, ("sp-shortcut", si, ci), b, &card.title);
+            let (tapped, down) = tap_raw(ui, ("sp-shortcut", si, ci), b, &card.title);
             plate(ui, b, 12.0, down);
             // Cover art or color placeholder.
             let art_rect = sub(b, 5.0, 5.0, H - 10.0, H - 10.0);
@@ -172,7 +172,7 @@ impl Rustify {
                 }
             }
             let label_rect = sub(b, H + 3.0, 4.0, b.width() - H - 10.0, H - 8.0);
-            wrapped(
+            wrapped_raw(
                 ui,
                 label_rect,
                 &card.title,
@@ -236,7 +236,7 @@ impl Rustify {
             ui.painter().fill(art_rect, radius, c);
         }
 
-        text(
+        text_raw(
             ui,
             sub(a, 2.0, w + 7.0, w - 4.0, 21.0),
             &card.title,
@@ -244,7 +244,7 @@ impl Rustify {
             Weight::Semibold,
             WHITE,
         );
-        text(
+        text_raw(
             ui,
             sub(a, 2.0, w + 29.0, w - 4.0, 19.0),
             &card.subtitle,
@@ -298,13 +298,13 @@ impl Rustify {
                 w,
                 H,
             );
-            let (tapped, down) = tap(ui, ("shortcut", n), b, library.name(n));
+            let (tapped, down) = tap_raw(ui, ("shortcut", n), b, library.name(n));
             plate(ui, b, 12.0, down);
             self.art
                 .paint(ui, sub(b, 5.0, 5.0, H - 10.0, H - 10.0), n, 8.0);
             let on = self.playback.current().is_some() && self.playback.context == n;
             let label = sub(b, H + 3.0, 4.0, b.width() - H - 10.0, H - 8.0);
-            wrapped(
+            wrapped_raw(
                 ui,
                 label,
                 library.name(n),
@@ -461,7 +461,7 @@ impl Rustify {
         let art = sub(a, 0.0, 0.0, w, w);
         self.art.paint(ui, art.shrink(3.0 * down), n, 14.0);
         let on = self.playback.current().is_some() && self.playback.context == n;
-        text(
+        text_raw(
             ui,
             sub(a, 2.0, w + 7.0, w - 4.0, 21.0),
             library.name(n),
@@ -473,7 +473,7 @@ impl Rustify {
             .collections
             .get(n)
             .map_or("Your favourites", |c| &c.by);
-        text(
+        text_raw(
             ui,
             sub(a, 2.0, w + 29.0, w - 4.0, 19.0),
             by,
