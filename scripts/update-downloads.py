@@ -20,7 +20,7 @@ def refresh(readme, release, labels=("Setup", "Portable EXE")):
     start = readme.index("<!-- downloads:start -->")
     end = readme.index("<!-- downloads:end -->", start)
     block = readme[start:end]
-    previous = re.search(r"/releases/tag/v(\d+\.\d+\.\d+)", block).group(1)
+    previous = re.search(r"/releases/download/v(\d+\.\d+\.\d+)/", block).group(1)
     block = block.replace(previous, version)
 
     # The first Windows link is the main button. Keep the portable link below it.
