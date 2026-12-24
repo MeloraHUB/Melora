@@ -1186,6 +1186,10 @@ struct ImageEntry {
     seen: u64,
     aspect: f32,
     blur: ImageId,
+    /// Brightest backdrop luminance, used to keep text readable over artwork.
+    light: f32,
+    /// Marked on frame start and cleared when the cover is used.
+    old: bool,
     palette: backdrop::Palette,
 }
 // Base RGBA surfaces, before GPU mipmaps, which add a third. Keep the memory
