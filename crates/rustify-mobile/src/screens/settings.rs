@@ -272,6 +272,7 @@ impl Rustify {
             if let Some(streaming) = &self.streaming {
                 streaming.logout();
             }
+            self.clear_account_data();
             ui.ctx.request_relayout();
         }
 
