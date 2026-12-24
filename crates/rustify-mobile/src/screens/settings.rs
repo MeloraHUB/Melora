@@ -31,7 +31,9 @@ const EQ_PRESETS: &[(&str, [f32; 6])] = &[
     ("Vocal Booster", [-1.0, -2.0, 0.0, 3.0, 3.0, 2.0]),
 ];
 
-const BAND_LABELS: [&str; 6] = ["60", "150", "400", "1k", "2.4k", "15k"];
+const BAND_LABELS: [&str; 12] = ["30", "60", "95", "150", "250", "400", "630", "1k", "2.4k", "4.8k", "8k", "15k"];
+const BASIC_BANDS: [usize; 6] = [1, 3, 5, 7, 8, 11];
+const PRO_BANDS: [usize; 6] = [0, 2, 4, 6, 9, 10];
 
 fn settings_group(ui: &mut Ui, label: &str) {
     ui.space(22.0);
@@ -56,6 +58,8 @@ impl Rustify {
             self.cache_limit_mb,
             self.eq_enabled,
             self.eq_gains,
+            self.eq_pro,
+            self.eq_detail,
             self.eq_preset,
             self.eq_effect,
         );
@@ -96,6 +100,18 @@ impl Rustify {
             "Toggle equalizer",
         ) {
             self.eq_enabled ^= true;
+            self.apply_eq();
+        }
+
+        // Desktop's Pro mode exposes all twelve filter bands. Basic mode keeps
+        // the six familiar controls and maps them to the same DSP frequencies.
+        let a = padded_row(ui, TOUCH);
+        text(ui, sub(a, 0.0, 0.0, a.width() - TOUCH, TOUCH),
+            "12-band Pro equalizer", 16.0, Weight::Regular, if self.eq_pro { WHITE } else { MUTED });
+        if icon_button(ui, "eq-pro-toggle", sub(a, a.width() - TOUCH, 0.0, TOUCH, TOUCH),
+            if self.eq_pro { Icon::Check } else { Icon::Close }, 22.0,
+            if self.eq_pro { ACCENT } else { MUTED }, "Toggle Pro equalizer") {
+            self.eq_pro = !self.eq_pro;
             self.apply_eq();
         }
 
@@ -332,7 +348,8 @@ impl Rustify {
             return;
         }
 
-        let band_w = a.width() / 6.0;
+        let band_count = if self.eq_pro { 12 } else { 6 };
+        let band_w = a.width() / band_count as f32;
         let graph_top = a.min.y + 20.0;
         let graph_bottom = a.max.y - 24.0;
         let graph_h = graph_bottom - graph_top;
@@ -355,8 +372,18 @@ impl Rustify {
         let dim = if self.eq_enabled { 1.0 } else { 0.4 };
         let mut changed = false;
 
-        for i in 0..6 {
-            let gain = self.eq_gains[i];
+        for i in 0..band_count {
+            let (gain, label) = if self.eq_pro {
+                let index = i;
+                let gain = if let Some(position) = BASIC_BANDS.iter().position(|&n| n == index) {
+                    self.eq_gains[position]
+                } else {
+                    self.eq_detail[PRO_BANDS.iter().position(|&n| n == index).unwrap()]
+                };
+                (gain, BAND_LABELS[index])
+            } else {
+                (self.eq_gains[i], BAND_LABELS[BASIC_BANDS[i]])
+            };
             let cx = a.min.x + (i as f32 + 0.5) * band_w;
             let hit = rect(
                 cx - band_w * 0.5,
@@ -376,7 +403,15 @@ impl Rustify {
                 }
             }
             if v != gain {
-                self.eq_gains[i] = v;
+                if self.eq_pro {
+                    if let Some(position) = BASIC_BANDS.iter().position(|&n| n == i) {
+                        self.eq_gains[position] = v;
+                    } else if let Some(position) = PRO_BANDS.iter().position(|&n| n == i) {
+                        self.eq_detail[position] = v;
+                    }
+                } else {
+                    self.eq_gains[i] = v;
+                }
                 self.eq_preset = EQ_PRESETS.len();
                 changed = true;
             }
@@ -435,7 +470,7 @@ impl Rustify {
             centered(
                 ui,
                 rect(cx - 24.0, graph_bottom + 4.0, 48.0, 18.0),
-                BAND_LABELS[i],
+                label,
                 12.0,
                 Weight::Medium,
                 MUTED.lerp(WHITE, hot),
