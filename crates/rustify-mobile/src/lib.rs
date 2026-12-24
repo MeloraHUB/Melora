@@ -8,6 +8,7 @@ mod bars;
 mod deck;
 mod device;
 mod kit;
+mod i18n;
 pub mod library;
 #[cfg(target_os = "android")]
 mod platform;
@@ -191,6 +192,7 @@ impl Default for Rustify {
 
 impl Rustify {
     fn with(playback: Playback, device: Option<device::Device>) -> Self {
+        i18n::init();
         Self {
             nav: Nav::default(),
             playback,
@@ -1902,5 +1904,6 @@ pub fn options() -> Options {
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub fn android_main(app: rust_glass::AndroidApp) {
+    i18n::set_system_locale(platform::system_locale(&app).as_deref());
     service::run(app);
 }
