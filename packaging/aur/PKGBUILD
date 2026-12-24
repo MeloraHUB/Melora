@@ -1,6 +1,6 @@
 # Maintainer: Melora contributors
 pkgname=melora
-pkgver=0.1.8
+pkgver=0.0.1
 pkgrel=1
 pkgdesc="Independent Spotify client with Liquid Glass UI"
 arch=('x86_64')
