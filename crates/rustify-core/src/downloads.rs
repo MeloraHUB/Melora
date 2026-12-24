@@ -258,6 +258,10 @@ pub fn export_file_path(dir: &Path, track: &Track, format: u32) -> PathBuf {
 #[serde(default)]
 pub struct OfflineManifest {
     pub playlists: HashMap<String, OfflinePlaylist>,
+    /// Tracks downloaded on their own, outside a saved playlist or album.
+    pub downloaded_tracks: HashSet<String>,
+    /// Metadata for those standalone tracks, for the Downloads page.
+    pub track_meta: HashMap<String, Track>,
 }
 
 impl OfflineManifest {
@@ -302,7 +306,7 @@ impl OfflineManifest {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.playlists.is_empty()
+        self.playlists.is_empty() && self.downloaded_tracks.is_empty()
     }
 
     pub fn get(&self, uri: &str) -> Option<&OfflinePlaylist> {
@@ -312,16 +316,103 @@ impl OfflineManifest {
             .or_else(|| self.playlists.get(uri))
     }
 
-    /// Whether a saved playlist or album includes this downloadable track.
+    /// Whether a saved playlist, album or standalone download includes this track.
     pub fn has_track(&self, uri: &str) -> bool {
-        self.playlists
-            .values()
-            .any(|p| p.tracks.iter().any(|t| t.uri == uri && can_download_track(t)))
+        self.downloaded_tracks.contains(uri)
+            || self
+                .playlists
+                .values()
+                .any(|p| p.tracks.iter().any(|t| t.uri == uri && can_download_track(t)))
+    }
+
+    /// Whether this track itself was pinned, not only through a saved list.
+    pub fn is_downloaded_track(&self, uri: &str) -> bool {
+        self.downloaded_tracks.contains(uri)
+    }
+
+    pub fn insert_track(&mut self, uri: &str) -> bool {
+        !uri.is_empty() && self.downloaded_tracks.insert(uri.to_string())
+    }
+
+    /// Records a standalone downloaded track with the metadata its row needs.
+    pub fn insert_downloaded_track(&mut self, track: &Track) -> bool {
+        if !can_download_track(track) {
+            return false;
+        }
+        self.track_meta.insert(track.uri.clone(), track.clone());
+        self.insert_track(&track.uri)
+    }
+
+    pub fn standalone_tracks(&self) -> Vec<Track> {
+        let mut out: Vec<Track> = self
+            .downloaded_tracks
+            .iter()
+            .map(|uri| {
+                self.track_meta.get(uri).cloned().unwrap_or_else(|| Track {
+                    uri: uri.clone(),
+                    title: uri.clone(),
+                    playable: true,
+                    ..Default::default()
+                })
+            })
+            .collect();
+        out.sort_by_cached_key(|t| (t.title.to_lowercase(), t.artist_names.to_lowercase()));
+        out
+    }
+
+    /// Unique downloadable songs across saved lists and standalone downloads.
+    pub fn track_count(&self) -> usize {
+        let mut seen: HashSet<&str> = HashSet::new();
+        for playlist in self.playlists.values() {
+            for track in &playlist.tracks {
+                if can_download_track(track) {
+                    seen.insert(track.uri.as_str());
+                }
+            }
+        }
+        for uri in &self.downloaded_tracks {
+            seen.insert(uri.as_str());
+        }
+        seen.len()
     }
 
     pub fn insert(&mut self, mut playlist: OfflinePlaylist) {
         playlist.uri = canonical_uri(&playlist.uri);
         self.playlists.insert(playlist.uri.clone(), playlist);
+    }
+
+    /// Removes this track's download, including from any saved playlist or album.
+    pub fn remove_track_and_unpin(&mut self, uri: &str, cache: &AudioCache) -> bool {
+        let mut removed = self.downloaded_tracks.remove(uri);
+        self.track_meta.remove(uri);
+        for playlist in self.playlists.values_mut() {
+            let mut kept = Vec::with_capacity(playlist.tracks.len());
+            let mut kept_uids = Vec::with_capacity(playlist.uids.len());
+            for (i, track) in playlist.tracks.iter().enumerate() {
+                if track.uri == uri {
+                    removed = true;
+                } else {
+                    kept.push(track.clone());
+                    if let Some(uid) = playlist.uids.get(i) {
+                        kept_uids.push(uid.clone());
+                    }
+                }
+            }
+            if kept.len() != playlist.tracks.len() {
+                playlist.tracks = kept;
+                playlist.uids = kept_uids;
+                playlist.total_tracks = playlist.tracks.len() as u64;
+                playlist.total_ms = playlist.tracks.iter().map(|t| t.duration_ms).sum();
+            }
+        }
+        if !removed {
+            return false;
+        }
+        self.playlists.retain(|_, playlist| !playlist.tracks.is_empty());
+        if !self.referenced_pin_keys().contains(&AudioCache::pin_key(uri)) {
+            cache.remove_pin(uri);
+        }
+        true
     }
 
     pub fn remove_playlist_and_unpin(
@@ -355,6 +446,11 @@ impl OfflineManifest {
                 }
             }
         }
+        for uri in &self.downloaded_tracks {
+            if !uri.is_empty() {
+                keep.insert(AudioCache::pin_key(uri));
+            }
+        }
         keep
     }
 
@@ -368,14 +464,16 @@ impl OfflineManifest {
         Self::try_load(path).map_or(0, |saved| saved.cleanup_orphans(cache))
     }
 
-    /// Drops saved playlists whose pinned audio is incomplete or missing.
+    /// Drops saved playlists and standalone tracks whose pinned audio is missing.
     pub fn prune_missing(&mut self, cache: &AudioCache) -> bool {
-        let before = self.playlists.len();
+        let before = (self.playlists.len(), self.downloaded_tracks.len());
         self.playlists.retain(|_, playlist| {
             let uris = playlist.download_uris();
             !uris.is_empty() && uris.iter().all(|u| cache.is_pinned(u))
         });
-        self.playlists.len() != before
+        self.downloaded_tracks.retain(|u| cache.is_pinned(u));
+        self.track_meta.retain(|u, _| self.downloaded_tracks.contains(u));
+        (self.playlists.len(), self.downloaded_tracks.len()) != before
     }
 
     /// Playlist entries shown in the library when Spotify cannot be reached.
@@ -515,6 +613,64 @@ mod tests {
         assert!(loaded.has_track("spotify:track:a"));
         assert!(!loaded.has_track("spotify:track:missing"));
         assert!(!loaded.has_track(""));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn standalone_downloads_roundtrip_and_unpin() {
+        let dir = temp("single");
+        let path = dir.join("downloads.json");
+        let cache = AudioCache::new(dir.join("audio"), 1024);
+        cache
+            .put_pinned("spotify:track:s", 1, &vec![1u8; 128])
+            .unwrap();
+        let mut manifest = OfflineManifest::default();
+        assert!(manifest.insert_track("spotify:track:s"));
+        assert!(!manifest.insert_track(""));
+        manifest.save(&path).unwrap();
+
+        let mut loaded = OfflineManifest::load(&path);
+        assert!(loaded.has_track("spotify:track:s"));
+        assert!(loaded.is_downloaded_track("spotify:track:s"));
+        assert!(!loaded.is_empty());
+        assert_eq!(loaded.cleanup_orphans(&cache), 0);
+        assert!(loaded.remove_track_and_unpin("spotify:track:s", &cache));
+        assert!(!loaded.has_track("spotify:track:s"));
+        assert!(!cache.is_pinned("spotify:track:s"));
+        assert!(loaded.is_empty());
+
+        let mut missing = OfflineManifest::default();
+        missing.insert_track("spotify:track:gone");
+        assert!(missing.prune_missing(&cache));
+        assert!(missing.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn removing_track_download_from_playlist_manifest_keeps_other_tracks() {
+        let dir = temp("playlist-track");
+        let cache = AudioCache::new(dir.join("audio"), 1024);
+        for id in ["a", "b"] {
+            cache
+                .put_pinned(&format!("spotify:track:{id}"), 1, &vec![1u8; 128])
+                .unwrap();
+        }
+        let mut manifest = OfflineManifest::default();
+        manifest.insert(OfflinePlaylist::from(&page(
+            "spotify:playlist:one",
+            "One",
+            vec![track("a", "A"), track("b", "B")],
+        )));
+        assert!(manifest.remove_track_and_unpin("spotify:track:a", &cache));
+        assert!(!manifest.has_track("spotify:track:a"));
+        assert!(manifest.has_track("spotify:track:b"));
+        assert!(!cache.is_pinned("spotify:track:a"));
+        assert!(cache.is_pinned("spotify:track:b"));
+        let p = manifest.get("spotify:playlist:one").unwrap();
+        assert_eq!(p.tracks.len(), 1);
+        assert_eq!(p.uids, vec!["uid1"]);
+        assert_eq!(p.total_tracks, 1);
+        assert!(!manifest.remove_track_and_unpin("spotify:track:missing", &cache));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
