@@ -46,6 +46,9 @@ impl Desk {
         let strip_mode = song.is_some() && !pane_mode && !mix_editor;
         let peek = ctx.animate_bool(Id::new("side-peek"), strip_mode && self.v.side_peek, Tuning::SMOOTH).max(0.);
         let closed = if strip_mode { lerp(sidebar::STRIP, sidebar::PEEK, peek) } else { 0. };
+        // Hovering the closed strip grows it over the page edge; only an opened
+        // panel resizes the page and its scroll bar.
+        let reserved = if strip_mode { sidebar::STRIP } else { 0. };
         let most = s.width() - 3. * gap - PAGE_MIN - if song.is_some() { sidebar::STRIP } else { 0. };
         let (edge, room) = self.fit_library(ctx, most, pane_mode || mix_editor);
         let slide = |ctx: &mut Context, name: &str, on: bool| ctx.animate_bool(Id::new(name), on, SLIDE).clamp(0., 1.);
@@ -79,7 +82,7 @@ impl Desk {
         } else if pane_mode && !covers {
             side.left()
         } else {
-            s.right() - closed
+            s.right() - reserved
         };
         let main = Rect { min: vec2(shelf.right() + gap, top), max: vec2(right - gap, bottom) };
         self.v.floating = [Rect { min: vec2(0., bottom), max: s.max }, if covers && pane_mode && !mix_editor { side } else { Rect::default() }];
@@ -107,7 +110,7 @@ impl Desk {
             };
             match song.as_ref().filter(|_| lyrics_mode) {
                 Some(song) => self.lyrics_page(ctx, main, song, 1. - expand),
-                None => self.content(ctx, body, (1. - expand * 2.).max(0.), (SIDE, 32.), (0., 0.), 1., 0.),
+                None => self.content(ctx, body, (1. - expand * 2.).max(0.), (SIDE, 32.), (SIDE, 32.), (0., 0.), 1., 0.),
             }
             // After the page, whose scroll position it follows. It lies in the background all the same.
             self.page_panel(ctx, main, 1. - expand);
@@ -157,6 +160,16 @@ impl Desk {
             if strip_mode && expand < 0.5 {
                 // It goes on beyond the window, so only its left corners are round.
                 let a = Rect { min: vec2(s.right() - closed, top), max: vec2(s.right(), bottom) };
+                // The divider and the strip peek travel over the page edge; clip
+                // the page visually to its new rounded edge without reflowing it.
+                let page_right = s.right() - closed - gap;
+                let layer = ctx.layer(Id::new("side-strip-gap"), Order::Content);
+                let shade = css::active().bg_top.unwrap_or(BLACK).fade((1. - expand).clamp(0., 1.));
+                let mut p = ctx.painter(layer, s);
+                let page_area = Rect { min: vec2(main.left(), top), max: vec2(page_right, bottom) };
+                let outside = p.add_mask(page_area, 8., true, Feather::default());
+                let x = (page_right - 8.).max(main.left());
+                p.with_mask(outside, |p| p.fill(rect(x, top, s.right() - x, bottom - top), 0., shade));
                 slab("inspector", Rect { max: a.max + vec2(24., 0.), ..a }).presence(1. - expand).show(ctx, |ui| self.side_strip(ui, a, peek));
             } else {
                 self.v.side_peek = false
