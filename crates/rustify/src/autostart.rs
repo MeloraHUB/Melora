@@ -163,6 +163,28 @@ mod tests {
     }
 
     #[test]
+    fn legacy_rustify_startup_value_is_migrated_without_touching_other_installs() -> io::Result<()> {
+        let key = format!(r"Software\\MeloraMigrationTest-{}", uuid::Uuid::new_v4());
+        let installed = Path::new(r"C:\\Program Files\\Melora\\Melora.exe");
+        let portable = Path::new(r"D:\\Melora portable\\Melora.exe");
+        let legacy = command(installed, Mode::Minimized)?.unwrap();
+        CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, legacy.clone())?;
+
+        assert_eq!(read(&key, installed)?, Mode::Minimized);
+        write(&key, installed, Mode::Normal)?;
+        let values = CURRENT_USER.open(&key)?;
+        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap());
+        assert!(values.get_string(LEGACY_NAME).is_err());
+
+        let other = command(portable, Mode::Minimized)?.unwrap();
+        CURRENT_USER.open(&key)?.set_string(LEGACY_NAME, other.clone())?;
+        write(&key, installed, Mode::Off)?;
+        assert_eq!(CURRENT_USER.open(&key)?.get_string(LEGACY_NAME)?, other);
+        CURRENT_USER.remove_tree(key)?;
+        Ok(())
+    }
+
+    #[test]
     fn startup_round_trip() -> io::Result<()> {
         let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
         let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
