@@ -340,11 +340,11 @@ public final class PlayerService extends Service {
                 .setContentText(now.artist)
                 .setLargeIcon(now.cover)
                 .setOngoing(now.playing)
-                .addAction(button(android.R.drawable.ic_media_previous, "Previous", PREVIOUS))
+                .addAction(button(android.R.drawable.ic_media_previous, getString(R.string.previous), PREVIOUS))
                 .addAction(button(now.playing ? android.R.drawable.ic_media_pause
                         : android.R.drawable.ic_media_play,
                         now.playing ? "Pause" : "Play", TOGGLE))
-                .addAction(button(android.R.drawable.ic_media_next, "Next", NEXT))
+                .addAction(button(android.R.drawable.ic_media_next, getString(R.string.next), NEXT))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2))
