@@ -1242,16 +1242,54 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
     response.clicked()
 }
 
-// Keep the short in-app list available offline, including for manual upgrades.
+// Keep the short in-app list available offline and in the selected UI language.
 fn highlights() -> impl Iterator<Item = &'static str> {
-    let notes = include_str!("../../../RELEASE_NOTES.md");
-    let section = notes
-        .lines()
-        .skip_while(|line| !line.starts_with("## "))
-        .skip(1);
-    section
-        .take_while(|line| !line.starts_with('#'))
-        .filter_map(|line| line.strip_prefix("- "))
+    use crate::i18n::{current, Language};
+    let all: &[&str] = match current() {
+        Language::English => &[
+            "Windows x64 — installer and portable version.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap and Nix.",
+            "macOS — universal builds for Apple Silicon and Intel.",
+            "Android — APK for ARM64, ARMv7, x86 and x86_64, plus Android App Bundle (AAB).",
+        ],
+        Language::Russian => &[
+            "Windows x64 — установщик и portable.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap и Nix.",
+            "macOS — универсальные сборки для Apple Silicon и Intel.",
+            "Android — APK для ARM64, ARMv7, x86 и x86_64, а также Android App Bundle (AAB).",
+        ],
+        Language::Polish => &[
+            "Windows x64 — instalator i wersja portable.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap i Nix.",
+            "macOS — uniwersalne kompilacje dla Apple Silicon i Intel.",
+            "Android — APK dla ARM64, ARMv7, x86 i x86_64 oraz Android App Bundle (AAB).",
+        ],
+        Language::German => &[
+            "Windows x64 — Installer und portable Version.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap und Nix.",
+            "macOS — universelle Builds für Apple Silicon und Intel.",
+            "Android — APK für ARM64, ARMv7, x86 und x86_64 sowie Android App Bundle (AAB).",
+        ],
+        Language::Spanish => &[
+            "Windows x64 — instalador y versión portable.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap y Nix.",
+            "macOS — versiones universales para Apple Silicon e Intel.",
+            "Android — APK para ARM64, ARMv7, x86 y x86_64, además de Android App Bundle (AAB).",
+        ],
+        Language::Indonesian => &[
+            "Windows x64 — installer dan versi portabel.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap, dan Nix.",
+            "macOS — build universal untuk Apple Silicon dan Intel.",
+            "Android — APK untuk ARM64, ARMv7, x86, dan x86_64, serta Android App Bundle (AAB).",
+        ],
+        Language::French => &[
+            "Windows x64 — installateur et version portable.",
+            "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap et Nix.",
+            "macOS — versions universelles pour Apple Silicon et Intel.",
+            "Android — APK pour ARM64, ARMv7, x86 et x86_64, ainsi que l’Android App Bundle (AAB).",
+        ],
+    };
+    all.iter().copied()
         .filter(|line| cfg!(windows) || !line.starts_with("Windows"))
         .take(3)
 }
@@ -1482,21 +1520,12 @@ mod tests {
             .starts_with(&format!("# Melora {CURRENT_VERSION}")));
         let highlights: Vec<_> = highlights().collect();
         assert_eq!(highlights.len(), 3);
+        assert!(highlights.iter().all(|line| !line.is_empty()));
         if cfg!(windows) {
-            assert_eq!(highlights[0], "Windows x64 — установщик и portable.");
+            assert!(highlights[0].starts_with("Windows x64"));
         } else {
             assert!(!highlights.iter().any(|line| line.starts_with("Windows")));
-            assert_eq!(highlights[0], "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap и Nix.");
-        }
-        let platform_notes = include_str!("../../../RELEASE_NOTES.md")
-            .split("## Платформы")
-            .nth(1)
-            .unwrap()
-            .split("## ")
-            .next()
-            .unwrap();
-        for line in &highlights {
-            assert!(platform_notes.lines().any(|note| note.strip_prefix("- ") == Some(*line)));
+            assert!(highlights[0].starts_with("Linux x86_64"));
         }
     }
 
