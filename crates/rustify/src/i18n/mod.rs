@@ -173,6 +173,21 @@ pub fn lookup(language: Language, key: &str) -> Option<&'static str> {
     catalog(language)?.get(key).map(String::as_str)
 }
 
+
+/// Keys that render as `text` in the current language. Used by in-app search
+/// so both the shown translation and the original English label match.
+pub fn keys_for(text: &str) -> Vec<&'static str> {
+    let mut keys = Vec::new();
+    if let Some(map) = catalog(current()) {
+        for (key, value) in map {
+            if value.as_str() == text {
+                keys.push(key.as_str());
+            }
+        }
+    }
+    keys
+}
+
 /// Translates a static UI key in the current language.
 pub fn tr<'a>(key: &'a str) -> &'a str {
     match lookup(current(), key) {
