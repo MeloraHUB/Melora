@@ -3466,6 +3466,7 @@ dependencies = [
  "rustify-audio",
  "rustify-core",
  "rustify-playplay",
+ "serde",
  "serde_json",
  "tokio",
  "winit",
