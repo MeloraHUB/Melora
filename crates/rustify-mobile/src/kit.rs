@@ -222,7 +222,10 @@ pub fn chips(ui: &mut Ui, labels: &[&str], on: usize) -> Option<usize> {
     let mut x = 0.0;
     let mut tapped = None;
     for (i, label) in labels.iter().enumerate() {
-        let w = (ui.ctx.measure(label, 14.0, Weight::Semibold).x + 30.0).min(width);
+        // Measure the exact text that chip() draws. English source widths are
+        // too small for many Russian labels and cause visible clipping.
+        let visible_label = crate::i18n::tr(label);
+        let w = (ui.ctx.measure(visible_label, 14.0, Weight::Semibold).x + 30.0).min(width);
         if x > 0.0 && x + w > width {
             ui.space(4.0);
             a = padded_row(ui, TOUCH);
