@@ -118,35 +118,36 @@ Choose one block. The packages add Melora to your application menu. AppImage run
 
 **Ubuntu 24.04+ / Debian 13+**
 
+Open the [latest Melora release](https://github.com/MeloraHUB/Melora/releases/latest), download the DEB asset, then install it:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo apt install ./melora_0.1.8_amd64.deb
+sudo apt install ./melora_<version>_amd64.deb
 ```
 
 **Fedora**
 
+Download the RPM asset from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo dnf install ./melora-0.1.8-1.x86_64.rpm
+sudo dnf install ./melora-<version>-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
+Download the Arch package from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo pacman -U ./melora-0.1.8-1-x86_64.pkg.tar.zst
+sudo pacman -U ./melora-<version>-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage** · No root access required
 
+Download the AppImage asset from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
 ```sh
-curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/latest &&
-chmod +x Melora.AppImage &&
-./Melora.AppImage
+chmod +x Melora-<version>-x86_64.AppImage
+./Melora-<version>-x86_64.AppImage
 ```
-
-For a per-user installation, extract the Linux tar.gz and run `./install.sh` inside the extracted folder. See the [Linux guide](LINUX.md) for runtime dependencies and build instructions.
-
 </details>
 <!-- downloads:end -->
 
