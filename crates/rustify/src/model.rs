@@ -562,6 +562,8 @@ pub struct Extras {
     #[serde(default)]
     pub language: Option<Language>,
     pub no_keys: bool,
+    /// Allow the global Ctrl+Alt+Shift media shortcut listener.
+    pub hotkeys: bool,
     /// Songs keep their own loudness.
     pub uneven: bool,
     pub no_connect: bool,
