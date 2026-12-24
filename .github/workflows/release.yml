@@ -178,7 +178,10 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-15-intel
+    # Prefer the current Apple Silicon hosted image; it can cross-compile both
+    # Rust targets and lipo them into the same universal distribution.
+    runs-on: macos-15
+    timeout-minutes: 60
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
@@ -189,17 +192,26 @@ jobs:
         with:
           targets: x86_64-apple-darwin, aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+      - name: Verify Apple build toolchain
+        run: |
+          rustc --version
+          cargo --version
+          xcodebuild -version
+          xcrun --find clang
+          xcrun --find lipo
       - name: Build universal binaries
         run: |
-          cargo build --locked --release --target x86_64-apple-darwin --workspace
           cargo build --locked --release --target aarch64-apple-darwin --workspace
+          cargo build --locked --release --target x86_64-apple-darwin --workspace
           mkdir -p dist/mac
           lipo -create -output dist/mac/Melora \
-            target/x86_64-apple-darwin/release/melora \
-            target/aarch64-apple-darwin/release/melora
+            target/aarch64-apple-darwin/release/melora \
+            target/x86_64-apple-darwin/release/melora
           lipo -create -output dist/mac/melora-cli \
-            target/x86_64-apple-darwin/release/melora-cli \
-            target/aarch64-apple-darwin/release/melora-cli
+            target/aarch64-apple-darwin/release/melora-cli \
+            target/x86_64-apple-darwin/release/melora-cli
+          lipo -verify_arch arm64 x86_64 dist/mac/Melora
+          lipo -verify_arch arm64 x86_64 dist/mac/melora-cli
           lipo -info dist/mac/Melora
       - name: Package app
         run: |
@@ -211,6 +223,7 @@ jobs:
           path: |
             dist/macos/Melora-*.dmg
             dist/macos/Melora-*.zip
+          if-no-files-found: error
 
   android:
     needs: version
