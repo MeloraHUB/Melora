@@ -382,8 +382,7 @@ mod volume_layout_tests {
         assert_eq!(volume_after_wheel(0.4, 0.), 0.4);
     }
 }
-impl Desk {
-    fn bpm_text(bpm: f32) -> Option<String> {
+fn bpm_text(bpm: f32) -> Option<String> {
     (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
 }
 fn tempo_fits(width: f32, tempo_w: f32) -> bool {
