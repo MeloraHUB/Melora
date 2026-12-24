@@ -29,6 +29,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -48,6 +50,8 @@ jobs:
       GLIBC_MIN: "2.39"
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install build dependencies
@@ -81,6 +85,8 @@ jobs:
       FLATPAK_RUNTIME: "26.08"
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - name: Install flatpak-builder
         run: |
           sudo apt-get update -qq
@@ -114,6 +120,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - name: Check Snap Store credentials
         id: creds
         env:
@@ -161,6 +169,8 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-apple-darwin, aarch64-apple-darwin
