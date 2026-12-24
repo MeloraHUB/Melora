@@ -28,6 +28,30 @@ fn with_activity<T>(
     .ok()
 }
 
+/// The system UI language chosen in Android settings.
+pub(crate) fn system_locale(app: &AndroidApp) -> Option<String> {
+    with_activity(app, |env, _| {
+        let locale = env
+            .call_static_method(
+                jni_str!("java/util/Locale"),
+                jni_str!("getDefault"),
+                jni_sig!("()Ljava/util/Locale;"),
+                &[],
+            )?
+            .l()?;
+        let tag = env
+            .call_method(
+                &locale,
+                jni_str!("toLanguageTag"),
+                jni_sig!("()Ljava/lang/String;"),
+                &[],
+            )?
+            .l()?;
+        let tag = env.cast_local::<JString>(tag)?;
+        tag.try_to_string(env)
+    })
+}
+
 /// The shared storage of the user, `/storage/emulated/0` for the first one.
 pub(crate) fn shared_storage(app: &AndroidApp) -> Option<PathBuf> {
     with_activity(app, |env, _| {
