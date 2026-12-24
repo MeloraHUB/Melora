@@ -488,6 +488,43 @@ pub struct AccountSearchHistory {
     pub hidden: Vec<String>,
 }
 
+/// How the library column shows what is saved.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum LibraryView {
+    CompactList,
+    #[default]
+    List,
+    CompactGrid,
+    Grid,
+}
+impl LibraryView {
+    pub const ALL: [(Self, &'static str, Icon); 4] = [
+        (Self::CompactList, "Compact list", Icon::ListCompact),
+        (Self::List, "Default list", Icon::List),
+        (Self::CompactGrid, "Compact grid", Icon::GridSmall),
+        (Self::Grid, "Default grid", Icon::Grid),
+    ];
+}
+/// Order of the library. Pinned entries stay on top in all of them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum LibrarySort {
+    #[default]
+    Recents,
+    Added,
+    Name,
+    Creator,
+}
+impl LibrarySort {
+    pub const ALL: [(Self, &'static str); 4] = [(Self::Recents, "Recents"), (Self::Added, "Recently added"), (Self::Name, "Alphabetical"), (Self::Creator, "Creator")];
+}
+/// Sizes of the interface, the same steps as in Spotify. The usual one is in the middle.
+const ZOOM: [f32; 7] = [0.7, 0.8, 0.9, 1., 1.1, 1.2, 1.3];
+/// Steps there are in either direction.
+pub const ZOOM_STEPS: i8 = 3;
+/// The factor `steps` away from the usual size.
+pub fn zoom(steps: i8) -> f32 {
+    ZOOM[(ZOOM_STEPS + steps.clamp(-ZOOM_STEPS, ZOOM_STEPS)) as usize]
+}
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
