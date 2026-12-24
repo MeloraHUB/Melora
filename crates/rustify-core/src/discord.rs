@@ -112,7 +112,7 @@ impl DiscordPresence {
 pub const DEFAULT_CLIENT_ID: &str = "1583970475883626640";
 const GITHUB_URL: &str = "https://github.com/MeloraHUB/Melora";
 const RUSTIFY_LOGO: &str =
-    "https://raw.githubusercontent.com/MeloraHUB/Melora/main/assets/melora-brand-icon-64.png";
+    "https://raw.githubusercontent.com/MeloraHUB/Melora/main/assets/melora_logo.webp";
 
 pub fn configured_client_id() -> Option<String> {
     if let Ok(id) = std::env::var("RUSTIFY_DISCORD_CLIENT_ID") {
