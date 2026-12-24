@@ -2410,6 +2410,12 @@ impl Desk {
             tr("View license"),
             "https://creativecommons.org/licenses/by-nc-sa/4.0/",
         );
+        if searching && SETTINGS_FOUND.get() == 0 {
+            let a = row(ui, 132.);
+            ui.painter().icon(vec2(a.center().x, a.top() + 30.), 26., Icon::Search, muted_color());
+            center(ui, sub(a, 0., 58., a.width(), 26.), tr("No settings found"), 17., Weight::Semibold, WHITE);
+            center(ui, sub(a, 0., 86., a.width(), 22.), tr("Try another word or phrase"), 13., Weight::Regular, MUTED);
+        }
     }
     fn icon_setting(&mut self, ui: &mut Ui) {
         let a = row(ui, 104.);
