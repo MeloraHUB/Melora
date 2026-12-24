@@ -24,7 +24,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_ID = "io.github.davidonchik.Rustify"
+APP_ID = "io.github.melorahub.Melora"
 DESKTOP = f"{APP_ID}.desktop"
 METAINFO = f"{APP_ID}.metainfo.xml"
 AUR_DIR = ROOT / "packaging" / "aur"
@@ -32,7 +32,7 @@ FLATPAK_DIR = ROOT / "packaging" / "flatpak"
 LINUX_DIR = ROOT / "packaging" / "linux"
 SNAPCRAFT = ROOT / "snap" / "snapcraft.yaml"
 FLATPAK_MANIFEST = FLATPAK_DIR / f"{APP_ID}.yml"
-SOURCE_REPO = "https://github.com/Davidonchik/rustify"
+SOURCE_REPO = "https://github.com/MeloraHUB/Melora"
 ZERO_SHA = "0" * 64
 
 
@@ -149,18 +149,14 @@ def update_aur(version: str, source_sha: str | None) -> list[str]:
 
     existing = parse_pkgbuild(text)
     current_sums = existing.get("sha256sums")
-    if not isinstance(current_sums, list) or len(current_sums) != 3:
-        raise SystemExit(f"{path}: expected three sha256sums entries")
-    local_sums = [
-        sha256(AUR_DIR / DESKTOP),
-        sha256(AUR_DIR / METAINFO),
-    ]
+    if not isinstance(current_sums, list) or len(current_sums) != 1:
+        raise SystemExit(f"{path}: expected one source sha256sum entry")
     first_sum = source_sha or current_sums[0]
     if first_sum == ZERO_SHA:
         raise SystemExit(
             "PKGBUILD source checksum is unset; pass --source-sha256 for this release"
         )
-    sums = [first_sum, *local_sums]
+    sums = [first_sum]
     sums_block = "sha256sums=(" + "\n            ".join(f"'{value}'" for value in sums) + ")"
     text, count = re.subn(
         r"sha256sums=\([^)]*\)", sums_block, text, count=1, flags=re.S
@@ -181,17 +177,9 @@ def update_aur(version: str, source_sha: str | None) -> list[str]:
 
 
 def update_flatpak_manifest(version: str) -> list[str]:
-    path = FLATPAK_MANIFEST
-    text = path.read_text(encoding="utf-8")
-    new_text, count = re.subn(
-        r"(\n\s*- type: git\n\s+url: [^\n]+\n\s+tag: )v[^\n]+",
-        rf"\1v{version}",
-        text,
-        count=1,
-    )
-    if count != 1:
-        raise SystemExit(f"{path}: git source tag not found")
-    return [str(path.relative_to(ROOT))] if write_if_changed(path, new_text) else []
+    # The Melora manifest intentionally builds from the local checkout so the
+    # package contains the fork's code rather than the upstream Rustify tag.
+    return []
 
 
 def update_snap(version: str) -> list[str]:
