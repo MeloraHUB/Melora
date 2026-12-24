@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="${VERSION:-$(grep '^version = "' "$ROOT/Cargo.toml" | head -1 | cut -d'"' -f2)}"
 OUT="${OUT:-$ROOT/dist/linux}"
-APP_ID="io.github.davidonchik.Rustify"
+APP_ID="io.github.melorahub.Melora"
 MANIFEST="$ROOT/packaging/flatpak/$APP_ID.yml"
 
 mkdir -p "$OUT"
@@ -56,6 +56,6 @@ flatpak-builder --user --force-clean --default-branch=stable \
   "$BUILD_DIR" "$MANIFEST_DIR/$APP_ID.yml"
 
 flatpak build-bundle --arch=x86_64 \
-  "$REPO_DIR" "$OUT/Rustify-${VERSION}-x86_64.flatpak" "$APP_ID" stable
+  "$REPO_DIR" "$OUT/Melora-${VERSION}-x86_64.flatpak" "$APP_ID" stable
 
-ls -lh "$OUT/Rustify-${VERSION}-x86_64.flatpak"
+ls -lh "$OUT/Melora-${VERSION}-x86_64.flatpak"
