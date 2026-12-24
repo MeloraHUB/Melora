@@ -868,6 +868,8 @@ pub struct Renderer {
     next_image: u32,
     /// Bytes of pictures written since the last batch was finished.
     staged: usize,
+    /// The last queue submission, retained until the GPU has completed it.
+    submitted: Option<wgpu::SubmissionIndex>,
     targets: Option<Targets>,
     /// Since when there are backdrops without glass.
     spare_since: Option<std::time::Instant>,
