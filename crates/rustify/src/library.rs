@@ -2479,7 +2479,7 @@ impl Desk {
             }
         }
     }
-
+}
 
 fn shortcuts(ui: &mut Ui) {
     let items = [
