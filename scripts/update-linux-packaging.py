@@ -177,9 +177,17 @@ def update_aur(version: str, source_sha: str | None) -> list[str]:
 
 
 def update_flatpak_manifest(version: str) -> list[str]:
-    # The Melora manifest intentionally builds from the local checkout so the
-    # package contains the fork's code rather than the upstream Rustify tag.
-    return []
+    path = FLATPAK_MANIFEST
+    text = path.read_text(encoding="utf-8")
+    new_text, count = re.subn(
+        r"(\n\s*- type: git\n\s+url: [^\n]+\n\s+tag: )v[^\n]+",
+        rf"\1v{version}",
+        text,
+        count=1,
+    )
+    if count != 1:
+        raise SystemExit(f"{path}: Melora git source tag not found")
+    return [str(path.relative_to(ROOT))] if write_if_changed(path, new_text) else []
 
 
 def update_snap(version: str) -> list[str]:
