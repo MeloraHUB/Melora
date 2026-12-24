@@ -145,6 +145,15 @@ fn catalog(lang: Language) -> Option<&'static Catalog> {
         let mut map: Catalog = serde_json::from_str(a).expect("language catalog a");
         let more: Catalog = serde_json::from_str(b).expect("language catalog b");
         map.extend(more);
+
+        // Keep every locale structurally complete. Missing translations fall back
+        // to the English source key instead of disappearing from the UI.
+        if lang != Language::Russian {
+            let source = catalog(Language::Russian).expect("source language catalog");
+            for key in source.keys() {
+                map.entry(key.clone()).or_insert_with(|| key.clone());
+            }
+        }
         map
     }))
 }
