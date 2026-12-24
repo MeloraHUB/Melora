@@ -2,6 +2,19 @@ plugins {
     id 'com.android.application'
 }
 
+// Cargo.toml is the single source of truth for every platform's version.
+def cargoToml = file('../../Cargo.toml').getText('UTF-8')
+def versionMatch = cargoToml =~ /(?m)^version\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\"\\s*$/
+if (!versionMatch.find()) {
+    throw new GradleException('Could not read [workspace.package].version from Cargo.toml')
+}
+def meloraVersion = versionMatch.group(1)
+def versionParts = meloraVersion.tokenize('.').collect { it.toInteger() }
+def meloraVersionCode = versionParts[0] * 1000000 + versionParts[1] * 1000 + versionParts[2]
+if (meloraVersionCode > 2100000000) {
+    throw new GradleException('Melora version is too large for Android versionCode: ' + meloraVersion)
+}
+
 android {
     namespace = 'app.melora.music'
     compileSdk = 36
@@ -14,8 +27,8 @@ android {
         applicationId = 'app.melora.music'
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = '0.0.1'
+        versionCode = meloraVersionCode
+        versionName = meloraVersion
     }
 
     signingConfigs {
