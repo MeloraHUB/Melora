@@ -37,12 +37,12 @@ impl Rustify {
         ui.painter().shadow(art, 18.0, 30.0, Color::black(0.45));
         self.art.paint(ui, art, n, 18.0);
 
-        text(ui, name_at, library.name(n), 26.0, Weight::Bold, WHITE);
+        text_raw(ui, name_at, library.name(n), 26.0, Weight::Bold, WHITE);
         let by = library
             .collections
             .get(n)
             .map_or("The songs you liked", |c| &c.by);
-        text(ui, by_at, by, 15.0, Weight::Semibold, WHITE);
+        text_raw(ui, by_at, by, 15.0, Weight::Semibold, WHITE);
 
         // Facts on the left, shuffle and play on the right.
         let a = actions;
@@ -184,7 +184,7 @@ impl Rustify {
             ui.painter().fill(art_rect, 18.0, c);
         }
 
-        text(ui, name_at, &page.title, 26.0, Weight::Bold, WHITE);
+        text_raw(ui, name_at, &page.title, 26.0, Weight::Bold, WHITE);
         let by = if page.year.is_empty() {
             page.artist_names.clone()
         } else {
@@ -196,7 +196,7 @@ impl Rustify {
         let minutes = (page.total_ms as f32 / 60000.0).ceil() as u32;
         let count = songs(page.tracks.len());
         let facts = format!("{} \u{b7} {count} \u{b7} {minutes} min", page.album_type);
-        text(ui, sub(a, 0.0, 0.0, a.width() - 130.0, 64.0), &facts, 13.5, Weight::Regular, MUTED);
+        text_raw(ui, sub(a, 0.0, 0.0, a.width() - 130.0, 64.0), &facts, 13.5, Weight::Regular, MUTED);
 
         if play_button(ui, "sp-play", sub(a, a.width() - 60.0, 2.0, 60.0, 60.0), false) {
             let tracks = self.detail_tracks_with_covers(&page.tracks);
@@ -247,7 +247,7 @@ impl Rustify {
         }
 
         text(ui, name_at, &page.title, 26.0, Weight::Bold, WHITE);
-        text(ui, by_at, &page.owner, 15.0, Weight::Semibold, WHITE);
+        text_raw(ui, by_at, &page.owner, 15.0, Weight::Semibold, WHITE);
 
         let a = actions;
         let minutes = (page.total_ms as f32 / 60000.0).ceil() as u32;
@@ -298,10 +298,10 @@ impl Rustify {
         ui.space(16.0);
 
         let name_at = padded_row(ui, 38.0);
-        text(ui, name_at, &page.name, 28.0, Weight::Bold, WHITE);
+        text_raw(ui, name_at, &page.name, 28.0, Weight::Bold, WHITE);
         let listeners = format!("{} monthly listeners", format_number(page.monthly_listeners));
         let listen_at = padded_row(ui, 22.0);
-        text(ui, listen_at, &listeners, 14.0, Weight::Regular, MUTED);
+        text_raw(ui, listen_at, &listeners, 14.0, Weight::Regular, MUTED);
 
         // Top tracks.
         if !page.top_tracks.is_empty() {
@@ -364,7 +364,7 @@ impl Rustify {
         if !a.intersects(&ui.clip) {
             return;
         }
-        let (tapped, down) = tap(ui, ("artist-card", si, ci), a, &card.title);
+        let (tapped, down) = tap_raw(ui, ("artist-card", si, ci), a, &card.title);
         let art_rect = sub(a, 0.0, 0.0, w, w).shrink(3.0 * down);
         let radius = if card.round { w * 0.5 } else { 14.0 };
         if let Some(id) = self.artist_shelf_thumbs.get(si).and_then(|row| row.get(ci)).copied().flatten() {
@@ -373,8 +373,8 @@ impl Rustify {
             let c = card.color.map_or(Color::white(0.10), |hex| Color::hex(hex));
             ui.painter().fill(art_rect, radius, c);
         }
-        text(ui, sub(a, 2.0, w + 7.0, w - 4.0, 21.0), &card.title, 14.5, Weight::Semibold, WHITE);
-        text(ui, sub(a, 2.0, w + 29.0, w - 4.0, 19.0), &card.subtitle, 13.0, Weight::Regular, MUTED);
+        text_raw(ui, sub(a, 2.0, w + 7.0, w - 4.0, 21.0), &card.title, 14.5, Weight::Semibold, WHITE);
+        text_raw(ui, sub(a, 2.0, w + 29.0, w - 4.0, 19.0), &card.subtitle, 13.0, Weight::Regular, MUTED);
         if tapped {
             self.open_spotify_detail(&card.uri);
             ui.ctx.request_relayout();
@@ -386,7 +386,7 @@ impl Rustify {
         if !a.intersects(&ui.clip) {
             return;
         }
-        let (tapped, down) = tap(ui, ("sp-track", at), a, &track.title);
+        let (tapped, down) = tap_raw(ui, ("sp-track", at), a, &track.title);
         if down > 0.01 {
             ui.painter().fill(a.shrink2(vec2(8.0, 2.0)), 14.0, Color::white(0.08 * down));
         }
@@ -406,9 +406,9 @@ impl Rustify {
             PAD + 58.0
         };
         let w = a.width() - x - 60.0;
-        text(ui, sub(a, x, 10.0, w, 22.0), &track.title, 16.0, Weight::Semibold, WHITE);
+        text_raw(ui, sub(a, x, 10.0, w, 22.0), &track.title, 16.0, Weight::Semibold, WHITE);
         let line = format!("{} \u{b7} {}", track.artist_names, clock(track.duration_ms as f32 / 1000.0));
-        text(ui, sub(a, x, 33.0, w, 19.0), &line, 13.0, Weight::Regular, MUTED);
+        text_raw(ui, sub(a, x, 33.0, w, 19.0), &line, 13.0, Weight::Regular, MUTED);
         if tapped {
             let tracks = self.detail_tracks_with_covers(all_tracks);
             if !tracks.is_empty() {
