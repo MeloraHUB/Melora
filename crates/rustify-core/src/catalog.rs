@@ -145,7 +145,7 @@ pub struct HomeData {
     pub sections: Vec<HomeSection>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BrowseCard {
     pub uri: String,
     pub title: String,
