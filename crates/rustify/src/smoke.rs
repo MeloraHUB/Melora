@@ -760,7 +760,7 @@ async fn live_ui_dj() {
     host.step(&mut app, 0.04, &[E::Key(Key::Escape)]);
     assert!(!app.0.dj.open && app.0.audio.is_playing());
     host.settle(&mut app, 0.5);
-    app.0.expand_player();
+    app.0.expand_player(host.ctx.time);
     host.settle(&mut app, 0.6);
     button(&mut host, &mut app);
     host.settle(&mut app, 0.55);
