@@ -299,20 +299,6 @@ jobs:
               --title "Melora ${VERSION}" \
               --notes-file RELEASE_NOTES.md
           fi
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-      - name: Point README downloads at the latest published release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view --json tagName,assets | python3 scripts/update-downloads.py
-          if ! git diff --quiet -- README.md README_RU.md; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "docs: refresh release downloads" -- README.md README_RU.md
-            git push origin HEAD
-          fi
 
   aur:
     needs: [version, release]
