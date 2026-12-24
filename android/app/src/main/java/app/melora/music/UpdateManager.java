@@ -31,7 +31,7 @@ final class UpdateManager {
     private UpdateManager() {}
 
     static void check(Activity activity) {
-        Toast.makeText(activity, "Checking for updates…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, activity.getString(R.string.update_checking), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 JSONObject release = json(RELEASE_API);
@@ -39,7 +39,7 @@ final class UpdateManager {
                 String current = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0).versionName;
                 if (compare(version, current) <= 0) {
-                    toast(activity, "Melora is up to date");
+                    toast(activity, activity.getString(R.string.update_up_to_date));
                     return;
                 }
 
@@ -68,7 +68,7 @@ final class UpdateManager {
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Cannot create update folder.");
                 File apk = new File(dir, apkName);
                 if (!apk.isFile() || apk.length() != apkSize || !expected.equals(sha256(apk))) {
-                    toast(activity, "Downloading Melora update…");
+                    toast(activity, activity.getString(R.string.update_downloading));
                     download(apkUrl, apk, apkSize);
                 }
                 if (!expected.equals(sha256(apk))) {
@@ -80,14 +80,14 @@ final class UpdateManager {
                 activity.runOnUiThread(() -> install(activity, apk));
             } catch (Exception error) {
                 android.util.Log.e("MeloraUpdate", "Update check failed", error);
-                toast(activity, "Could not check or install the update: " + error.getMessage());
+                toast(activity, activity.getString(R.string.update_error, error.getMessage()));
             }
         }, "melora-update-check").start();
     }
 
     private static void install(Activity activity, File apk) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(activity, "Allow Melora to install updates, then tap Check for updates again.",
+            Toast.makeText(activity, activity.getString(R.string.update_allow_install),
                     Toast.LENGTH_LONG).show();
             Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + activity.getPackageName()));
@@ -112,11 +112,11 @@ final class UpdateManager {
                 PendingIntent callback = PendingIntent.getBroadcast(activity, sessionId, result, flags);
                 session.commit(callback.getIntentSender());
             }
-            Toast.makeText(activity, "Verified update is ready. Android will ask you to install it.",
+            Toast.makeText(activity, activity.getString(R.string.update_ready),
                     Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             android.util.Log.e("MeloraUpdate", "Could not start package installation", error);
-            Toast.makeText(activity, "Could not start installation: " + error.getMessage(),
+            Toast.makeText(activity, activity.getString(R.string.update_install_error, error.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
