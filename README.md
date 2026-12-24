@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <strong>An independent native Spotify client written in Rust — its own playback engine, catalog, and Liquid Glass UI.</strong>
+  <strong>A cross-platform music player built with Rust, with native apps for Windows, Linux, macOS, and Android.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="MIT license"></a>
   <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
@@ -80,6 +80,15 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">First launch</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/android.svg" width="60" alt=""><br>
+      <strong>Android</strong><br>
+      <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.apk"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Android"></a>
+      <br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.aab">Google Play bundle (AAB)</a>
     </td>
     <td align="center" valign="top" width="40%">
       <br>
