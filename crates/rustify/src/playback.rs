@@ -1340,194 +1340,21 @@ impl Desk {
     }
     /// What comes next. The current track stays out, the player already shows it.
     pub fn queue(&mut self, ui: &mut Ui) {
-        if self.audio.upcoming.is_empty() {
+        let audio = self.audio.clone();
+        if audio.upcoming.is_empty() {
             state(ui, Icon::Queue, tr("Nothing up next"), tr("Right-click a song to queue it"), None);
             return;
         }
-        let pane = self.v.last_pane;
-        Panel::new("drawer", a)
-            .presence(pane_t)
-            .order(Order::Window)
-            .padding(17.)
-            .corner(28.)
-            .show(ctx, |ui| {
-                ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
-                let b = row(ui, 40.);
-                if pane == Pane::Queue {
-                    let tabs = sub(b, 0., 1., b.width() - 45., 36.);
-                    ui.in_rect("queue-tabs", tabs, |ui| {
-                        ui.add(
-                            Segmented::new(&mut self.v.history_tab, &[tr("Queue"), tr("Recents")])
-                                .width(tabs.width()),
-                        )
-                    });
-                } else if matches!(pane, Pane::Connect | Pane::AudioOutput | Pane::Details) {
-                    let title = match pane {
-                        Pane::Connect => tr("Connect"),
-                        Pane::AudioOutput => tr("Audio output"),
-                        _ => tr("Now Playing"),
-                    };
-                    text(
-                        ui,
-                        sub(b, 0., 0., b.width() - 45., 40.),
-                        title,
-                        21.,
-                        Weight::Bold,
-                        WHITE,
-                    );
-                } else {
-                    text(ui, b, tr("Lyrics"), 23., Weight::Bold, WHITE);
-                    if icon(
-                        ui,
-                        "expand",
-                        sub(b, b.width() - 80., 2., 36., 36.),
-                        Icon::Expand,
-                        tr("Expand lyrics"),
-                        false,
-                    ) {
-                        self.v.pane = Pane::None;
-                        self.v.expanded = true;
-                        self.show_mode(1, ui.ctx.time)
-                    }
-                }
-                if icon(
-                    ui,
-                    "close",
-                    sub(b, b.width() - 36., 2., 36., 36.),
-                    Icon::Close,
-                    tr("Close"),
-                    false,
-                ) {
-                    self.v.pane = Pane::None
-                }
-                let audio = self.audio.clone();
-                if pane == Pane::Connect {
-                    self.connect_pane(ui);
-                    return;
-                }
-                if pane == Pane::AudioOutput {
-                    self.devices(ui);
-                    return;
-                }
-                if pane == Pane::Details {
-                    self.companion(ui);
-                    return;
-                }
-                if pane == Pane::Queue {
-                    if self.v.history_tab == 1 {
-                        self.recent_drawer(ui);
-                        return;
-                    }
-                    if let Some(t) = &audio.now_playing {
-                        let b = row(ui, 58.);
-                        self.v.right_targets.push((b, Menu::track(t.clone(), None)));
-                        surface(ui, b, 16., 0.3);
-                        self.cover(ui, sub(b, 6., 6., 44., 44.), &t.art, false, Icon::Music);
-                        text(
-                            ui,
-                            sub(b, 60., 6., b.width() - 66., 20.),
-                            tr("NOW PLAYING"),
-                            10.5,
-                            Weight::Bold,
-                            accent_color(),
-                        );
-                        text(
-                            ui,
-                            sub(b, 60., 25., b.width() - 66., 23.),
-                            &t.title,
-                            15.,
-                            Weight::Semibold,
-                            WHITE,
-                        );
-                        let current = hit(ui, "current", b, &t.title).0;
-                        if current.clicked() {
-                            self.v.expanded = true;
-                            self.v.pane = Pane::None
-                        } else if current.secondary_clicked {
-                            self.popup(ui.ctx, Menu::track(t.clone(), None))
-                        }
-                    }
-                    if audio.upcoming.is_empty() {
-                        let a = row(ui, 144.);
-                        center(ui, a, tr("Queue is empty"), 19., Weight::Semibold, WHITE);
-                        center(
-                            ui,
-                            a.translate(vec2(0., 30.)),
-                            tr("Add a track from its menu."),
-                            14.,
-                            Weight::Regular,
-                            MUTED,
-                        );
-                        return;
-                    }
-                    let mut counts: HashMap<String, usize> = HashMap::new();
-                    let mut entries = Vec::with_capacity(audio.upcoming.len());
-                    for (n, item) in audio.upcoming.iter().enumerate() {
-                        let count = counts.entry(item.track.uri.clone()).or_default();
-                        let key = format!("{}#{}", item.track.uri, *count);
-                        *count += 1;
-                        entries.push(QueueEntry {
-                            snapshot: n,
-                            key,
-                            item: item.clone(),
-                        });
-                    }
-                    let mut user = Vec::new();
-                    let mut context = Vec::new();
-                    let mut autoplay = Vec::new();
-                    for entry in entries {
-                        match entry.item.source {
-                            UpcomingSource::UserQueue(_) => user.push(entry),
-                            UpcomingSource::Context(_) => context.push(entry),
-                            UpcomingSource::Autoplay(_) => autoplay.push(entry),
-                        }
-                    }
-                    ScrollArea::new().id("songs").fade(6., 24.).show(ui, |ui| {
-                        ui.spacing = 2.;
-                        if !user.is_empty() {
-                            self.queue_group(
-                                ui,
-                                "queue-user",
-                                tr("Next in queue"),
-                                &mut user,
-                                true,
-                            );
-                        }
-                        if !context.is_empty() {
-                            self.queue_group(
-                                ui,
-                                "queue-context",
-                                if audio.context_label.is_empty() {
-                                    tr("Next up")
-                                } else {
-                                    audio.context_label.as_str()
-                                },
-                                &mut context,
-                                false,
-                            );
-                        }
-                        if !autoplay.is_empty() {
-                            self.queue_group(
-                                ui,
-                                "queue-autoplay",
-                                tr("Autoplay"),
-                                &mut autoplay,
-                                false,
-                            );
-                        }
-                    })
-                } else {
-                    if let Some(song) = &audio.now_playing {
-                        self.verse(ui, ui.available(), song, audio.position_ms, false, false)
-                    } else {
-                        empty(
-                            ui,
-                            Icon::Mic,
-                            tr("Lyrics"),
-                            tr("Select a song from Spotify."),
-                        )
-                    }
-                }
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        let mut entries = Vec::with_capacity(audio.upcoming.len());
+        for (n, item) in audio.upcoming.iter().enumerate() {
+            let count = counts.entry(item.track.uri.clone()).or_default();
+            let key = format!("{}#{}", item.track.uri, *count);
+            *count += 1;
+            entries.push(QueueEntry {
+                snapshot: n,
+                key,
+                item: item.clone(),
             });
         }
         let mut user = Vec::new();
@@ -1540,25 +1367,19 @@ impl Desk {
                 UpcomingSource::Autoplay(_) => autoplay.push(entry),
             }
         }
-        let flat = css::spotify();
-        if !user.is_empty() {
-            let label = if flat { tr("Next in queue") } else { tr("Added by you") };
-            self.queue_group(ui, "queue-user", label, &mut user, true);
-        }
-        if !context.is_empty() {
-            let label = if !flat {
-                self.source_line()
-            } else if audio.context_label.is_empty() || self.context_is_device() {
-                tr("Next up").into()
-            } else {
-                tf("Next from: {label}", &[("label", &audio.context_label)])
-            };
-            self.queue_group(ui, "queue-context", &label, &mut context, false);
-        }
-        if !autoplay.is_empty() {
-            let label = if flat { tr("Next up") } else { tr("Similar songs") };
-            self.queue_group(ui, "queue-autoplay", label, &mut autoplay, false);
-        }
+        ScrollArea::new().id("next").fade(6., 28.).show(ui, |ui| {
+            ui.spacing = 2.;
+            if !user.is_empty() {
+                self.queue_group(ui, "queue-user", tr("Added by you"), &mut user, true);
+            }
+            if !context.is_empty() {
+                let label = self.source_line();
+                self.queue_group(ui, "queue-context", &label, &mut context, false);
+            }
+            if !autoplay.is_empty() {
+                self.queue_group(ui, "queue-autoplay", tr("Similar songs"), &mut autoplay, false);
+            }
+        })
     }
     pub fn play_next_up(&mut self, ctx: &mut Context, n: usize) {
         if self.remote_target().is_none() {
