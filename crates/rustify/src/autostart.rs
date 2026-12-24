@@ -3,7 +3,8 @@ use std::{io, path::Path};
 use windows_registry::CURRENT_USER;
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const NAME: &str = "Rustify";
+const NAME: &str = "Melora";
+const LEGACY_NAME: &str = "Rustify";
 const NORMAL: &str = "--autostart";
 const MINIMIZED: &str = "--autostart-minimized";
 
@@ -52,8 +53,8 @@ fn command(path: &Path, mode: Mode) -> io::Result<Option<String>> {
 }
 
 fn read(key: &str, exe: &Path) -> io::Result<Mode> {
-    let value = match CURRENT_USER.open(key).and_then(|k| k.get_string(NAME)) {
-        Ok(value) => value,
+    let key_handle = match CURRENT_USER.open(key) {
+        Ok(key) => key,
         Err(error) => {
             let error = io::Error::from(error);
             return if error.kind() == io::ErrorKind::NotFound {
@@ -63,28 +64,55 @@ fn read(key: &str, exe: &Path) -> io::Result<Mode> {
             };
         }
     };
-    let Some((path, arg)) = parse(&value) else {
-        return Ok(Mode::Off);
-    };
-    if crate::setup::same_target(Path::new(path), exe) {
-        Ok(Mode::from_arg(Some(arg)))
-    } else {
-        Ok(Mode::Off)
+    // Read the new value first, then the legacy value so upgrades retain the
+    // user's startup choice until the new Melora entry is written.
+    for name in [NAME, LEGACY_NAME] {
+        let value = match key_handle.get_string(name) {
+            Ok(value) => value,
+            Err(error) => {
+                let error = io::Error::from(error);
+                if error.kind() == io::ErrorKind::NotFound {
+                    continue;
+                }
+                return Err(error);
+            }
+        };
+        let Some((path, arg)) = parse(&value) else { continue };
+        if crate::setup::same_target(Path::new(path), exe) {
+            return Ok(Mode::from_arg(Some(arg)));
+        }
     }
+    Ok(Mode::Off)
 }
 
 fn write(key: &str, exe: &Path, mode: Mode) -> io::Result<()> {
     if let Some(command) = command(exe, mode)? {
-        CURRENT_USER.create(key)?.set_string(NAME, command)?;
+        let key_handle = CURRENT_USER.create(key)?;
+        key_handle.set_string(NAME, command)?;
+        // Migrate only this executable's old entry; another portable install
+        // may still legitimately own it.
+        if let Ok(old) = key_handle.get_string(LEGACY_NAME) {
+            if parse(&old).is_some_and(|(path, _)| crate::setup::same_target(Path::new(path), exe)) {
+                key_handle.remove_value(LEGACY_NAME)?;
+            }
+        }
         return Ok(());
     }
-    // An installed copy and a portable copy may coexist.
-    if read(key, exe)? != Mode::Off {
-        CURRENT_USER
-            .options()
-            .write()
-            .open(key)?
-            .remove_value(NAME)?;
+    // An installed copy and a portable copy may coexist. Remove only entries
+    // that point to this executable, under both the current and legacy names.
+    let key_handle = match CURRENT_USER.options().write().open(key) {
+        Ok(key) => key,
+        Err(error) => {
+            let error = io::Error::from(error);
+            return if error.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(error) };
+        }
+    };
+    for name in [NAME, LEGACY_NAME] {
+        if let Ok(value) = key_handle.get_string(name) {
+            if parse(&value).is_some_and(|(path, _)| crate::setup::same_target(Path::new(path), exe)) {
+                key_handle.remove_value(name)?;
+            }
+        }
     }
     Ok(())
 }
