@@ -9,6 +9,8 @@ pub struct ActiveDownload {
     pub title: String,
     pub done: usize,
     pub total: usize,
+    pub current_track: Option<String>,
+    pub completed_tracks: HashSet<String>,
     pub canceling: bool,
     pub cancel: Arc<AtomicBool>,
 }
@@ -299,6 +301,8 @@ impl Desk {
             title: title.clone(),
             done: 0,
             total: 1,
+            current_track: Some(uri.clone()),
+            completed_tracks: HashSet::new(),
             canceling: false,
             cancel: cancel.clone(),
         });
@@ -397,6 +401,8 @@ impl Desk {
             title: title.clone(),
             done: 0,
             total,
+            current_track: None,
+            completed_tracks: HashSet::new(),
             canceling: false,
             cancel: cancel.clone(),
         });
