@@ -390,6 +390,19 @@ impl Desk {
             Route::library(),
             Route::item(LIKED),
         ] {
+            if !cfg!(test) {
+                if let Some(mut p) = page_cache::load(&account, &r) {
+                    if !d.extra.playlist_covers.is_empty() {
+                        apply_playlist_covers(&mut p, &d.extra.playlist_covers);
+                    }
+                    if r.uri() == LIKED {
+                        if let Page::List(l) = &p {
+                            d.likes = l.tracks.iter().map(|t| t.uri.clone()).collect();
+                        }
+                    }
+                    d.pages.insert(r.clone(), Arc::new(p));
+                }
+            }
             d.reload(r)
         }
         if restore_for_account(&d.prefs.last_account, &account)
@@ -2009,6 +2022,9 @@ impl Desk {
                 }
                 Event::DownloadProgress(uri, title, done, total) => {
                     self.download_progress(ctx, &uri, &title, done, total);
+                }
+                Event::DownloadTrackState(uri, track_uri, done) => {
+                    self.download_track_state(ctx, &uri, &track_uri, done);
                 }
                 Event::DownloadDone(uri, outcome) => {
                     self.download_done(ctx, &uri, outcome);
