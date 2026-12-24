@@ -589,6 +589,23 @@ impl Desk {
             && !self.loading.contains_key(r)
             && !self.errors.contains_key(r)
         {
+            if !cfg!(test) {
+                if let Some(mut page) = page_cache::load(&self.jobs.user, r) {
+                    if !self.extra.playlist_covers.is_empty() {
+                        apply_playlist_covers(&mut page, &self.extra.playlist_covers);
+                    }
+                    if r.uri() == LIKED {
+                        if let Page::List(list) = &page {
+                            self.likes = list.tracks.iter().map(|track| track.uri.clone()).collect();
+                        }
+                    }
+                    let is_library = *r == Route::library();
+                    self.pages.insert(r.clone(), Arc::new(page));
+                    if is_library {
+                        self.mark_played();
+                    }
+                }
+            }
             self.reload(r.clone())
         }
     }
