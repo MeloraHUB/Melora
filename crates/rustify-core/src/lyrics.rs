@@ -23,7 +23,7 @@ use song::Song;
 use std::time::Duration;
 
 /// LRCLIB asks clients to say who they are.
-const AGENT: &str = concat!("Rustify/", env!("CARGO_PKG_VERSION"), " (https://github.com/Davidonchik/rustify)");
+const AGENT: &str = concat!("Melora/", env!("CARGO_PKG_VERSION"), " (https://github.com/MeloraHUB/Melora)");
 const LRCLIB_API: &str = "https://lrclib.net/api";
 const ANSWER_WAIT: Duration = Duration::from_secs(8);
 
