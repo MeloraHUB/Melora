@@ -1,5 +1,5 @@
 [package]
-name = "rustify-cli"
+name = "melora-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
