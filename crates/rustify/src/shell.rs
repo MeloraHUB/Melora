@@ -650,7 +650,7 @@ impl Desk {
             let area = rect(w - 16. - pw + (1. - pane) * 44., y, pw, side.bottom() - y);
             self.drawer(ctx, area, pane)
         }
-        self.search_history(ctx, bar.top());
+        self.recent_searches(ctx);
         Panel::new("player", bar)
             .padding(0.)
             .corner(if self.v.fullscreen { 0. } else { 33. })
@@ -675,50 +675,127 @@ impl Desk {
         }
         self.dj_dismiss(ctx);
     }
-    fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
-        let mut allowed = self.v.search_history_open
-            && !self.v.expanded
-            && !self.v.fullscreen
-            && self.v.pane == Pane::None
-            && self.v.search_rect.width() > 1.;
-        if self.v.search_history_open && !allowed {
-            self.v.search_history_open = false;
-        }
-        let screen_w = ctx.screen.width();
-        let search = self.v.search_rect;
-        let items = self.history_items();
-        let row_h = 64.;
-        let pad = 14.;
-        let pw = search.width().max(540.).min((screen_w - 32.).max(320.));
-        let px = (search.center().x - pw * 0.5).clamp(16., (screen_w - 16. - pw).max(16.));
-        let py = search.bottom() + 8.;
-        let max_bottom = (bottom - 10.).max(py + 120.);
-        let max_h = (max_bottom - py).max(150.);
-        let natural = if items.is_empty() {
-            pad * 2. + 28. + 6. + 48.
-        } else {
-            pad * 2. + 28. + 6. + items.len() as f32 * row_h + 6. + 36.
-        };
-        let ph = natural.min(max_h);
-        let prect = rect(px, py, pw, ph);
-        if allowed {
-            let pointer_out = ctx
-                .input
-                .pointer
-                .is_some_and(|p| ctx.input.pressed && !prect.contains(p) && !search.contains(p));
-            let keyboard_blur =
-                !self.v.editing && !ctx.input.down && !ctx.input.pressed && !ctx.input.released;
-            if pointer_out || !ctx.input.focused || keyboard_blur {
-                self.v.search_history_open = false;
-                allowed = false;
-                if pointer_out || keyboard_blur {
-                    ctx.set_focus(None);
+    /// The page of the current route with its transitions. `insets` keep room for bars that
+    /// float over `body`, `fade` dissolves the edges.
+    pub fn content(
+        &mut self,
+        ctx: &mut Context,
+        body: Rect,
+        chrome: f32,
+        insets: (f32, f32),
+        old_insets: (f32, f32),
+        fade: (f32, f32),
+        lang_alpha: f32,
+        lang_slide: f32,
+    ) {
+        let p = self.pages.get(&self.route).cloned();
+        if let Some(m) = self.v.cover_morph.clone() {
+            let ready = p.is_some();
+            let x = if m.at >= 0. {
+                ((ctx.time - m.at).max(0.) / MORPH_DURATION).clamp(0., 1.) as f32
+            } else {
+                0.
+            };
+            let fade = if ready {
+                if self.v.page_in_at > 0. {
+                    ((ctx.time - self.v.page_in_at) / MORPH_DURATION).clamp(0., 1.) as f32
+                } else {
+                    x
                 }
+            } else {
+                0.
+            };
+            if m.at >= 0. && x >= 1. && ready && fade >= 1. {
+                self.v.cover_morph = None;
             }
         }
-        let open = allowed;
-        let t = ctx.animate_bool(Id::new("search-history-open"), open, Tuning::SMOOTH);
-        if t <= 0.001 {
+        let transition = self.v.transition;
+        let reveal = matches!(transition, Transition::Reveal);
+        if reveal && self.v.entered < 0. {
+            self.v.entered = ctx.time;
+        }
+        let t = if ctx.theme.reduce_motion || !reveal {
+            0.
+        } else {
+            (1. - ((ctx.time - self.v.entered) as f32 / PAGE_FADE as f32).clamp(0., 1.)).powi(3)
+        };
+        let slide = match transition {
+            Transition::Slide(_) | Transition::SlideX(_) | Transition::Morph
+                if !ctx.theme.reduce_motion =>
+            {
+                if self.v.transition_at < 0. {
+                    self.v.transition_at = ctx.time;
+                }
+                let morph = matches!(transition, Transition::Morph);
+                let sign = match transition {
+                    Transition::Slide(s) | Transition::SlideX(s) => s,
+                    _ => 0.,
+                };
+                let x = ((ctx.time - self.v.transition_at).max(0.) as f32
+                    / if morph { MORPH_DURATION as f32 } else { 0.24 })
+                .clamp(0., 1.);
+                let ease_out = |v: f32| {
+                    let v = v.clamp(0., 1.);
+                    1. - (1. - v).powi(3)
+                };
+                let smooth = |v: f32| {
+                    let v = v.clamp(0., 1.);
+                    v * v * (3. - 2. * v)
+                };
+                let (out, inn) = if morph {
+                    (smooth(x / 0.72), ease_out(x))
+                } else {
+                    (ease_out(x / 0.26), ease_out((x - 0.20) / 0.80))
+                };
+                if x < 1. {
+                    ctx.request_repaint();
+                }
+                Some((
+                    if morph { 0. } else { sign },
+                    out,
+                    inn,
+                    !morph && matches!(transition, Transition::SlideX(_)),
+                ))
+            }
+            _ => None,
+        };
+        let (mut new_dx, mut new_dy, old_dx, old_dy, slide_a, old_a) = match slide {
+            Some((sign, out, inn, true)) => (
+                sign * 16. * (1. - inn),
+                0.,
+                -sign * 8. * out,
+                0.,
+                inn,
+                1. - out,
+            ),
+            Some((sign, out, inn, false)) => (
+                0.,
+                sign * 12. * (1. - inn),
+                0.,
+                -sign * 8. * out,
+                inn,
+                1. - out,
+            ),
+            None => (0., 0., 0., 0., 1., 0.),
+        };
+        // A page that opens from a card comes in from the side, under the flying cover.
+        if matches!(transition, Transition::Morph) && slide.is_some() {
+            new_dx = 19. * (1. - slide_a);
+            new_dy = 0.;
+        }
+        let page_in = if matches!(transition, Transition::Morph) && self.v.page_in_at > 0. {
+            let v = ((ctx.time - self.v.page_in_at) / MORPH_DURATION).clamp(0., 1.) as f32;
+            if v < 1. {
+                ctx.request_repaint();
+            }
+            1. - (1. - v).powi(3)
+        } else {
+            1.
+        };
+        if t > 0. {
+            ctx.request_repaint()
+        }
+        if chrome <= 0.001 {
             return;
         }
         let hero = Self::hero_slot(body, insets.0);
@@ -749,7 +826,7 @@ impl Desk {
                                     &old_route,
                                     old_page.as_deref(),
                                     body.translate(vec2(old_dx, old_dy)),
-                                    insets,
+                                    old_insets,
                                     fade,
                                 );
                                 self.v.rendering_old = false;
