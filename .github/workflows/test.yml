@@ -37,6 +37,15 @@ jobs:
           sudo apt-get install -y -qq pkg-config libasound2-dev libssl-dev \
             libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev \
             libzstd-dev zlib1g-dev
+      - name: Resolve Cargo.lock after workspace changes
+        shell: bash
+        run: cargo metadata --format-version 1 > /dev/null
+      - name: Upload resolved Cargo.lock
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: resolved-cargo-lock
+          path: Cargo.lock
       - name: Test
         run: cargo test --locked --workspace
       - name: Build release
