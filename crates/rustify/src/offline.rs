@@ -373,6 +373,31 @@ impl Desk {
             })
     }
 
+    pub fn is_track_downloaded_live(&self, uri: &str) -> bool {
+        self.downloads.has_track(uri)
+            || self.download.as_ref().is_some_and(|job| job.completed_tracks.contains(uri))
+    }
+
+    pub fn download_track_state(
+        &mut self,
+        ctx: &mut Context,
+        uri: &str,
+        track_uri: &str,
+        done: bool,
+    ) {
+        if let Some(job) = self.download.as_mut().filter(|job| job.uri == uri) {
+            if done {
+                if job.current_track.as_deref() == Some(track_uri) {
+                    job.current_track = None;
+                }
+                job.completed_tracks.insert(track_uri.to_owned());
+            } else {
+                job.current_track = Some(track_uri.to_owned());
+            }
+            ctx.request_repaint();
+        }
+    }
+
     pub fn start_download(&mut self, ctx: &mut Context, uri: &str) {
         let uri = canonical_uri(uri);
         if !uri.starts_with("spotify:playlist:")
