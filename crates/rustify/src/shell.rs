@@ -121,7 +121,7 @@ impl Desk {
         }
         if ctx.input.take_key(Key::F11) {
             ctx.close_popups();
-            self.full_screen()
+            self.full_screen(ctx.time)
         }
         // Where words are the step, a text field keeps these.
         let editing = self.v.editing;
@@ -191,7 +191,7 @@ impl Desk {
         };
         if plain(ctx, Key::Char('l')) {
             if self.v.expanded {
-                self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 })
+                self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ctx.time)
             } else {
                 self.flip(Pane::Lyrics)
             }
