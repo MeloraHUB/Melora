@@ -382,6 +382,12 @@ mod volume_layout_tests {
         assert_eq!(volume_after_wheel(0.4, 0.), 0.4);
     }
 }
+const MIN_TRACK_TEXT: f32 = 120.0;
+const TEMPO_GAP: f32 = 12.0;
+const BPM_SIZE: f32 = 11.0;
+const CHIP_GAP: f32 = 3.0;
+const CHIP_HEIGHT: f32 = 18.0;
+
 fn bpm_text(bpm: f32) -> Option<String> {
     (bpm.is_finite() && bpm > 0.).then(|| format!("{:.0} BPM", bpm))
 }
@@ -919,51 +925,6 @@ impl Desk {
                 if r.clicked() {
                     action = Some(i);
                 }
-                let (i, label) = if audio.repeat == RepeatMode::Track { (Icon::RepeatOne, tr("Repeat this song")) } else { (Icon::Repeat, tr("Repeat")) };
-                if ui.add(MenuItem::new(label).icon(i).checked(audio.repeat != RepeatMode::Off)).clicked() {
-                    self.cycle_repeat_active()
-                }
-            }
-            if let Some(t) = audio.now_playing.as_ref().filter(|t| width < 560. && t.narration.is_none() && !local_files::is_local_uri(&t.uri)) {
-                if ui.add(MenuItem::new(tr("Liked")).icon(Icon::Heart).checked(self.saved(&t.uri))).clicked() {
-                    self.like(ui.ctx, t)
-                }
-            }
-            if audio.now_playing.as_ref().is_some_and(|t| t.narration.is_none()) && ui.add(MenuItem::new(tr("Song options")).icon(Icon::Music)).clicked() {
-                (close, song) = (true, true)
-            }
-            if width < 620. {
-                for (i, label, pane) in [(Icon::Lyrics, "Lyrics", Pane::Lyrics), (Icon::MusicQueue, "Queue", Pane::Queue)] {
-                    if ui.add(MenuItem::new(tr(label)).icon(i).checked(self.v.pane == pane)).clicked() {
-                        self.flip(pane);
-                        close = true
-                    }
-                }
-            }
-            for (i, label, pane) in [(Icon::TrackDetails, "Song details", Pane::Details), (Icon::Connect, "Devices", Pane::Connect), (Icon::Volume, "Audio output", Pane::AudioOutput)] {
-                // In the Spotify version the edge of the window opens the song.
-                if pane == Pane::Details && css::spotify() {
-                    continue;
-                }
-                if ui.add(MenuItem::new(tr(label)).icon(i).checked(self.v.pane == pane)).clicked() {
-                    self.flip(pane);
-                    close = true
-                }
-            }
-            if self.movie.available == Some(true) && ui.add(MenuItem::new(tr("Canvas video")).icon(Icon::Photo).checked(self.extra.canvas)).clicked() {
-                self.extra.canvas ^= true;
-                self.save()
-            }
-            if self.can_mini_player()
-                && ui.add(MenuItem::new(tr("Mini player")).icon(Icon::ArrowsIn).shortcut("Ctrl+Shift+M")).clicked()
-            {
-                self.v.mini_requested = true;
-                close = true
-            }
-            let label = if self.v.fullscreen { tr("Leave full screen") } else { tr("Full screen") };
-            if ui.add(MenuItem::new(label).icon(Icon::ArrowsOut).shortcut("F11")).clicked() {
-                self.full_screen();
-                close = true
             }
         });
         if let Some(a) = action {
