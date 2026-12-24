@@ -868,8 +868,6 @@ pub struct View {
     pub more: Rect,
     pub more_has_volume: bool,
     pub local_filter: String,
-    /// Selected tab in the local files view.
-    pub files_tab: u8,
     /// The playlist that is being searched, and for what.
     pub list_search: Option<(String, String)>,
     pub list_focus: bool,
