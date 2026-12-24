@@ -22,7 +22,7 @@ jobs:
           VERSION=$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building Rustify $VERSION"
+          echo "Building Melora $VERSION"
 
   windows:
     needs: version
@@ -71,7 +71,7 @@ jobs:
             dist/linux/*.pkg.tar.zst
             dist/linux/*.AppImage
             dist/linux/*.tar.gz
-            dist/linux/Rustify-*-linux-x86_64
+            dist/linux/Melora-*-linux-x86_64
 
   flatpak:
     needs: version
@@ -136,7 +136,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           mkdir -p dist/linux
-          cp "${{ steps.build-snap.outputs.snap }}" "dist/linux/rustify_${VERSION}_amd64.snap"
+          cp "${{ steps.build-snap.outputs.snap }}" "dist/linux/melora_${VERSION}_amd64.snap"
       - uses: actions/upload-artifact@v4
         with:
           name: snap
@@ -147,7 +147,7 @@ jobs:
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
-          snap: dist/linux/rustify_${{ needs.version.outputs.version }}_amd64.snap
+          snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
 
   macos:
@@ -166,23 +166,23 @@ jobs:
           cargo build --locked --release --target x86_64-apple-darwin --workspace
           cargo build --locked --release --target aarch64-apple-darwin --workspace
           mkdir -p dist/mac
-          lipo -create -output dist/mac/Rustify \
-            target/x86_64-apple-darwin/release/Rustify \
-            target/aarch64-apple-darwin/release/Rustify
-          lipo -create -output dist/mac/rustify-cli \
-            target/x86_64-apple-darwin/release/rustify-cli \
-            target/aarch64-apple-darwin/release/rustify-cli
-          lipo -info dist/mac/Rustify
+          lipo -create -output dist/mac/Melora \
+            target/x86_64-apple-darwin/release/Melora \
+            target/aarch64-apple-darwin/release/Melora
+          lipo -create -output dist/mac/melora-cli \
+            target/x86_64-apple-darwin/release/melora-cli \
+            target/aarch64-apple-darwin/release/melora-cli
+          lipo -info dist/mac/Melora
       - name: Package app
         run: |
           chmod +x scripts/package-macos.sh
-          ARCH=universal ./scripts/package-macos.sh dist/mac/Rustify dist/mac/rustify-cli
+          ARCH=universal ./scripts/package-macos.sh dist/mac/Melora dist/mac/melora-cli
       - uses: actions/upload-artifact@v4
         with:
           name: macos
           path: |
-            dist/macos/Rustify-*.dmg
-            dist/macos/Rustify-*.zip
+            dist/macos/Melora-*.dmg
+            dist/macos/Melora-*.zip
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap]
@@ -204,7 +204,7 @@ jobs:
           cp release-assets/linux/*.pkg.tar.zst release-final/
           cp release-assets/linux/*.AppImage release-final/
           cp release-assets/linux/*.tar.gz release-final/
-          cp release-assets/linux/Rustify-*-linux-x86_64 release-final/
+          cp release-assets/linux/Melora-*-linux-x86_64 release-final/
           cp release-assets/macos/*.dmg release-final/
           cp release-assets/macos/*.zip release-final/
           shopt -s nullglob
@@ -221,13 +221,13 @@ jobs:
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Rustify ${VERSION}" --notes-file RELEASE_NOTES.md
+              --title "Melora ${VERSION}" --notes-file RELEASE_NOTES.md
             gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" release-final/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Rustify ${VERSION}" \
+              --title "Melora ${VERSION}" \
               --notes-file RELEASE_NOTES.md
           fi
       - uses: actions/checkout@v4
@@ -268,9 +268,9 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           curl -fsSL --retry 3 --retry-delay 5 \
-            -o "$RUNNER_TEMP/rustify-${VERSION}.tar.gz" \
+            -o "$RUNNER_TEMP/melora-${VERSION}.tar.gz" \
             "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
-          SOURCE_SHA="$(sha256sum "$RUNNER_TEMP/rustify-${VERSION}.tar.gz" | cut -d' ' -f1)"
+          SOURCE_SHA="$(sha256sum "$RUNNER_TEMP/melora-${VERSION}.tar.gz" | cut -d' ' -f1)"
           python3 scripts/update-linux-packaging.py \
             --version "$VERSION" \
             --date "$(date -u +%F)" \
@@ -287,21 +287,21 @@ jobs:
           chmod 600 ~/.ssh/aur
           ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
-          AUR_REPO="$RUNNER_TEMP/aur-rustify"
-          if ! git clone ssh://aur@aur.archlinux.org/rustify.git "$AUR_REPO"; then
+          AUR_REPO="$RUNNER_TEMP/aur-melora"
+          if ! git clone ssh://aur@aur.archlinux.org/melora.git "$AUR_REPO"; then
             rm -rf "$AUR_REPO"
             mkdir -p "$AUR_REPO"
             git -C "$AUR_REPO" init -b master
-            git -C "$AUR_REPO" remote add origin ssh://aur@aur.archlinux.org/rustify.git
+            git -C "$AUR_REPO" remote add origin ssh://aur@aur.archlinux.org/melora.git
           fi
           cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO \
-            packaging/aur/io.github.davidonchik.Rustify.desktop \
-            packaging/aur/io.github.davidonchik.Rustify.metainfo.xml "$AUR_REPO/"
-          git -C "$AUR_REPO" config user.name "${AUR_GIT_NAME:-Rustify Release Bot}"
+            packaging/aur/io.github.davidonchik.Melora.desktop \
+            packaging/aur/io.github.davidonchik.Melora.metainfo.xml "$AUR_REPO/"
+          git -C "$AUR_REPO" config user.name "${AUR_GIT_NAME:-Melora Release Bot}"
           git -C "$AUR_REPO" config user.email "${AUR_GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
           git -C "$AUR_REPO" add PKGBUILD .SRCINFO \
-            io.github.davidonchik.Rustify.desktop \
-            io.github.davidonchik.Rustify.metainfo.xml
+            io.github.davidonchik.Melora.desktop \
+            io.github.davidonchik.Melora.metainfo.xml
           if git -C "$AUR_REPO" diff --cached --quiet; then
             echo "AUR package is already up to date."
           else
