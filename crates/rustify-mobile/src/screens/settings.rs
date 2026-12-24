@@ -143,31 +143,22 @@ impl Rustify {
         text(ui, a, "Effect", 16.0, Weight::Regular, WHITE);
         ui.space(4.0);
         let effect_labels: Vec<&str> = EqEffect::ALL.iter().map(|e| e.label()).collect();
-        let row_a = padded_row(ui, TOUCH);
-        let w4 = row_a.width() / 4.0;
         let mut effect_tapped = None;
-        for (i, label) in effect_labels.iter().take(4).enumerate() {
-            if chip(
-                ui,
-                ("fx", i),
-                sub(row_a, i as f32 * w4, 0.0, w4 - 4.0, TOUCH),
-                label,
-                i == self.eq_effect,
-            ) {
-                effect_tapped = Some(i);
-            }
-        }
-        let row_b = padded_row(ui, TOUCH);
-        for (i, label) in effect_labels.iter().skip(4).enumerate() {
-            let idx = i + 4;
-            if chip(
-                ui,
-                ("fx", idx),
-                sub(row_b, i as f32 * w4, 0.0, w4 - 4.0, TOUCH),
-                label,
-                idx == self.eq_effect,
-            ) {
-                effect_tapped = Some(idx);
+        // Two wide columns keep long effect names readable on compact displays.
+        for (row_index, effects) in effect_labels.chunks(2).enumerate() {
+            let row = padded_row(ui, TOUCH);
+            let column_width = row.width() / 2.0;
+            for (column, label) in effects.iter().enumerate() {
+                let index = row_index * 2 + column;
+                if chip(
+                    ui,
+                    ("fx", index),
+                    sub(row, column as f32 * column_width, 0.0, column_width - 4.0, TOUCH),
+                    label,
+                    index == self.eq_effect,
+                ) {
+                    effect_tapped = Some(index);
+                }
             }
         }
         if let Some(fx) = effect_tapped {
@@ -223,10 +214,12 @@ impl Rustify {
                 Weight::Bold,
                 WHITE,
             );
+            // Spotify may expose an opaque account identifier here; do not present it
+            // as a human-readable username in the account card.
             text(
                 ui,
                 sub(inner, 70.0, 42.0, inner.width() - 74.0, 20.0),
-                &profile.username,
+                "Spotify account",
                 14.0,
                 Weight::Regular,
                 MUTED,
