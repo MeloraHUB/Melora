@@ -1474,6 +1474,7 @@ fn clear_track_selection(&mut self) {
                     uri: "rustify:downloads",
                     tracks: &exported,
                     order: None,
+                    all: None,
                     own: None,
                     limit: usize::MAX,
                     art: true,
@@ -1837,7 +1838,7 @@ fn clear_track_selection(&mut self) {
                 self.extra.no_keys ^= true;
                 self.save()
             }
-            if self.extra.hotkeys {
+            if !self.extra.no_keys {
                 let taken = self.hotkeys.as_ref().map(|h| h.taken.join(", ")).filter(|keys| !keys.is_empty());
                 match taken {
                     Some(keys) => para(ui, &tf("Used by another program: {keys}", &[("keys", &keys)])),
@@ -2480,7 +2481,7 @@ mod tests {
         let song = |uri: &str| Track { uri: uri.into(), ..Default::default() };
         let page = PlaylistPage { tracks: vec![song("a"), song("b"), song("local:x")].into(), uids: ["1", "2", ""].map(String::from).into(), ..Default::default() };
         let order = [2, 1, 0];
-        let list = Rows { name: "n", uri: "p", tracks: &page.tracks, order: Some(&order), own: Some(&page), limit: 9, art: true };
+        let list = Rows { name: "n", uri: "p", tracks: &page.tracks, order: Some(&order), all: None, own: Some(&page), limit: 9, art: true };
         let mut p = Picked::default();
         for i in [2, 1] {
             p.press("p", i, false, |i| Some(page.tracks[order[i]].uri.clone()));
