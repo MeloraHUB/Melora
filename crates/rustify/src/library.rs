@@ -991,12 +991,12 @@ impl Desk {
             if let Some(n) = t.playcount.filter(|_| plays) {
                 right(ui, mid(plays_x + 22., 70.), &format_count(n), 12.2, Weight::Regular, MUTED);
             }
-            if plays && !choosing && hover < 0.01 && (downloaded || downloading) {
+            if plays && !choosing && hover < 0.01 && (downloading || (downloaded && (!artists || !self.downloads.has_track(&t.uri)))) {
                 ui.painter().icon(
                     vec2(b.left() + plays_x + 12., b.center().y),
                     16.,
-                    if downloaded { Icon::DownloadCircle } else { Icon::Download },
-                    if downloaded { accent_color() } else { muted_color() },
+                    if downloading { Icon::Download } else { Icon::DownloadCircle },
+                    if downloading { muted_color() } else { accent_color() },
                 );
             }
             self.heart(ui, id.with("like"), sub(b, time_x - 34., y - 17., 34., 34.), t, hover);
