@@ -257,9 +257,11 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
 
+  # Publish a combined GitHub Release only for a full run. Targeted runs
+  # are build checks and must not wait for intentionally skipped platform jobs.
   release:
     needs: [version, windows, linux, flatpak, snap, android]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -307,8 +309,10 @@ jobs:
               --notes-file RELEASE_NOTES.md
           fi
 
+  # Store publishing is part of the full release only, never a targeted build.
   snap-publish:
     needs: [version, release, snap]
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') && needs.release.result == 'success' && needs.snap.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
