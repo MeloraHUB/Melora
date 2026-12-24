@@ -1570,9 +1570,11 @@ fn clear_track_selection(&mut self) {
         self.color_settings(ui, &q);
         ui.space(4.);
         let b = self.setting(ui, tr("Language"));
-        let current = self.extra.language.unwrap_or_else(i18n::current);
-        let mut selected = current.index();
-        let names: Vec<&str> = Language::ALL.iter().map(|l| l.native_name()).collect();
+        // None means follow the operating system; explicit choices are stored in interface.json.
+        let mut selected = self.extra.language.map_or(0, |language| language.index() + 1);
+        let names: Vec<&str> = std::iter::once(tr("System default"))
+            .chain(Language::ALL.iter().map(|language| language.native_name()))
+            .collect();
         let picked = ui.in_rect("language", b, |ui| {
             ComboBox::new(&mut selected, &names)
                 .width(b.width())
@@ -1580,10 +1582,14 @@ fn clear_track_selection(&mut self) {
                 .show(ui)
         });
         if picked {
-            let next = Language::from_index(selected);
-            if next != current {
-                self.extra.language = Some(next);
-                i18n::set(next);
+            let next = if selected == 0 {
+                None
+            } else {
+                Some(Language::from_index(selected - 1))
+            };
+            if next != self.extra.language {
+                self.extra.language = next;
+                i18n::set(next.unwrap_or_else(Language::detect));
                 self.v.lang_at = ui.ctx.time.max(0.001);
                 self.save();
                 crate::tray::refresh_language();
