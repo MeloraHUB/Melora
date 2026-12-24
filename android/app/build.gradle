@@ -10,6 +10,9 @@ if (!versionMatch.find()) {
 }
 def meloraVersion = versionMatch.group(1)
 def versionParts = meloraVersion.tokenize('.').collect { it.toInteger() }
+if (versionParts.any { it > 999 }) {
+    throw new GradleException('Each Melora version component must be below 1000 for a monotonic Android versionCode: ' + meloraVersion)
+}
 def meloraVersionCode = versionParts[0] * 1000000 + versionParts[1] * 1000 + versionParts[2]
 if (meloraVersionCode > 2100000000) {
     throw new GradleException('Melora version is too large for Android versionCode: ' + meloraVersion)
