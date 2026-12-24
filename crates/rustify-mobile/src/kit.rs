@@ -66,6 +66,8 @@ fn fitted(
 }
 
 fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
+    let translated = crate::i18n::tr(s);
+    let s = translated.as_ref();
     if s.is_empty() || a.width() < 4.0 || !a.intersects(&ui.clip) {
         return;
     }
@@ -92,7 +94,8 @@ pub fn tap(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (bool, f32) {
     let r = ui.interact(id, a, Sense::Click);
     ui.ctx.focusable(id);
     if let Some(n) = ui.access(id, Role::Button, a) {
-        n.label(label);
+        let translated = crate::i18n::tr(label);
+        n.label(translated.as_ref());
     }
     let down = ui.ctx.animate_bool(id.with("down"), r.held, Tuning::PRESS);
     ui.focus_ring(id, a, 12.0);
@@ -251,6 +254,8 @@ pub fn clock(seconds: f32) -> String {
 
 /// Wrapped text from the top of `a`, cut to as many lines as fit in it.
 pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    let translated = crate::i18n::tr(s);
+    let s = translated.as_ref();
     if !a.intersects(&ui.clip) {
         return;
     }
