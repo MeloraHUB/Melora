@@ -114,6 +114,19 @@ pub fn tap(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (bool, f32) {
     (r.clicked(), down)
 }
 
+/// A tap target whose accessible label is Spotify/user metadata, not a UI resource key.
+pub fn tap_raw(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (bool, f32) {
+    let id = ui.make_id(key);
+    let r = ui.interact(id, a, Sense::Click);
+    ui.ctx.focusable(id);
+    if let Some(n) = ui.access(id, Role::Button, a) {
+        n.label(label);
+    }
+    let down = ui.ctx.animate_bool(id.with("down"), r.held, Tuning::PRESS);
+    ui.focus_ring(id, a, 12.0);
+    (r.clicked(), down)
+}
+
 /// A bare icon in a target of at least [`TOUCH`].
 pub fn icon_button(
     ui: &mut Ui,
