@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
 /// Height of the title and controls next to the big cover.
 const DECK: f32 = 256.;
-fn empty(ui: &mut Ui, icon: Icon, title: &str, subtitle: &str) {
+pub(crate) fn empty(ui: &mut Ui, icon: Icon, title: &str, subtitle: &str) {
     let area = ui.available();
     let center_y = area.center().y;
     ui.painter().icon(vec2(area.center().x, center_y - 36.), 28., icon, MUTED);
