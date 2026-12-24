@@ -71,7 +71,7 @@ if ! command -v codesign >/dev/null 2>&1; then
     exit 1
 fi
 
-if [[ -n "\${MACOS_SIGNING_IDENTITY:-}" ]]; then
+if [[ -n "${MACOS_SIGNING_IDENTITY:-}" ]]; then
     codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP/Contents/MacOS/melora-cli"
     codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP/Contents/MacOS/melora"
     codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP"
@@ -83,19 +83,19 @@ else
 fi
 codesign --verify --deep --strict --verbose=2 "$APP"
 
-DMG="$OUT/Melora-\${VERSION}-macos-\${ARCH}.dmg"
-ZIP="$OUT/Melora-\${VERSION}-macos-\${ARCH}.zip"
+DMG="$OUT/Melora-${VERSION}-macos-${ARCH}.dmg"
+ZIP="$OUT/Melora-${VERSION}-macos-${ARCH}.zip"
 rm -f "$DMG" "$ZIP"
 mkdir -p "$OUT/dmg-stage"
 cp -R "$APP" "$OUT/dmg-stage/"
 ln -s /Applications "$OUT/dmg-stage/Applications"
-hdiutil create -fs HFS+ -volname "Melora \${VERSION}" -srcfolder "$OUT/dmg-stage" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -fs HFS+ -volname "Melora ${VERSION}" -srcfolder "$OUT/dmg-stage" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$OUT/dmg-stage"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 # Notarization lets a quarantined download pass Gatekeeper without a manual
 # first-launch override. Require all Apple credentials together.
-if [[ -n "\${MACOS_SIGNING_IDENTITY:-}" && -n "\${APPLE_ID:-}" && -n "\${APPLE_APP_SPECIFIC_PASSWORD:-}" && -n "\${APPLE_TEAM_ID:-}" ]]; then
+if [[ -n "${MACOS_SIGNING_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
     xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" \
         --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
     xcrun stapler staple "$DMG"
