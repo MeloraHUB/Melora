@@ -5,12 +5,12 @@ Updates:
   - packaging/aur/PKGBUILD (version, metadata hashes, optional source tarball hash)
   - packaging/aur/.SRCINFO
   - copies of the desktop file and AppStream metainfo for AUR and Flatpak
-  - packaging/linux/io.github.davidonchik.Rustify.metainfo.xml release entry
-  - packaging/flatpak/io.github.davidonchik.Rustify.yml source tag
+  - packaging/linux/io.github.melorahub.Melora.metainfo.xml release entry
+  - packaging/flatpak/io.github.melorahub.Melora.yml source tag
   - snap/snapcraft.yaml version
 
 The release workflow runs this before building Linux packages and before
-pushing to AUR. It is idempotent, so it is also safe to run locally.
+pushing to AUR. A source archive checksum is required only for AUR publication.
 """
 
 from __future__ import annotations
@@ -151,11 +151,11 @@ def update_aur(version: str, source_sha: str | None) -> list[str]:
     current_sums = existing.get("sha256sums")
     if not isinstance(current_sums, list) or len(current_sums) != 1:
         raise SystemExit(f"{path}: expected one source sha256sum entry")
+    # Build jobs sync package versions before the immutable release archive exists.
+    # Keep the placeholder there; the AUR publication job supplies the real hash.
     first_sum = source_sha or current_sums[0]
-    if first_sum == ZERO_SHA:
-        raise SystemExit(
-            "PKGBUILD source checksum is unset; pass --source-sha256 for this release"
-        )
+    if first_sum == ZERO_SHA and source_sha is not None:
+        raise SystemExit("invalid zero source checksum supplied for AUR publication")
     sums = [first_sum]
     sums_block = "sha256sums=(" + "\n            ".join(f"'{value}'" for value in sums) + ")"
     text, count = re.subn(
