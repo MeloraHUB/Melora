@@ -92,6 +92,19 @@ fn release_free_memory() {
 #[cfg(not(any(windows, all(target_os = "linux", target_env = "gnu"))))]
 fn release_free_memory() {}
 
+/// IANA name of the time zone set in Windows.
+#[cfg(windows)]
+pub fn time_zone() -> Option<String> {
+    use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
+    // `load_home` runs on a worker thread, which WinRT needs initialized.
+    unsafe {
+        let _ = RoInitialize(RO_INIT_MULTITHREADED);
+    }
+    let calendar = windows::Globalization::Calendar::new().ok()?;
+    Some(calendar.GetTimeZone().ok()?.to_string())
+}
+
+
 #[cfg(windows)]
 struct Apartment;
 #[cfg(windows)]
