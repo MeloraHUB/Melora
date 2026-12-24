@@ -110,11 +110,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
   &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
 </p>
 
-После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS временно отключена, пока разбираемся с проблемой упаковки и запуска.
-
-Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
-
-**Ubuntu 24.04+ / Debian 13+**
+После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS: универсальная сборка для Intel и Apple Siliconntu 24.04+ / Debian 13+**
 
 Откройте [последний релиз Melora](https://github.com/MeloraHUB/Melora/releases/latest), скачайте DEB-файл и установите его:
 
@@ -173,7 +169,7 @@ environment.systemPackages = [ inputs.melora.packages.${pkgs.system}.default ];
 
 Пакеты `.deb`, `.rpm`, Arch, AppImage и `.tar.gz` остаются стандартными вариантами загрузки для остальных дистрибутивов Linux.
 
-Melora также подготовлен для публикации в Linux-репозиториях и магазинах: AUR (`melora`), Flatpak/Flathub (`io.github.davidonchik.Melora`), Snap Store (`melora`) и Nix/NixOS flake. Пакеты `.flatpak` и `.snap` прикладываются к релизам на GitHub; автоматическая публикация в AUR и Snap Store включается секретами `AUR_SSH_PRIVATE_KEY` и `SNAPCRAFT_STORE_CREDENTIALS`, а первичная отправка в Flathub выполняется вручную. Подробности, команды установки и настройка — в [LINUX.md](LINUX.md#package-repositories-and-stores).
+Melora также подготовлен для публикации в Linux-репозиториях и магазинах: AUR (`melora`), Flatpak/Flathub (`io.github.melorahub.Melora`), Snap Store (`melora`) и Nix/NixOS flake. Пакеты `.flatpak` и `.snap` прикладываются к релизам на GitHub; автоматическая публикация в AUR и Snap Store включается секретами `AUR_SSH_PRIVATE_KEY` и `SNAPCRAFT_STORE_CREDENTIALS`, а первичная отправка в Flathub выполняется вручную. Подробности, команды установки и настройка — в [LINUX.md](LINUX.md#package-repositories-and-stores).
 
 ## Возможности
 
