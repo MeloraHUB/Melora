@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'app.melora.music'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+    ndkVersion = '29.0.14206865'
+    // Two small Java classes: the NativeActivity and the playback service. No Kotlin.
+    enableKotlin = false
+
+    defaultConfig {
+        applicationId = 'app.melora.music'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.0.1'
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (keystorePath != null && !keystorePath.isBlank()) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    // src/main/jniLibs is filled by scripts/android.ps1.
+}

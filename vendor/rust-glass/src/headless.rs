@@ -34,7 +34,9 @@ impl Headless {
     /// Returns an error when no graphics adapter is available.
     pub fn new(width: u32, height: u32, pixels_per_point: f32) -> Result<Self, String> {
         let ppp = pixels_per_point;
-        let gpu = Gpu::new(Gpu::instance(), None, true)?;
+        let instance = Gpu::instance();
+        let gpu = Gpu::new(instance.clone(), None, true)
+            .or_else(|_| Gpu::new_software(instance, None, true))?;
         let format = wgpu::TextureFormat::Rgba8Unorm;
         let renderer = Renderer::new(&gpu, format);
         let mut ctx = Context::new();

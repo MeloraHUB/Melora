@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Melora
+GenericName=Music Player
+Comment=Independent music streaming client
+Exec=melora
+Icon=melora
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;spotify;player;streaming;
+StartupNotify=true
+StartupWMClass=melora

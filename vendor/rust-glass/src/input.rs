@@ -7,6 +7,8 @@ use crate::accessibility::Action;
 use crate::context::Id;
 use crate::geometry::{Vec2, vec2};
 
+pub use winit::event::TouchPhase;
+
 /// A key that widgets react to. Letters arrive lowercase in [`Key::Char`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(missing_docs)]
@@ -54,9 +56,20 @@ pub enum Event {
     PointerDown,
     /// The primary button or a touch went up.
     PointerUp,
+    /// A finger on a touch screen. The first finger down acts as the pointer
+    /// and scrolls when dragged. Other fingers are ignored until it lifts.
+    Touch {
+        /// Tells fingers apart while they are down.
+        finger: u64,
+        /// Down, moved, up or cancelled.
+        phase: TouchPhase,
+        /// Position in points.
+        pos: Vec2,
+    },
     /// The secondary button went down.
     SecondaryDown,
-    /// The mouse back (X1) button was pressed.
+    /// The mouse back (X1) button was pressed, or the Android back button or
+    /// gesture used.
     Back,
     /// The mouse forward (X2) button was pressed.
     Forward,
@@ -113,6 +126,8 @@ pub struct Input {
     pub double_clicked: bool,
     /// Where the last press started.
     pub press_origin: Vec2,
+    /// The pointer is a finger, not a mouse.
+    pub touch: bool,
     /// Wheel movement this frame. Shift turns vertical movement sideways.
     pub scroll: Vec2,
     /// Keys pressed this frame. Widgets remove the ones they handle with
@@ -129,6 +144,13 @@ pub struct Input {
     last_press: f64,
     /// A press and its release in the same frame: the release waits one frame.
     deferred_up: bool,
+    /// The finger that acts as the pointer.
+    finger: Option<u64>,
+    /// The finger lifted: the pointer leaves on the next frame, after the
+    /// widgets have seen where the release was.
+    lifted: bool,
+    /// The system took the gesture over this frame.
+    pub(crate) cancelled: bool,
 }
 
 impl Input {
@@ -149,17 +171,20 @@ impl Input {
         self.scroll = Vec2::ZERO;
         self.keys.clear();
         self.text.clear();
+        self.cancelled = false;
+        if std::mem::take(&mut self.lifted) {
+            self.pointer = None;
+        }
         if std::mem::take(&mut self.deferred_up) {
             self.released = true;
             self.down = false;
+            self.lifted = self.touch && self.finger.is_none();
         }
         for e in events {
             match e {
                 Event::PointerMoved(p) => {
-                    if let Some(old) = self.pointer {
-                        self.delta += *p - old;
-                    }
-                    self.pointer = Some(*p);
+                    self.touch &= self.finger.is_some();
+                    self.move_to(*p);
                 }
                 Event::PointerLeft => {
                     if !self.down {
@@ -167,22 +192,30 @@ impl Input {
                     }
                 }
                 Event::PointerDown => {
-                    self.pressed = true;
-                    self.down = true;
-                    let p = self.pointer.unwrap_or(vec2(-1.0, -1.0));
-                    self.double_clicked =
-                        time - self.last_press < 0.35 && (p - self.press_origin).length() < 5.0;
-                    self.last_press = if self.double_clicked { -10.0 } else { time };
-                    self.press_origin = p;
+                    self.touch = false;
+                    self.press(time);
                 }
-                Event::PointerUp => {
-                    if self.pressed {
-                        self.deferred_up = true;
-                    } else {
-                        self.released = true;
-                        self.down = false;
+                Event::PointerUp => self.release(),
+                Event::Touch { finger, phase, pos } => match phase {
+                    TouchPhase::Started if self.finger.is_none() => {
+                        self.finger = Some(*finger);
+                        self.touch = true;
+                        self.lifted = false;
+                        // Where the last finger was says nothing about this one.
+                        self.pointer = Some(*pos);
+                        self.press(time);
                     }
-                }
+                    _ if self.finger != Some(*finger) => {}
+                    TouchPhase::Started => {}
+                    TouchPhase::Moved => self.move_to(*pos),
+                    TouchPhase::Ended => {
+                        self.move_to(*pos);
+                        self.finger = None;
+                        self.release();
+                        self.lifted = self.released;
+                    }
+                    TouchPhase::Cancelled => self.cancel(),
+                },
                 Event::SecondaryDown => self.secondary_clicked = true,
                 Event::Back => self.back = true,
                 Event::Forward => self.forward = true,
@@ -197,7 +230,9 @@ impl Input {
                 Event::Modifiers(m) => self.modifiers = *m,
                 Event::Focus(f) => {
                     self.focused = *f;
-                    if !*f && self.down {
+                    if !*f && self.finger.is_some() {
+                        self.cancel();
+                    } else if !*f && self.down {
                         self.down = false;
                         self.released = true;
                     }
@@ -210,9 +245,45 @@ impl Input {
         }
     }
 
+    fn move_to(&mut self, p: Vec2) {
+        if let Some(old) = self.pointer {
+            self.delta += p - old;
+        }
+        self.pointer = Some(p);
+    }
+
+    fn press(&mut self, time: f64) {
+        self.pressed = true;
+        self.down = true;
+        let p = self.pointer.unwrap_or(vec2(-1.0, -1.0));
+        self.double_clicked = time - self.last_press < 0.35 && (p - self.press_origin).length() < 5.0;
+        self.last_press = if self.double_clicked { -10.0 } else { time };
+        self.press_origin = p;
+    }
+
+    fn release(&mut self) {
+        if self.pressed {
+            self.deferred_up = true;
+        } else {
+            self.released = true;
+            self.down = false;
+        }
+    }
+
+    /// Ends the gesture of a finger without a release, so nothing is clicked.
+    fn cancel(&mut self) {
+        self.finger = None;
+        self.pointer = None;
+        self.down = false;
+        self.pressed = false;
+        self.released = false;
+        self.deferred_up = false;
+        self.cancelled = true;
+    }
+
     /// Another frame is needed to deliver everything.
     pub(crate) fn pending(&self) -> bool {
-        self.deferred_up
+        self.deferred_up || self.lifted
     }
 
     /// Returns `true` if `key` was pressed this frame and no widget took it.
