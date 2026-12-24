@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/Davidonchik/rustify?style=flat-square&label=release" alt="Последний релиз"></a>
+  <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Последний релиз"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Davidonchik/rustify?style=flat-square" alt="Лицензия MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="Лицензия MIT"></a>
   <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="GitHub Discussions"></a>
   <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
 </p>
@@ -60,7 +60,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 
 ## Скачать
 
-Десктопные установщики ниже — исходные сборки Rustify 0.1.8, а не релизы Melora. Собственные сборки Melora будут публиковаться на странице [релизов Melora](https://github.com/MeloraHUB/Melora/releases).
+Десктопные установщики ниже — исходные сборки Melora 0.1.8, а не релизы Melora. Собственные сборки Melora будут публиковаться на странице [релизов Melora](https://github.com/MeloraHUB/Melora/releases).
 
 <!-- downloads:start -->
 <table align="center">
@@ -70,7 +70,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Установщик</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
       <br><br>
       <a href="#установка-в-windows">Как установить</a>
     </td>
@@ -79,7 +79,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
       <sub>Apple silicon и Intel · 12+</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
     </td>
@@ -88,20 +88,20 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 · glibc 2.39+</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Другие дистрибутивы</b> · AppImage</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Другие дистрибутивы</b> · AppImage</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases">Melora 0.1.8</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Портативная версия для Windows</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">ZIP для macOS</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">tar.gz для Linux</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Портативная версия для Windows</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">ZIP для macOS</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-linux-x86_64.tar.gz">tar.gz для Linux</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
 </p>
 
 <details>
@@ -112,30 +112,30 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 **Ubuntu 24.04+ / Debian 13+**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb &&
-sudo apt install ./rustify_0.1.8_amd64.deb
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb &&
+sudo apt install ./melora_0.1.8_amd64.deb
 ```
 
 **Fedora**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm &&
-sudo dnf install ./rustify-0.1.8-1.x86_64.rpm
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm &&
+sudo dnf install ./melora-0.1.8-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst &&
-sudo pacman -U ./rustify-0.1.8-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst &&
+sudo pacman -U ./melora-0.1.8-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage** · Права root не нужны
 
 ```sh
-curl -fLo Rustify.AppImage https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Rustify-0.1.8-x86_64.AppImage &&
-chmod +x Rustify.AppImage &&
-./Rustify.AppImage
+curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage &&
+chmod +x Melora.AppImage &&
+./Melora.AppImage
 ```
 
 Для установки только для текущего пользователя распакуйте архив Linux tar.gz и запустите `./install.sh` внутри распакованной папки. Зависимости времени выполнения и инструкции по сборке смотрите в [руководстве для Linux](LINUX.md).
@@ -148,26 +148,26 @@ chmod +x Rustify.AppImage &&
 Пользователи NixOS и Nix могут собрать или запустить Melora напрямую из ветки `main` при включённых flakes:
 
 ```sh
-nix run github:Davidonchik/rustify
+nix run github:MeloraHUB/Melora
 ```
 
 Установить в свой профиль:
 
 ```sh
-nix profile install github:Davidonchik/rustify
+nix profile install github:MeloraHUB/Melora
 ```
 
 Или добавить как flake input:
 
 ```nix
-inputs.rustify.url = "github:Davidonchik/rustify";
+inputs.melora.url = "github:MeloraHUB/Melora";
 # ...
-environment.systemPackages = [ inputs.rustify.packages.${pkgs.system}.default ];
+environment.systemPackages = [ inputs.melora.packages.${pkgs.system}.default ];
 ```
 
 Пакеты `.deb`, `.rpm`, Arch, AppImage и `.tar.gz` остаются стандартными вариантами загрузки для остальных дистрибутивов Linux.
 
-Melora также подготовлен для публикации в Linux-репозиториях и магазинах: AUR (`rustify`), Flatpak/Flathub (`io.github.davidonchik.Rustify`), Snap Store (`rustify`) и Nix/NixOS flake. Пакеты `.flatpak` и `.snap` прикладываются к релизам на GitHub; автоматическая публикация в AUR и Snap Store включается секретами `AUR_SSH_PRIVATE_KEY` и `SNAPCRAFT_STORE_CREDENTIALS`, а первичная отправка в Flathub выполняется вручную. Подробности, команды установки и настройка — в [LINUX.md](LINUX.md#package-repositories-and-stores).
+Melora также подготовлен для публикации в Linux-репозиториях и магазинах: AUR (`melora`), Flatpak/Flathub (`io.github.davidonchik.Melora`), Snap Store (`melora`) и Nix/NixOS flake. Пакеты `.flatpak` и `.snap` прикладываются к релизам на GitHub; автоматическая публикация в AUR и Snap Store включается секретами `AUR_SSH_PRIVATE_KEY` и `SNAPCRAFT_STORE_CREDENTIALS`, а первичная отправка в Flathub выполняется вручную. Подробности, команды установки и настройка — в [LINUX.md](LINUX.md#package-repositories-and-stores).
 
 
 
@@ -226,15 +226,15 @@ Spotify Connect сообщает о воспроизведении как об �
 
 Запустите портативный `.exe` напрямую или установите Melora в свой аккаунт Windows через **Setup**.
 
-Откройте **Setup** или выберите **Settings → Install Melora** в портативной копии. Папка по умолчанию — `%LOCALAPPDATA%\Programs\Rustify`. Нажмите на индикатор свободного места, чтобы выбрать другой диск, или **Browse**, чтобы указать папку. Полоса показывает, сколько места занято. Setup добавляет ярлык в меню «Пуск» и по умолчанию ярлык на рабочем столе. После установки Melora запускается автоматически. Скачанный установщик можно удалить.
+Откройте **Setup** или выберите **Settings → Install Melora** в портативной копии. Папка по умолчанию — `%LOCALAPPDATA%\Programs\Melora`. Нажмите на индикатор свободного места, чтобы выбрать другой диск, или **Browse**, чтобы указать папку. Полоса показывает, сколько места занято. Setup добавляет ярлык в меню «Пуск» и по умолчанию ярлык на рабочем столе. После установки Melora запускается автоматически. Скачанный установщик можно удалить.
 
-Обновления заменяют `Rustify.exe` на месте и один раз показывают краткий список изменений на главной странице. Переустановка закрывает все открытые окна Melora перед заменой приложения, а повторный запуск уже открытого Melora выводит его окно на передний план. Чтобы удалить приложение, откройте **Settings → Apps → Installed apps** в Windows. Удаление сохраняет локальные данные и вход в аккаунт. Если нужно удалить и сохранённую сессию Melora, сначала выйдите из аккаунта.
+Обновления заменяют `Melora.exe` на месте и один раз показывают краткий список изменений на главной странице. Переустановка закрывает все открытые окна Melora перед заменой приложения, а повторный запуск уже открытого Melora выводит его окно на передний план. Чтобы удалить приложение, откройте **Settings → Apps → Installed apps** в Windows. Удаление сохраняет локальные данные и вход в аккаунт. Если нужно удалить и сохранённую сессию Melora, сначала выйдите из аккаунта.
 
 ## Платформы
 
 | ОС | Сборка / запуск |
 | --- | --- |
-| Windows | `cargo build --locked --release --workspace`, затем запустите `target\release\Rustify.exe`. Команда `.\scripts\package-windows.ps1` создаёт оба файла для скачивания в `dist\windows`. |
+| Windows | `cargo build --locked --release --workspace`, затем запустите `target\release\Melora.exe`. Команда `.\scripts\package-windows.ps1` создаёт оба файла для скачивания в `dist\windows`. |
 | Linux | Соберите из исходников командой `cargo build --release --workspace`; зависимости и инструкции — в [LINUX.md](LINUX.md) |
 | macOS | Workflow `.github/workflows/release.yml` собирает универсальные бандлы `.app`/`.dmg`/`.zip`; см. [MACOS.md](MACOS.md) |
 
@@ -270,8 +270,8 @@ Spotify Connect включён по умолчанию. Он регистрир�
 Токены и настройки хранятся локально:
 
 - Windows: `%LOCALAPPDATA%\rustify`
-- Linux: `~/.local/share/rustify` (`$XDG_DATA_HOME/rustify`)
-- macOS: `~/Library/Application Support/rustify`
+- Linux: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`)
+- macOS: `~/Library/Application Support/melora`
 
 Токены, ключи и `session.json` никогда не коммитятся в репозиторий.
 
@@ -289,4 +289,4 @@ Spotify Connect включён по умолчанию. Он регистрир�
 
 ## Происхождение и авторство
 
-Melora — независимый форк и адаптация проекта [Rustify](https://github.com/Davidonchik/rustify). Android-порт основан на работе [Bourdon94m и участников](https://github.com/Davidonchik/rustify/pull/114). Указание авторства не означает одобрения со стороны первоначальных авторов. Лицензионные условия и изменения описаны в [ATTRIBUTION.md](ATTRIBUTION.md).
+Melora — независимый форк и адаптация проекта [Melora](https://github.com/Davidonchik/rustify). Android-порт основан на работе [Bourdon94m и участников](https://github.com/Davidonchik/rustify/pull/114). Указание авторства не означает одобрения со стороны первоначальных авторов. Лицензионные условия и изменения описаны в [ATTRIBUTION.md](ATTRIBUTION.md).
