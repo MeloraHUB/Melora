@@ -82,8 +82,16 @@ parts:
       - libgcc-s1
     override-build: |
       craftctl default
-      install -Dm755 "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/bin/melora"
-      install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
+      BIN_DIR="$CRAFT_PART_INSTALL/bin"
+      mkdir -p "$BIN_DIR"
+      GUI_BIN="$CRAFT_PART_INSTALL/Melora"
+      CLI_BIN="$CRAFT_PART_INSTALL/melora-cli"
+      [ -x "$GUI_BIN" ] || GUI_BIN="$BIN_DIR/Melora"
+      [ -x "$CLI_BIN" ] || CLI_BIN="$BIN_DIR/melora-cli"
+      test -x "$GUI_BIN" || { echo "Rust plugin did not install the Melora executable"; exit 1; }
+      test -x "$CLI_BIN" || { echo "Rust plugin did not install the melora-cli executable"; exit 1; }
+      install -m755 "$GUI_BIN" "$BIN_DIR/melora"
+      install -m755 "$CLI_BIN" "$BIN_DIR/melora-cli"
       rm -f "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/melora-cli"
       install -Dm644 packaging/linux/io.github.melorahub.Melora.desktop \
         "$CRAFT_PART_INSTALL/usr/share/applications/io.github.melorahub.Melora.desktop"
