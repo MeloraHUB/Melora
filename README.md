@@ -19,16 +19,16 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Davidonchik/rustify?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
-  <a href="https://t.me/melora_music"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
 </p>
 
 <p align="center">
   <a href="#download"><strong>Download</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>Buy me a coffee</strong></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>GitHub Discussions</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://t.me/melora_music">Community</a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions">Community</a>
   &nbsp;·&nbsp;
   <a href="LINUX.md">Linux notes</a>
   &nbsp;·&nbsp;
@@ -60,6 +60,8 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
 
 ## Download
 
+Desktop installers below are upstream Rustify 0.1.8 builds and are not Melora releases. Melora-specific release packages will be published in the [Melora Releases](https://github.com/MeloraHUB/Melora/releases) page.
+
 <!-- downloads:start -->
 <table align="center">
   <tr>
@@ -68,7 +70,7 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Windows"></a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Windows"></a>
       <br><br>
       <a href="#windows-installation">How to install</a>
     </td>
@@ -77,7 +79,7 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
       <sub>Apple silicon &amp; Intel · 12+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">First launch</a>
     </td>
@@ -86,20 +88,20 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 · glibc 2.39+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Other distros</b> · AppImage</a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Other distros</b> · AppImage</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://github.com/MeloraHUB/Melora/releases/tag/v0.1.8">Melora 0.1.8</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Windows portable</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">macOS ZIP</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">Linux tar.gz</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">SHA-256 checksums</a>
+  <a href="https://github.com/MeloraHUB/Melora/releases">Melora 0.1.8</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Windows portable</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">macOS ZIP</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">Linux tar.gz</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/SHA256SUMS.txt">SHA-256 checksums</a>
 </p>
 
 <details>
@@ -260,11 +262,11 @@ cargo test --offline --workspace
 
 ## Support
 
-Melora is a free, independent project. If you find it useful, you can support development on [Buy Me a Coffee](https://github.com/MeloraHUB/Melora/discussions).
+Melora is a free, independent project. If you find it useful, you can support development on [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
 
 ## Community
 
-Updates and discussion: [GitHub Discussions](https://t.me/melora_music).
+Updates and discussion: [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
 
 ## Data and privacy
 

@@ -19,8 +19,8 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Davidonchik/rustify?style=flat-square" alt="Лицензия MIT"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
-  <a href="https://t.me/melora_music"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="GitHub Discussions"></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>Угостить кофе</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://t.me/melora_music">Community</a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions">Community</a>
   &nbsp;·&nbsp;
   <a href="LINUX.md">Заметки для Linux</a>
   &nbsp;·&nbsp;
@@ -60,6 +60,8 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 
 ## Скачать
 
+Десктопные установщики ниже — исходные сборки Rustify 0.1.8, а не релизы Melora. Собственные сборки Melora будут публиковаться на странице [релизов Melora](https://github.com/MeloraHUB/Melora/releases).
+
 <!-- downloads:start -->
 <table align="center">
   <tr>
@@ -68,7 +70,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Установщик</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
       <br><br>
       <a href="#установка-в-windows">Как установить</a>
     </td>
@@ -77,7 +79,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
       <sub>Apple silicon и Intel · 12+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
     </td>
@@ -86,20 +88,20 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 · glibc 2.39+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Другие дистрибутивы</b> · AppImage</a>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Другие дистрибутивы</b> · AppImage</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://github.com/MeloraHUB/Melora/releases/tag/v0.1.8">Melora 0.1.8</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Портативная версия для Windows</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">ZIP для macOS</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">tar.gz для Linux</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
+  <a href="https://github.com/MeloraHUB/Melora/releases">Melora 0.1.8</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Портативная версия для Windows</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">ZIP для macOS</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">tar.gz для Linux</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
 </p>
 
 <details>
@@ -251,11 +253,11 @@ cargo test --offline --workspace
 
 ## Поддержка
 
-Melora — бесплатный независимый проект. Если он вам полезен, поддержите разработку на [Buy Me a Coffee](https://github.com/MeloraHUB/Melora/discussions).
+Melora — бесплатный независимый проект. Если он вам полезен, поддержите разработку на [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
 
 ## Сообщество
 
-Обновления и обсуждение: [GitHub Discussions](https://t.me/melora_music).
+Обновления и обсуждение: [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
 
 ## Данные и конфиденциальность
 
