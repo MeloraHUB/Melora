@@ -40,7 +40,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS"; exit 1; }
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not configured; Snap Store publication will be skipped."
+          fi
           test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
           test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
           test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
@@ -152,16 +154,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Regenerate workspace lockfile
         run: cargo generate-lockfile
-      - name: Check Snap Store credentials
-        id: creds
+      - name: Note optional Snap Store publication
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
-          if [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::SNAPCRAFT_STORE_CREDENTIALS is required to publish Melora to the Snap Store."
-            exit 1
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::Snap package will be built and attached to the GitHub release; Snap Store upload is skipped because credentials are unavailable."
           fi
       - name: Sync packaging version
         env:
@@ -302,9 +300,13 @@ jobs:
           name: snap
           path: dist/linux
       - name: Publish Melora to Snap Store
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         uses: snapcore/action-publish@v1
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
+      - name: Skip Snap Store publication when credentials are absent
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS == '' }}
+        run: echo "::warning::SNAPCRAFT_STORE_CREDENTIALS is missing; only Snap Store upload was skipped."
