@@ -61,6 +61,13 @@ jobs:
           PY
           git add README.md README_RU.md LINUX.md MACOS.md crates/rustify/Cargo.toml
           if ! git diff --cached --quiet; then git commit -m "chore: apply Melora product branding"; fi
+      - name: Push merged sources for inspection
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then git commit -m "feat: consolidate selected contributions"; fi
+          git push origin HEAD:feature/melora-all-updates
+      - name: Show Rust parse context
+        run: sed -n '380,420p' crates/rustify/src/pages.rs
       - name: Format and push integration branch
         run: |
           cargo fmt --all
