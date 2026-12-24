@@ -177,7 +177,7 @@ mod tests {
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();
-        CURRENT_USER.open(&key)?.set_string(LEGACY_NAME, other.clone())?;
+        CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, other.clone())?;
         write(&key, installed, Mode::Off)?;
         assert_eq!(CURRENT_USER.open(&key)?.get_string(LEGACY_NAME)?, other);
         CURRENT_USER.remove_tree(key)?;
