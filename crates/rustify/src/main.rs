@@ -644,8 +644,8 @@ impl App for Melora {
                     self.stored_zoom = d.extra.zoom;
                     self.stored_reduce = d.extra.reduce;
                     self.stored_skin = d.extra.skin;
-                    d.extra.local_recent.clear();
-                    d.extra.hidden_recent.clear();
+                    d.extra.legacy_local_recent.clear();
+                    d.extra.legacy_hidden_recent.clear();
                     d.shutdown(ctx);
                     self.desk = None;
                     #[cfg(windows)]
