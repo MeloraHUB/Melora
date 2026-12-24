@@ -69,18 +69,6 @@ jobs:
           VERSION="$(sed -n "s/^version: '\([^']*\)'$/\1/p" snap/snapcraft.yaml)"
           grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
           ! grep -R -n -E 'github.com/Davidonchik/rustify/releases|github.com/Davidonchik/rustify/archive' scripts packaging snap
-      - name: Diagnose Cargo.lock drift without changing the checkout
-        if: runner.os == 'Linux'
-        run: |
-          set +e
-          cargo metadata --format-version 1 >/dev/null
-          status=$?
-          set -e
-          if [ "$status" -ne 0 ]; then
-            echo "::warning::Offline metadata resolution failed; lockfile diff follows."
-          fi
-          git --no-pager diff -- Cargo.lock || true
-          git checkout -- Cargo.lock
       - name: Verify the committed lockfile and Flatpak source manifest
         if: runner.os == 'Linux'
         run: |
