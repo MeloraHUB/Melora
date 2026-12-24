@@ -1774,7 +1774,7 @@ impl Desk {
                                 else {
                                     continue;
                                 };
-                                self.art.preload_avatar(&self.jobs, &user.avatar, ctx.time);
+                                self.art.preload_avatar(ctx, &self.jobs, &user.avatar, self.extra.artwork);
                                 if self.jobs.user != user.username && !user.username.trim().is_empty() {
                                     self.jobs.user = user.username.clone();
                                     self.reload(Route::library());
@@ -2183,7 +2183,7 @@ impl Desk {
     }
     /// Runs what was pressed in other windows, and takes or frees the keys when the setting changed.
     pub fn pump_hotkeys(&mut self, ctx: &mut Context) {
-        if !self.extra.hotkeys {
+        if self.extra.no_keys {
             self.hotkeys = None;
             self.v.hotkeys_tried = false
         } else if !self.v.hotkeys_tried {
