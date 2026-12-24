@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/Davidonchik/rustify?style=flat-square&label=release" alt="Latest release"></a>
+  <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Davidonchik/rustify?style=flat-square" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="MIT license"></a>
   <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="GitHub Discussions"></a>
   <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-@rustify__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="GitHub Discussions"></a>
 </p>
@@ -60,7 +60,7 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
 
 ## Download
 
-Desktop installers below are upstream Rustify 0.1.8 builds and are not Melora releases. Melora-specific release packages will be published in the [Melora Releases](https://github.com/MeloraHUB/Melora/releases) page.
+Desktop installers below are upstream Melora 0.1.8 builds and are not Melora releases. Melora-specific release packages will be published in the [Melora Releases](https://github.com/MeloraHUB/Melora/releases) page.
 
 <!-- downloads:start -->
 <table align="center">
@@ -70,7 +70,7 @@ Desktop installers below are upstream Rustify 0.1.8 builds and are not Melora re
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Windows"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Windows"></a>
       <br><br>
       <a href="#windows-installation">How to install</a>
     </td>
@@ -79,7 +79,7 @@ Desktop installers below are upstream Rustify 0.1.8 builds and are not Melora re
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
       <sub>Apple silicon &amp; Intel · 12+</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">First launch</a>
     </td>
@@ -88,20 +88,20 @@ Desktop installers below are upstream Rustify 0.1.8 builds and are not Melora re
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 · glibc 2.39+</sub><br><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
-      <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Other distros</b> · AppImage</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Other distros</b> · AppImage</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases">Melora 0.1.8</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Windows portable</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">macOS ZIP</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-linux-x86_64.tar.gz">Linux tar.gz</a>
-  &nbsp;·&nbsp; <a href="https://github.com/Davidonchik/rustify/releases/download/v0.1.8/SHA256SUMS.txt">SHA-256 checksums</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Windows portable</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">macOS ZIP</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-linux-x86_64.tar.gz">Linux tar.gz</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">SHA-256 checksums</a>
 </p>
 
 <details>
@@ -112,30 +112,30 @@ Choose one block. The packages add Melora to your application menu. AppImage run
 **Ubuntu 24.04+ / Debian 13+**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify_0.1.8_amd64.deb &&
-sudo apt install ./rustify_0.1.8_amd64.deb
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb &&
+sudo apt install ./melora_0.1.8_amd64.deb
 ```
 
 **Fedora**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1.x86_64.rpm &&
-sudo dnf install ./rustify-0.1.8-1.x86_64.rpm
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm &&
+sudo dnf install ./melora-0.1.8-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
 ```sh
-curl -fLO https://github.com/Davidonchik/rustify/releases/download/v0.1.8/rustify-0.1.8-1-x86_64.pkg.tar.zst &&
-sudo pacman -U ./rustify-0.1.8-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst &&
+sudo pacman -U ./melora-0.1.8-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage** · No root access required
 
 ```sh
-curl -fLo Rustify.AppImage https://github.com/Davidonchik/rustify/releases/download/v0.1.8/Rustify-0.1.8-x86_64.AppImage &&
-chmod +x Rustify.AppImage &&
-./Rustify.AppImage
+curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage &&
+chmod +x Melora.AppImage &&
+./Melora.AppImage
 ```
 
 For a per-user installation, extract the Linux tar.gz and run `./install.sh` inside the extracted folder. See the [Linux guide](LINUX.md) for runtime dependencies and build instructions.
@@ -148,21 +148,21 @@ For a per-user installation, extract the Linux tar.gz and run `./install.sh` ins
 NixOS and other Nix users can build or run Melora directly from `main` with flakes enabled:
 
 ```sh
-nix run github:Davidonchik/rustify
+nix run github:MeloraHUB/Melora
 ```
 
 Install it into your profile:
 
 ```sh
-nix profile install github:Davidonchik/rustify
+nix profile install github:MeloraHUB/Melora
 ```
 
 Or add it as a flake input:
 
 ```nix
-inputs.rustify.url = "github:Davidonchik/rustify";
+inputs.melora.url = "github:MeloraHUB/Melora";
 # ...
-environment.systemPackages = [ inputs.rustify.packages.${pkgs.system}.default ];
+environment.systemPackages = [ inputs.melora.packages.${pkgs.system}.default ];
 ```
 
 The `.deb`, `.rpm`, Arch, AppImage, and `.tar.gz` downloads remain the standard Linux packages for other distributions.
@@ -171,12 +171,12 @@ The `.deb`, `.rpm`, Arch, AppImage, and `.tar.gz` downloads remain the standard 
 
 Melora also includes packaging and release automation for Linux repositories and desktop stores:
 
-- **Arch Linux (AUR):** `rustify` source package from `packaging/aur/PKGBUILD` (AUR push runs on release when `AUR_SSH_PRIVATE_KEY` is configured)
-- **Flatpak / Flathub:** `io.github.davidonchik.Rustify`, with a `.flatpak` bundle attached to each GitHub Release and a Flathub-ready manifest in `packaging/flatpak/`
-- **Snap Store:** `rustify` from `snap/snapcraft.yaml`, with a `.snap` bundle attached to each release and stable upload when `SNAPCRAFT_STORE_CREDENTIALS` is configured
-- **Nix / NixOS:** `nix run github:Davidonchik/rustify`
+- **Arch Linux (AUR):** `melora` source package from `packaging/aur/PKGBUILD` (AUR push runs on release when `AUR_SSH_PRIVATE_KEY` is configured)
+- **Flatpak / Flathub:** `io.github.davidonchik.Melora`, with a `.flatpak` bundle attached to each GitHub Release and a Flathub-ready manifest in `packaging/flatpak/`
+- **Snap Store:** `melora` from `snap/snapcraft.yaml`, with a `.snap` bundle attached to each release and stable upload when `SNAPCRAFT_STORE_CREDENTIALS` is configured
+- **Nix / NixOS:** `nix run github:MeloraHUB/Melora`
 
-The packages share the desktop entry, icon, and AppStream metainfo for `io.github.davidonchik.Rustify`. See [LINUX.md](LINUX.md#package-repositories-and-stores) for package names, installation commands, required secrets, and the one-time Flathub/Snap/AUR setup steps.
+The packages share the desktop entry, icon, and AppStream metainfo for `io.github.davidonchik.Melora`. See [LINUX.md](LINUX.md#package-repositories-and-stores) for package names, installation commands, required secrets, and the one-time Flathub/Snap/AUR setup steps.
 
 
 
@@ -235,15 +235,15 @@ Choose the proxy in **Settings → Proxy**, or with **Proxy settings** on the si
 
 Run the portable `.exe` directly or use **Setup** to install Melora for your Windows account.
 
-Open **Setup** or choose **Settings → Install Melora** in a portable copy. The default folder is `%LOCALAPPDATA%\Programs\Rustify`. Click the free space indicator to switch drives, or use **Browse** to choose a folder. The bar shows how much space is in use. Setup adds a Start menu shortcut and, by default, a desktop shortcut. Melora opens automatically when installation finishes. You can delete the downloaded installer afterwards.
+Open **Setup** or choose **Settings → Install Melora** in a portable copy. The default folder is `%LOCALAPPDATA%\Programs\Melora`. Click the free space indicator to switch drives, or use **Browse** to choose a folder. The bar shows how much space is in use. Setup adds a Start menu shortcut and, by default, a desktop shortcut. Melora opens automatically when installation finishes. You can delete the downloaded installer afterwards.
 
-Updates replace `Rustify.exe` in place and show a short list of changes once on Home. Reinstalling closes any open Melora window before replacing the app, and launching Melora while it is already open brings that window forward. To remove the app, use **Settings → Apps → Installed apps** in Windows. Uninstalling keeps your local data and sign-in. Sign out first if you want to remove the saved Melora session.
+Updates replace `Melora.exe` in place and show a short list of changes once on Home. Reinstalling closes any open Melora window before replacing the app, and launching Melora while it is already open brings that window forward. To remove the app, use **Settings → Apps → Installed apps** in Windows. Uninstalling keeps your local data and sign-in. Sign out first if you want to remove the saved Melora session.
 
 ## Platforms
 
 | OS | Build / run |
 | --- | --- |
-| Windows | `cargo build --locked --release --workspace`, then run `target\release\Rustify.exe`. Run `.\scripts\package-windows.ps1` to create both downloads in `dist\windows`. |
+| Windows | `cargo build --locked --release --workspace`, then run `target\release\Melora.exe`. Run `.\scripts\package-windows.ps1` to create both downloads in `dist\windows`. |
 | Linux | Build from source with `cargo build --release --workspace`; dependencies and run notes are in [LINUX.md](LINUX.md) |
 | macOS | The GitHub Actions workflow `.github/workflows/release.yml` builds universal `.app`/`.dmg`/`.zip` bundles; see [MACOS.md](MACOS.md) |
 
@@ -279,8 +279,8 @@ Melora keeps a local `connect.log` in its data directory for troubleshooting. It
 Tokens and settings are stored locally:
 
 - Windows: `%LOCALAPPDATA%\rustify`
-- Linux: `~/.local/share/rustify` (`$XDG_DATA_HOME/rustify`)
-- macOS: `~/Library/Application Support/rustify`
+- Linux: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`)
+- macOS: `~/Library/Application Support/melora`
 
 Tokens, keys, and `session.json` are never committed to the repository.
 
