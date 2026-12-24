@@ -334,6 +334,8 @@ impl Rustify {
             self.cache_limit_mb,
             self.eq_enabled,
             self.eq_gains,
+            self.eq_pro,
+            self.eq_detail,
             self.eq_preset,
             self.eq_effect,
         );
