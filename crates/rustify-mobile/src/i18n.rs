@@ -217,6 +217,8 @@ mod tests {
         SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
         apply(Choice::Russian);
         assert_eq!(tr("Settings"), "Настройки");
+        assert_eq!(tr("Album · The Wall"), "Альбом · The Wall");
+        assert_eq!(tr("13 songs"), "13 песен");
         assert_eq!(tr("A track title not in the catalog"), "A track title not in the catalog");
         apply(Choice::English);
         assert_eq!(tr("Settings"), "Settings");
