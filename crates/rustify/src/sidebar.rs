@@ -308,9 +308,13 @@ impl Desk {
                 } else if r.clicked() && on {
                     self.toggle()
                 } else if r.clicked() {
-                    match Route::link(&i.uri) {
-                        Some(route) => self.play_route(ui.ctx, route),
-                        None => self.open(ui.ctx, &i.uri),
+                    if rustify_core::dj::is_uri(&i.uri) {
+                        self.toggle_dj(ui.ctx);
+                    } else {
+                        match Route::link(&i.uri) {
+                            Some(route) => self.play_route(ui.ctx, route),
+                            None => self.open(ui.ctx, &i.uri),
+                        }
                     }
                 }
             }
