@@ -475,7 +475,7 @@ impl Desk {
             }
         }
         if !self.morph_hides_hero(ui.ctx.time) {
-            let draw = self.reveal_hero_rect(ui, cover);
+            let draw = cover;
             self.cover(
                 ui,
                 draw,
@@ -642,6 +642,30 @@ impl Desk {
         found
     }
     /// One song makes a short page, so it is shown among the rest of its album.
+fn episode_sort_control(&mut self, ui: &mut Ui, uri: &str) {
+        let current = self.episode_sort_for(uri);
+        let choices = EpisodeSort::ALL;
+        let labels: Vec<&str> = choices.iter().map(|k| k.label()).collect();
+        let mut idx = choices.iter().position(|k| *k == current).unwrap_or(0);
+        let flat = css::spotify();
+        let a = if flat { self.v.head_actions } else { row(ui, 38.) };
+        self.v.head_actions = a;
+        let w = if flat { 176. } else { (a.width() * 0.4).clamp(150., 240.) };
+        let combo = if flat { sub(a, a.width() - w, 11., w, 34.) } else { sub(a, 0., 2., w, 34.) };
+        let picked = ui.in_rect(("episode-sort", uri), combo, |ui| {
+            ComboBox::new(&mut idx, &labels)
+                .width(combo.width())
+                .show(ui)
+        });
+        if picked {
+            if let Some(&next) = choices.get(idx) {
+                if next != current {
+                    self.set_episode_sort(uri, next);
+                }
+            }
+        }
+    }
+
     fn song(&mut self, ui: &mut Ui, t: &Track, alone: Rows) {
         let album = t.album.as_ref().filter(|a| a.uri.starts_with("spotify:album:")).map(|a| Route::item(&a.uri));
         if let Some(r) = &album {
