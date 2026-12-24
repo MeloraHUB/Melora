@@ -294,7 +294,7 @@ jobs:
 
 
   snap-publish:
-    needs: [release, snap]
+    needs: [version, release, snap]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -306,7 +306,7 @@ jobs:
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
-          snap: dist/linux/melora_${{ needs.release.outputs.version }}_amd64.snap
+          snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
 
   aur:
