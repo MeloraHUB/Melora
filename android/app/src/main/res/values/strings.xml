@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Melora</string>
     <string name="playback">Playback</string>
+    <string name="previous">Previous</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
 </resources>
