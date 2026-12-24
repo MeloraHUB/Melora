@@ -320,10 +320,9 @@ jobs:
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleRelease bundleRelease
       - name: Verify upgrade compatibility with the current Android release
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           set -euo pipefail
+          ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           OLD_APK="$RUNNER_TEMP/melora-0.0.1.apk"
           NEW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
