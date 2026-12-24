@@ -76,10 +76,9 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <br>
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
-      <sub>Apple silicon &amp; Intel · 12+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS (DMG)"></a>
-      <br><br>
-      <a href="MACOS.md#running-on-a-mac">First launch</a>
+      <sub>Temporarily unavailable in automated releases</sub><br><br>
+      <span>Packaging and startup issue under investigation</span><br><br>
+      <a href="MACOS.md#running-on-a-mac">Build and troubleshooting notes</a>
     </td>
     <td align="center" valign="top" width="30%">
       <br>
@@ -88,7 +87,7 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
       <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Android"></a>
       <br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Google Play bundle (AAB)</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Android App Bundle (AAB)</a>
     </td>
     <td align="center" valign="top" width="40%">
       <br>
@@ -151,7 +150,7 @@ chmod +x Melora-<version>-x86_64.AppImage
 </details>
 <!-- downloads:end -->
 
-When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release will include Windows, macOS, Linux packages, Android APK/AAB, Flatpak and Snap artifacts where their platform checks pass.
+When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release will include Windows, Linux packages and Android APK/AAB. macOS publishing is temporarily disabled while its packaging/startup issue is investigated.
 
 NixOS and other Nix users can build or run Melora directly from `main` with flakes enabled:
 
