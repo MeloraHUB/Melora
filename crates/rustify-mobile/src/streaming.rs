@@ -393,8 +393,12 @@ impl Streaming {
             return Err("not logged in".into());
         };
         let uri = track_uri.to_owned();
+        let mut result = None;
         self.rt
-            .block_on(async { lyrics::load_lyrics(&api, &uri).await })
-            .map_err(|e| e.to_string())
+            .block_on(async {
+                lyrics::load_lyrics(&api, &uri, |found| result = Some(found)).await
+            })
+            .map_err(|e| e.to_string())?;
+        result.ok_or_else(|| "lyrics not found".to_owned())
     }
 }
