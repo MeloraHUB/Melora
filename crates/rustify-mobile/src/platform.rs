@@ -215,4 +215,11 @@ impl Access for Phone {
             Ok(())
         });
     }
+    fn check_updates(&self) {
+        self.on_ui_thread(|env, activity| {
+            env.call_method(activity, jni_str!("checkForUpdates"), jni_sig!("()V"), &[])?;
+            Ok(())
+        });
+    }
+
 }
