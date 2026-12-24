@@ -1,4 +1,4 @@
-# Rustify 0.1.8
+# Melora 0.1.8
 
 ## What’s new
 
@@ -17,8 +17,8 @@ Choose **Update Now** when prompted or open **Settings → Check for updates**.
 | Windows x64 | `Rustify-0.1.8-windows-x86_64-Setup.exe` (installer) or `Rustify-0.1.8-windows-x86_64.exe` (portable) |
 | macOS 12+ (Apple Silicon and Intel) | `Rustify-0.1.8-macos-universal.dmg` or `.zip` |
 | Linux x86_64 (glibc 2.39+) | `.deb`, `.rpm`, Arch `.pkg.tar.zst`, AppImage, `.tar.gz`, or the standalone binary |
-| NixOS / Nix | `nix run github:Davidonchik/rustify` or `nix profile install github:Davidonchik/rustify` |
+| NixOS / Nix | `nix run github:MeloraHUB/Melora` or `nix profile install github:MeloraHUB/Melora` |
 
-The macOS app is ad-hoc signed. See the [macOS guide](https://github.com/Davidonchik/rustify/blob/v0.1.8/MACOS.md#running-on-a-mac) for first-launch instructions.
+The macOS app is ad-hoc signed. See the [macOS guide](https://github.com/MeloraHUB/Melora/blob/v0.1.8/MACOS.md#running-on-a-mac) for first-launch instructions.
 
-[Full changelog](https://github.com/Davidonchik/rustify/compare/v0.1.7...v0.1.8) · [License and third-party resources](https://github.com/Davidonchik/rustify/tree/v0.1.8#license-and-third-party-resources)
+[Full changelog](https://github.com/MeloraHUB/Melora/compare/v0.1.7...v0.1.8) · [License and third-party resources](https://github.com/MeloraHUB/Melora/tree/v0.1.8#license-and-third-party-resources)
