@@ -117,35 +117,36 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 
 **Ubuntu 24.04+ / Debian 13+**
 
+Откройте [последний релиз Melora](https://github.com/MeloraHUB/Melora/releases/latest), скачайте DEB-файл и установите его:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo apt install ./melora_0.1.8_amd64.deb
+sudo apt install ./melora_<версия>_amd64.deb
 ```
 
 **Fedora**
 
+Скачайте RPM из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем выполните:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo dnf install ./melora-0.1.8-1.x86_64.rpm
+sudo dnf install ./melora-<версия>-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
+Скачайте пакет Arch из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем выполните:
+
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
-sudo pacman -U ./melora-0.1.8-1-x86_64.pkg.tar.zst
+sudo pacman -U ./melora-<версия>-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage** · Права root не нужны
 
+Скачайте AppImage из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем запустите:
+
 ```sh
-curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/latest &&
-chmod +x Melora.AppImage &&
-./Melora.AppImage
+chmod +x Melora-<версия>-x86_64.AppImage
+./Melora-<версия>-x86_64.AppImage
 ```
-
-Для установки только для текущего пользователя распакуйте архив Linux tar.gz и запустите `./install.sh` внутри распакованной папки. Зависимости времени выполнения и инструкции по сборке смотрите в [руководстве для Linux](LINUX.md).
-
 </details>
 <!-- downloads:end -->
 
