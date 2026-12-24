@@ -1180,6 +1180,7 @@ impl Desk {
     }
 }
 
+impl Desk {
     pub fn recent_drawer(&mut self, ui: &mut Ui) {
         let key = Route::Recents(0);
         self.ensure(&key);
