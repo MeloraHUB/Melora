@@ -814,6 +814,8 @@ pub struct View {
     pub library_typing: bool,
     pub library_focus: bool,
     pub library_query: String,
+    /// Text filtering the settings rows.
+    pub settings_query: String,
     /// The button that the menu of sort orders and views grows from.
     pub library_sort: Rect,
     /// The list that played last, and since when which ones did. Spotify learns that later.
