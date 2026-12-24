@@ -25,8 +25,8 @@ apps:
   melora:
     command: bin/melora
     extensions: [gnome]
-    common-id: io.github.davidonchik.Rustify
-    desktop: usr/share/applications/io.github.davidonchik.Rustify.desktop
+    common-id: io.github.melorahub.Melora
+    desktop: usr/share/applications/io.github.melorahub.Melora.desktop
     plugs:
       - network
       - audio-playback
@@ -34,7 +34,7 @@ apps:
       - removable-media
       - mpris
   melora-cli:
-    command: bin/rustify-cli
+    command: bin/melora-cli
     plugs:
       - network
       - home
@@ -74,14 +74,14 @@ parts:
       install -Dm755 "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/bin/melora"
       install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
       rm -f "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/melora-cli"
-      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.desktop \
-        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.davidonchik.Rustify.desktop"
-      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.metainfo.xml \
-        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.davidonchik.Rustify.metainfo.xml"
+      install -Dm644 packaging/linux/io.github.melorahub.Melora.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.melorahub.Melora.desktop"
+      install -Dm644 packaging/linux/io.github.melorahub.Melora.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml"
       install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg \
         "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/melora.svg"
       install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
-      if [ -f crates/rustify-core/src/playplay/data/NOTICE.md ]; then
-        install -Dm644 crates/rustify-core/src/playplay/data/NOTICE.md \
+      if [ -f crates/rustify-playplay/src/data/NOTICE.md ]; then
+        install -Dm644 crates/rustify-playplay/src/data/NOTICE.md \
           "$CRAFT_PART_INSTALL/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
       fi
