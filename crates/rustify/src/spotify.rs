@@ -388,7 +388,7 @@ impl Desk {
             if self.editing_mix() {
                 self.request_mix_action(mixer::MixAction::ExpandPlayer, ui.ctx);
             } else {
-                self.expand_player()
+                self.expand_player(ui.ctx.time)
             }
         } else if r.secondary_clicked {
             self.song_menu(ui.ctx)
@@ -419,7 +419,7 @@ impl Desk {
             if self.editing_mix() {
                 self.request_mix_action(mixer::MixAction::FullScreen, ui.ctx);
             } else {
-                self.full_screen()
+                self.full_screen(ui.ctx.time)
             }
         }
         if loud {
