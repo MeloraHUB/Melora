@@ -397,57 +397,11 @@ impl Desk {
                     self.go(Route::Search(String::new()))
                 }
             }
-            if !self.morph_hides_hero(ui.ctx.time) {
-                let draw = self.reveal_hero_rect(ui, pic);
-                self.cover(ui, draw, &p.image, true, Icon::User);
-            }
-            let x = pic.right() + 26.;
-            let iw = (hero.right() - x).max(120.);
-            text(
-                ui,
-                rect(x, pic.top(), iw, 22.),
-                tr("PROFILE"),
-                12.,
-                Weight::Bold,
-                accent_color(),
-            );
-            let name = if p.display_name.is_empty() {
-                p.username.as_str()
-            } else {
-                p.display_name.as_str()
-            };
-            text(
-                ui,
-                rect(x, pic.top() + 23., iw, 54.),
-                name,
-                38.,
-                Weight::Bold,
-                WHITE,
-            );
-            text(
-                ui,
-                rect(x, pic.top() + 80., iw, 24.),
-                &format!(
-                    "{}   ·   {}   ·   {}",
-                    counted(
-                        "{count} public playlists",
-                        p.total_public_playlists
-                            .max(p.public_playlists.len() as u64)
-                    ),
-                    counted("{count} followers", p.followers),
-                    counted("{count} following", p.following)
-                ),
-                14.5,
-                Weight::Medium,
-                MUTED,
-            );
-            let mut extra = String::new();
-            if !p.pronouns.is_empty() {
-                extra.push_str(&p.pronouns);
-            }
-            if !p.location.is_empty() {
-                if !extra.is_empty() {
-                    extra.push_str("   ·   ");
+            Page::Track(t) => self.song(ui, t, h.rows),
+            Page::List(l) => {
+                let picked = self.playlist_sort_control(ui, &l.uri, liked_list);
+                if Some(picked) != sort_setting {
+                    order = Some(playlist_sort_order(&l.tracks, picked));
                 }
                 self.mix_tools(ui, l, own);
                 let q = self.list_search(ui, &l.uri, picked.key != PlaylistSort::Custom);
@@ -460,11 +414,29 @@ impl Desk {
                     return;
                 }
                 let all = order.unwrap_or_default();
-                let found: Vec<usize> = all.iter().copied().filter(|&i| l.tracks.get(i).is_some_and(|t| track_matches(t, &q))).collect();
+                let found: Vec<usize> = all
+                    .iter()
+                    .copied()
+                    .filter(|&i| l.tracks.get(i).is_some_and(|t| track_matches(t, &q)))
+                    .collect();
                 if found.is_empty() {
-                    state(ui, Icon::Search, tr("No songs match the filter"), tr("Try part of a title or an artist"), None);
+                    state(
+                        ui,
+                        Icon::Search,
+                        tr("No songs match the filter"),
+                        tr("Try part of a title or an artist"),
+                        None,
+                    );
                 } else {
-                    self.rows(ui, Rows { art, order: Some(&found), all: Some(&all), ..h.rows })
+                    self.rows(
+                        ui,
+                        Rows {
+                            art,
+                            order: Some(&found),
+                            all: Some(&all),
+                            ..h.rows
+                        },
+                    )
                 }
             }
             _ => {
