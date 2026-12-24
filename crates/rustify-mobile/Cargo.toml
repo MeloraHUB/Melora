@@ -22,6 +22,7 @@ rustify-core = { path = "../rustify-core" }
 rustify-playplay = { path = "../rustify-playplay" }
 reqwest.workspace = true
 winit = { path = "../../vendor/winit", features = ["android-game-activity"] }
+serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 
