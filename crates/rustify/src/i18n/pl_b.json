@@ -340,5 +340,6 @@
  "Downloaded playlists": "Pobrane playlisty",
  "Playlists and albums": "Playlisty i albumy",
  "No downloaded music yet": "Brak pobranej muzyki",
- "Download tracks, playlists or albums to listen offline": "Pobierz utwory, playlisty lub albumy, aby słuchać offline"
+ "Download tracks, playlists or albums to listen offline": "Pobierz utwory, playlisty lub albumy, aby słuchać offline",
+ "Couldn\u0027t remove the download.": "Nie udało się usunąć pobranego elementu."
 }
