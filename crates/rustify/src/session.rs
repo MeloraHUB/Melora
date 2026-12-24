@@ -2179,7 +2179,7 @@ impl Desk {
     }
     /// Runs what was pressed in other windows, and takes or frees the keys when the setting changed.
     pub fn pump_hotkeys(&mut self, ctx: &mut Context) {
-        if self.extra.no_keys {
+        if !self.extra.hotkeys {
             self.hotkeys = None;
             self.v.hotkeys_tried = false
         } else if !self.v.hotkeys_tried {
