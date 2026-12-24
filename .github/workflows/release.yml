@@ -96,6 +96,7 @@ jobs:
   flatpak:
     needs: version
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       FLATPAK_RUNTIME: "26.08"
     steps:
@@ -103,9 +104,18 @@ jobs:
       - name: Regenerate workspace lockfile
         run: cargo generate-lockfile
       - name: Install flatpak-builder
+        timeout-minutes: 12
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq flatpak flatpak-builder imagemagick
+          # Bound apt network waits so a stalled mirror cannot occupy the runner indefinitely.
+          sudo timeout --signal=TERM --kill-after=30s 5m apt-get update -qq \
+            -o Acquire::Retries=2 \
+            -o Acquire::http::Timeout=20 \
+            -o Acquire::https::Timeout=20
+          sudo timeout --signal=TERM --kill-after=30s 6m apt-get install -y -qq --no-install-recommends \
+            -o Acquire::Retries=2 \
+            -o Acquire::http::Timeout=20 \
+            -o Acquire::https::Timeout=20 \
+            flatpak flatpak-builder imagemagick
       - name: Install Flatpak SDK and Rust extension
         run: |
           flatpak remote-add --user --if-not-exists flathub \
