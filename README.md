@@ -76,9 +76,9 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
       <br>
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
-      <sub>Temporarily unavailable in automated releases</sub><br><br>
-      <span>Packaging and startup issue under investigation</span><br><br>
-      <a href="MACOS.md#running-on-a-mac">Build and troubleshooting notes</a>
+      <sub>Universal · Intel + Apple Silicon</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS"></a><br><br>
+      <a href="MACOS.md#running-on-a-mac">Installation notes</a>
     </td>
     <td align="center" valign="top" width="30%">
       <br>
@@ -150,7 +150,7 @@ chmod +x Melora-<version>-x86_64.AppImage
 </details>
 <!-- downloads:end -->
 
-When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release will include Windows, Linux packages and Android APK/AAB. macOS publishing is temporarily disabled while its packaging/startup issue is investigated.
+When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release includes Windows, Linux packages, a universal macOS build, and Android APK/AAB. All published assets include SHA-256 checksums.
 
 NixOS and other Nix users can build or run Melora directly from `main` with flakes enabled:
 
@@ -178,12 +178,12 @@ The `.deb`, `.rpm`, Arch, AppImage, and `.tar.gz` downloads remain the standard 
 
 Melora also includes packaging and release automation for Linux repositories and desktop stores:
 
-- **Arch Linux (AUR):** `melora` source package from `packaging/aur/PKGBUILD` (AUR push runs on release when `AUR_SSH_PRIVATE_KEY` is configured)
-- **Flatpak / Flathub:** `io.github.davidonchik.Melora`, with a `.flatpak` bundle attached to each GitHub Release and a Flathub-ready manifest in `packaging/flatpak/`
+- **Arch Linux (AUR):** `melora` source package from `packaging/aur/PKGBUILD` (AUR push runs on release when `AUR_SSH_PRIVATE_KEY` is configured (otherwise only AUR publishing is skipped))
+- **Flatpak / Flathub:** `io.github.melorahub.Melora`, with a `.flatpak` bundle attached to each GitHub Release and a Flathub-ready manifest in `packaging/flatpak/`
 - **Snap Store:** `melora` from `snap/snapcraft.yaml`, with a `.snap` bundle attached to each release and stable upload when `SNAPCRAFT_STORE_CREDENTIALS` is configured
 - **Nix / NixOS:** `nix run github:MeloraHUB/Melora`
 
-The packages share the desktop entry, icon, and AppStream metainfo for `io.github.davidonchik.Melora`. See [LINUX.md](LINUX.md#package-repositories-and-stores) for package names, installation commands, required secrets, and the one-time Flathub/Snap/AUR setup steps.
+The packages share the desktop entry, icon, and AppStream metainfo for `io.github.melorahub.Melora`. See [LINUX.md](LINUX.md#package-repositories-and-stores) for package names, installation commands, required secrets, and the one-time Flathub/Snap/AUR setup steps.
 
 ## Features
 
