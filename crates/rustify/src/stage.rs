@@ -1070,7 +1070,7 @@ impl Desk {
         self.volume(ui, sub(a, -6., y + 1., (w - 128.).min(170.), 34.));
         let words = self.v.stage.mode == 1;
         if icon(ui, "stage-words", sub(a, w - 108., y, 36., 36.), Icon::Lyrics, tr("Lyrics"), words) {
-            self.show_mode(if words { 0 } else { 1 })
+            self.show_mode(if words { 0 } else { 1 }, ui.ctx.time)
         }
         if icon(ui, "stage-next", sub(a, w - 72., y, 36., 36.), Icon::MusicQueue, tr("Queue"), self.v.pane == Pane::Queue) {
             self.flip(Pane::Queue)
@@ -1093,7 +1093,7 @@ impl Desk {
             let a = row(ui, w);
             self.now_art(ui, a);
             if hit(ui, "show", a, tr("Expand player")).0.clicked() {
-                self.expand_player()
+                self.expand_player(ui.ctx.time)
             }
             ui.space(16.);
             let l = clamp(ui, if song.title.is_empty() { tr("Untitled") } else { &song.title }, 20., Weight::Bold, w - 40., 2);
