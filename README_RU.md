@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/melora_logo.png" width="104" alt="Логотип Melora">
+  <img src="assets/melora_logo.webp" width="104" alt="Логотип Melora">
 </p>
 
 <h1 align="center">Melora</h1>
@@ -68,7 +68,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Установщик</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
       <br><br>
       <a href="#установка-в-windows">Как установить</a>
     </td>
@@ -77,7 +77,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
       <sub>Apple silicon и Intel · 12+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
     </td>
@@ -86,29 +86,29 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <img src="docs/downloads/android.svg" width="60" alt=""><br>
       <strong>Android</strong><br>
       <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.apk"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Android"></a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Android"></a>
       <br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.aab">Пакет для Google Play (AAB)</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Пакет для Google Play (AAB)</a>
     </td>
     <td align="center" valign="top" width="40%">
       <br>
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 · glibc 2.39+</sub><br><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
-      <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage"><b>Другие дистрибутивы</b> · AppImage</a>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Другие дистрибутивы</b> · AppImage</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://github.com/MeloraHUB/Melora/releases/tag/v0.1.8">Melora 0.1.8</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-windows-x86_64.exe">Портативная версия для Windows</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.zip">ZIP для macOS</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-linux-x86_64.tar.gz">tar.gz для Linux</a>
-  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
+  <a href="https://github.com/MeloraHUB/Melora/releases/latest">Latest Melora release</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Портативная версия для Windows</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">ZIP для macOS</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">tar.gz для Linux</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
 </p>
 
 После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, macOS, Linux, Android APK/AAB, Flatpak и Snap — после успешной проверки соответствующих платформ.
@@ -118,28 +118,28 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 **Ubuntu 24.04+ / Debian 13+**
 
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora_0.1.8_amd64.deb &&
+curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
 sudo apt install ./melora_0.1.8_amd64.deb
 ```
 
 **Fedora**
 
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1.x86_64.rpm &&
+curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
 sudo dnf install ./melora-0.1.8-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
 ```sh
-curl -fLO https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/melora-0.1.8-1-x86_64.pkg.tar.zst &&
+curl -fLO https://github.com/MeloraHUB/Melora/releases/latest &&
 sudo pacman -U ./melora-0.1.8-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage** · Права root не нужны
 
 ```sh
-curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-x86_64.AppImage &&
+curl -fLo Melora.AppImage https://github.com/MeloraHUB/Melora/releases/latest &&
 chmod +x Melora.AppImage &&
 ./Melora.AppImage
 ```
