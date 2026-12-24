@@ -6,4 +6,12 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="next">Next</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">Melora is up to date</string>
+    <string name="update_downloading">Downloading Melora update…</string>
+    <string name="update_allow_install">Allow Melora to install updates, then tap Check for updates again.</string>
+    <string name="update_ready">Verified update is ready. Android will ask you to install it.</string>
+    <string name="update_error">Could not check or install the update: %1$s</string>
+    <string name="update_install_error">Update installation failed: %1$s</string>
+    <string name="update_installed">Melora update installed.</string>
 </resources>
