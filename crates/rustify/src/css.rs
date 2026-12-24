@@ -107,6 +107,32 @@ impl ThemeColors {
 }
 
 impl CustomTheme {
+    /// Colors of the Spotify desktop app.
+    fn spotify() -> Self {
+        let gray = |hex| Some(Color::hex(hex));
+        let (green, clear) = (Some(Color::hex(0x1ed760)), Some(Color::TRANSPARENT));
+        Self {
+            bg_top: gray(0),
+            bg_bottom: gray(0),
+            bg_glow: clear,
+            accent: green,
+            text: gray(0xffffff),
+            muted: gray(0xb3b3b3),
+            faint: gray(0x7c7c7c),
+            ink: gray(0),
+            button_bg: gray(0x2a2a2a),
+            button_hover_bg: gray(0x3a3a3a),
+            button_border: clear,
+            button_active_bg: gray(0xffffff),
+            button_active_color: gray(0),
+            play_bg: green,
+            play_color: gray(0),
+            icon_hover_bg: clear,
+            surface_bg: gray(0x1f1f1f),
+            surface_border: clear,
+            ..Default::default()
+        }
+    }
     pub fn has_custom_bg(&self) -> bool {
         self.bg_top.is_some() || self.bg_bottom.is_some()
     }
@@ -176,7 +202,7 @@ fn refresh_active() {
     } else {
         CustomTheme::default()
     };
-    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = palette.over(css).over(base));
+    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = palette.or(css).or(base));
 }
 
 /// The active skin and custom CSS without the element-color overrides, for
@@ -187,7 +213,7 @@ pub fn base_active() -> CustomTheme {
     } else {
         CustomTheme::default()
     };
-    OWN.get().over(base)
+    OWN.get().or(base)
 }
 
 pub fn set_active(theme: CustomTheme) {
