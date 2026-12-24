@@ -21,12 +21,6 @@ on:
           - flatpak
           - snap
           - android
-          - publish
-      source_run_id:
-        description: "ID предыдущего запуска с готовыми артефактами (для publish)"
-        type: string
-        required: false
-        default: "51672880643"
 
 permissions:
   actions: read
@@ -264,27 +258,17 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
 
-  # "publish" reuses artifacts from an earlier run and skips every platform build.
-  # Normal tag/full runs still require every platform job to succeed.
+  # Publish only after a complete platform build. Failed publication is recovered
+  # automatically by recover-release.yml using artifacts from this run.
   release:
     needs: [version, windows, linux, flatpak, snap, android]
-    if: ${{ !cancelled() && (inputs.target == 'publish' || (needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success')) && (github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'publish') }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate source run for publish-only mode
-        if: ${{ inputs.target == 'publish' }}
-        env:
-          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
-        run: |
-          test -n "$SOURCE_RUN_ID" || { echo "::error::source_run_id is required for publish-only mode"; exit 1; }
-          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
-          run-id: ${{ inputs.target == 'publish' && inputs.source_run_id || github.run_id }}
-          repository: ${{ github.repository }}
-          github-token: ${{ github.token }}
       - name: Collect assets and checksums
         run: |
           VERSION="${{ needs.version.outputs.version }}"
