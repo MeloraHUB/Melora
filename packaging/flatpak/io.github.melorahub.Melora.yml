@@ -33,6 +33,7 @@ modules:
       - install -Dm644 io.github.melorahub.Melora.metainfo.xml /app/share/metainfo/io.github.melorahub.Melora.metainfo.xml
       - install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg /app/share/icons/hicolor/scalable/apps/melora.svg
       - install -Dm644 LICENSE /app/share/licenses/io.github.melorahub.Melora/LICENSE
+      - install -Dm644 ATTRIBUTION.md /app/share/licenses/io.github.melorahub.Melora/ATTRIBUTION.md
       - install -Dm644 crates/rustify-playplay/src/data/NOTICE.md /app/share/licenses/io.github.melorahub.Melora/PLAYPLAY_NOTICE.md
     sources:
       - type: git
