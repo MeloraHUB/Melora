@@ -21,6 +21,7 @@ pub enum Menu {
     Logout,
     Clear,
     Song(Box<Track>, Option<(String, String)>),
+    AddTo(Box<Track>),
     /// Several rows of a list.
     Songs(Arc<library::Songs>),
     Artist {
