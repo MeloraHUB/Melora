@@ -300,6 +300,7 @@ impl Desk {
         let audio = player.snapshot();
         player.set_volume(prefs.volume);
         player.send(PlayerCommand::SkipDjSpeech(extra.skip_dj_speech));
+        player.send(PlayerCommand::SetEpisodeSpeed(extra.episode_speed.unwrap_or(1.)));
         player.equalizer().configure(extra.eq_config());
         player.send(PlayerCommand::SetOutput(extra.output.clone()));
         player.set_auto_advance(prefs.auto_advance);
@@ -1168,6 +1169,7 @@ impl Desk {
         state.playing = remote.is_active_playing() && state.now_playing.is_some();
         state.paused = remote.is_paused;
         state.position_ms = remote.position_at(now);
+        state.episode_speed = remote.playback_speed as f32;
         state.duration_ms = duration;
         state.ab_repeat_available = connect::AbKey::current(&self.v.connect, &cluster.active_device_id).is_some();
         if state.ab_repeat_available {
@@ -1279,7 +1281,7 @@ impl Desk {
                 if now_uri.as_deref() == Some(uri.as_str()) {
                     if self.audio.is_playing()
                         && self.audio.duration_ms > 0
-                        && self.audio.position_ms + 900 >= self.audio.duration_ms
+                        && self.audio.position_ms + (900. * self.audio.speed()) as u64 >= self.audio.duration_ms
                     {
                         self.pause_active();
                         ended = true;
@@ -1348,19 +1350,22 @@ impl Desk {
         }
         let Some(p) = &self.presence else { return };
         let a = &self.audio;
-        // Discord can show an elapsed timer even for a timestamp-free Listening activity.
-        if let Some(t) = a.now_playing.as_ref().filter(|_| a.playing && !a.paused) {
-            let stamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as i64
-                - a.position_ms as i64;
-            if self
-                .v
-                .last_presence
-                .as_ref()
-                .is_some_and(|(u, s)| *u == t.uri && (s - stamp).abs() < 1100)
-            {
+        if let Some(t) = a.now_playing.as_ref().filter(|_| a.playing || a.paused) {
+            // Discord counts real time, and a faster episode takes less of it.
+            let real = |ms: u64| (ms as f64 / a.speed().max(0.1) as f64) as u64;
+            let position = real(a.position_ms);
+            let stamp = if a.paused {
+                position as i64
+            } else {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_millis() as i64
+                    - position as i64
+            };
+            if self.v.last_presence.as_ref().is_some_and(|(u, paused, s)| {
+                *u == t.uri && *paused == a.paused && (s - stamp).abs() < 1100
+            }) {
                 return;
             }
             self.v.last_presence = Some((t.uri.clone(), stamp));
@@ -1369,7 +1374,13 @@ impl Desk {
             } else {
                 t.duration_ms
             };
-            p.set(discord::DiscordActivity::for_track(t, a.position_ms, duration));
+            let activity =
+                discord::DiscordActivity::for_track(t, position, real(duration), a.paused);
+            if a.paused {
+                p.set_paused(activity)
+            } else {
+                p.set(activity)
+            }
         } else if self.v.last_presence.take().is_some() {
             p.clear()
         }

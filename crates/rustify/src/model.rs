@@ -491,6 +491,8 @@ pub struct Extras {
     /// Id of an app icon color, see `icons::ICONS`.
     pub app_icon: Option<String>,
     pub skip_dj_speech: bool,
+    /// Of podcasts. `None` is the normal one.
+    pub episode_speed: Option<f32>,
     #[serde(default)]
     pub dj_access: Option<bool>,
     pub connect_id: String,
