@@ -3211,6 +3211,7 @@ dependencies = [
  "block2 0.6.2",
  "flate2",
  "futures-util",
+ "icu_normalizer",
  "image",
  "libc",
  "objc2 0.6.5",

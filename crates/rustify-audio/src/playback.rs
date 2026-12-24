@@ -535,6 +535,7 @@ fn run_stream_producer(
         // The stretcher has changed the speed already.
         let stretched = tempo.stretch().is_some();
         chunk.clear();
+        let gain = reader.gain();
         let frames = buf.len() / src_ch;
         while chunk.len() < space {
             let i = (phase / one) as usize;
@@ -546,7 +547,7 @@ fn run_stream_producer(
                 let sc = c % src_ch;
                 let a = buf[i * src_ch + sc];
                 let b = buf[(i + 1).min(frames - 1) * src_ch + sc];
-                chunk.push(a + (b - a) * frac);
+                chunk.push((a + (b - a) * frac) * gain);
             }
             let speed = if stretched { 1. } else { tempo.speed(made) };
             phase += ((src_rate << 16) as f64 * speed) as u64;

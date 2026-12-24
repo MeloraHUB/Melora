@@ -10,7 +10,7 @@ pub use ab_repeat::{AbRepeat, AbRepeatAction, MIN_AB_GAP_MS};
 use loader::{Load, Loaded, Loader};
 use rustify_audio::{DecodedAudio, Player as AudioOutput, StreamDecoder};
 pub use rustify_audio::{EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
-pub use rustify_audio::{Blend, Curve, CurvePoint, EqBlend, FilterBlend, VolumeBlend};
+pub use rustify_audio::{set_normalization, Blend, EqBlend, FilterBlend, VolumeBlend};
 pub use rustify_audio::{eq::{EqConfig, EqEffect, EqShared, BASIC, PRO_FREQ}, Spectrum};
 use rustify_core::catalog::{self, Track};
 use rustify_core::{ApiClient, AudioCache, AuthSession, SpClient, SpotifyError};
@@ -1369,25 +1369,20 @@ impl Engine {
         self.loader.open(uri, false);
     }
 
-    /// Warm the shared in-memory/disk cache for the next queue item in the
-    /// background so auto-advance can start without a network round trip.
+    /// Warm the cache for the next songs in the background, so that auto-advance
+    /// and a few skips in a row start without a network round trip.
     fn prefetch_next(&mut self) {
         if !self.queue.auto_advance || self.queue.repeat == RepeatMode::Track {
             return;
         }
-        let Some(next) = self
-            .queue
-            .upcoming(4)
-            .into_iter()
-            .map(|u| u.track)
-            .find(|t| t.narration.is_none())
-        else {
-            return;
-        };
-        if next.duration_ms > 10 * 60 * 1000 {
-            return;
+        // Few on purpose: Spotify limits how many keys a session may ask for.
+        let next: Vec<_> = self.queue.upcoming(6).into_iter().map(|u| u.track)
+            .filter(|t| t.narration.is_none() && t.duration_ms <= 10 * 60 * 1000)
+            .take(3)
+            .collect();
+        for track in next {
+            self.prefetch_uri(&track.uri)
         }
-        self.prefetch_uri(&next.uri);
     }
 
     fn publish(&self) {
