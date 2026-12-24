@@ -65,9 +65,7 @@ fn fitted(
     ui.layout_text(&short, &style)
 }
 
-fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
-    let translated = crate::i18n::tr(s);
-    let s = translated.as_ref();
+fn draw_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
     if s.is_empty() || a.width() < 4.0 || !a.intersects(&ui.clip) {
         return;
     }
@@ -80,12 +78,26 @@ fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: 
     );
 }
 
+fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
+    let translated = crate::i18n::tr(s);
+    draw_raw(ui, a, translated.as_ref(), size, weight, c, at);
+}
+
 pub fn text(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
     draw(ui, a, s, size, weight, c, 0.0);
 }
 
 pub fn centered(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
     draw(ui, a, s, size, weight, c, 0.5);
+}
+
+/// Render Spotify metadata without looking it up in the UI translation catalog.
+pub fn text_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    draw_raw(ui, a, s, size, weight, c, 0.0);
+}
+
+pub fn centered_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    draw_raw(ui, a, s, size, weight, c, 0.5);
 }
 
 /// A tap target. Returns whether it was tapped and how far it is pressed, from 0 to 1.
@@ -253,9 +265,7 @@ pub fn clock(seconds: f32) -> String {
 }
 
 /// Wrapped text from the top of `a`, cut to as many lines as fit in it.
-pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
-    let translated = crate::i18n::tr(s);
-    let s = translated.as_ref();
+fn wrapped_inner(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
     if !a.intersects(&ui.clip) {
         return;
     }
@@ -271,4 +281,13 @@ pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Colo
     }
     let y = (a.center().y - l.size.y * 0.5).round();
     ui.painter().text(vec2(a.min.x.round(), y), &l, c);
+}
+
+pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    let translated = crate::i18n::tr(s);
+    wrapped_inner(ui, a, translated.as_ref(), size, weight, c);
+}
+
+pub fn wrapped_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    wrapped_inner(ui, a, s, size, weight, c);
 }
