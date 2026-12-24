@@ -1,4 +1,4 @@
-package io.github.bourdon94m.rustify.mobile;
+package app.melora.music;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -54,7 +54,7 @@ public final class PlayerService extends Service {
 
     private static native void nativeCommand(int code, long argument);
 
-    private static final String TAG = "rustify";
+    private static final String TAG = "Melora";
     private static final String CHANNEL = "playback";
     private static final int NOTIFICATION = 1;
     /** The side of the covers the native code sends. */
@@ -157,7 +157,7 @@ public final class PlayerService extends Service {
         channel.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
 
-        session = new MediaSession(this, "Rustify");
+        session = new MediaSession(this, "Melora");
         session.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {

@@ -1,4 +1,4 @@
-package io.github.bourdon94m.rustify.mobile;
+package app.melora.music;
 
 import android.Manifest;
 import android.app.NativeActivity;

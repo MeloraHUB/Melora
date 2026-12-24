@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = 'io.github.bourdon94m.rustify.mobile'
+    namespace = 'app.melora.music'
     compileSdk = 36
     buildToolsVersion = '36.0.0'
     ndkVersion = '29.0.14206865'
@@ -11,7 +11,7 @@ android {
     enableKotlin = false
 
     defaultConfig {
-        applicationId = 'io.github.bourdon94m.rustify.mobile'
+        applicationId = 'app.melora.music'
         minSdk = 26
         targetSdk = 36
         versionCode = 1

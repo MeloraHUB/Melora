@@ -9,7 +9,7 @@ scripts/android.ps1 run
 scripts/android.ps1 log
 
 .NOTES
-Tools are found under D:\Dev\Android (set RUSTIFY_ANDROID_ROOT to move it). ANDROID_HOME,
+Tools are found under D:\Dev\Android (set MELORA_ANDROID_ROOT to move it). ANDROID_HOME,
 ANDROID_AVD_HOME, GRADLE_USER_HOME and JAVA_HOME are used when they already point somewhere
 usable, and are otherwise set for this run only.
 #>
@@ -40,7 +40,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$AppId = 'io.github.bourdon94m.rustify.mobile'
+$AppId = 'app.melora.music'
 $Toolchain = '1.98.1'
 $NdkVersion = '29.0.14206865'
 $MinSdk = 26
@@ -73,7 +73,7 @@ function Test-Jdk {
 }
 
 function Initialize-Environment {
-    $root = if ($env:RUSTIFY_ANDROID_ROOT) { $env:RUSTIFY_ANDROID_ROOT } else { 'D:\Dev\Android' }
+    $root = if ($env:MELORA_ANDROID_ROOT) { $env:RUSTIFY_ANDROID_ROOT } else { 'D:\Dev\Android' }
     $script:root = $root
 
     if (-not ($env:ANDROID_HOME -and (Test-Path -LiteralPath $env:ANDROID_HOME))) {
