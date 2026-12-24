@@ -257,8 +257,10 @@ jobs:
           cp release-assets/linux/Melora-*-linux-x86_64 release-final/
           shopt -s nullglob
           # Optional packages are included only when their jobs produced assets.
-          cp release-assets/android/*.apk release-final/
-          cp release-assets/android/*.aab release-final/
+          # download-artifact preserves paths relative to the common outputs/ root.
+          # APK and AAB therefore live under apk/release and bundle/release.
+          cp release-assets/android/apk/release/*.apk release-final/
+          cp release-assets/android/bundle/release/*.aab release-final/
           for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
           done
