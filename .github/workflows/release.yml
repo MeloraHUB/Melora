@@ -74,8 +74,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -96,8 +94,6 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -160,8 +156,6 @@ jobs:
       GLIBC_MIN: "2.39"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install build dependencies
@@ -196,8 +190,6 @@ jobs:
       FLATPAK_RUNTIME: "26.08"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - name: Install flatpak-builder
         timeout-minutes: 12
         run: |
@@ -240,8 +232,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - name: Note optional Snap Store publication
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -274,8 +264,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
