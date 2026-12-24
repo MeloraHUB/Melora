@@ -124,15 +124,23 @@ final class UpdateManager {
     private static JSONObject json(String address) throws Exception {
         HttpURLConnection connection = connect(address);
         try (InputStream input = connection.getInputStream()) {
-            return new JSONObject(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            return new JSONObject(readText(input));
         } finally { connection.disconnect(); }
     }
 
     private static String downloadText(String address) throws Exception {
         HttpURLConnection connection = connect(address);
         try (InputStream input = connection.getInputStream()) {
-            return new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            return readText(input);
         } finally { connection.disconnect(); }
+    }
+
+    private static String readText(InputStream input) throws Exception {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[16 * 1024];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+        return output.toString("UTF-8");
     }
 
     private static HttpURLConnection connect(String address) throws Exception {
