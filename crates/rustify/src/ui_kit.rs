@@ -1421,6 +1421,7 @@ impl Art {
         art: Option<&ImageSet>,
         g: ImageId,
         color: u32,
+        light: f32,
         scene: backdrop::Scene,
         movie: &mut playback::Movie,
     ) {
@@ -1523,7 +1524,7 @@ impl Art {
                 let bright = ctx.animate(Id::new("wall-light"), bright, Tuning::SMOOTH);
                 let veil = |kept: f32| {
                     Color::hex(0x080714)
-                        .fade((1. - bright / (bright * kept).max(1.)).clamp(0., 1.) * wall_alpha * overlay)
+                        .fade((1. - light / (bright * kept).max(1.)).clamp(0., 1.) * wall_alpha * overlay)
                 };
                 ctx.background().gradient(s, 0., veil(0.52), veil(0.25), vec2(-0.14, 1.))
             }
