@@ -1,0 +1,114 @@
+name: Recover failed release publication
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release-recovery-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  publish-from-existing-artifacts:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that only the final release job failed
+        uses: actions/github-script@v7
+        id: gate
+        with:
+          script: |
+            const run_id = context.payload.workflow_run.id;
+            const { data } = await github.rest.actions.listJobsForWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id,
+              per_page: 100
+            });
+            const jobs = data.jobs;
+            const required = ['windows', 'linux', 'flatpak', 'snap', 'android'];
+            const missing = required.filter(name => !jobs.some(job => job.name === name));
+            const failedPlatforms = jobs.filter(job =>
+              required.some(name => job.name === name) && job.conclusion !== 'success'
+            );
+            const release = jobs.find(job => job.name === 'release');
+            if (missing.length || failedPlatforms.length || !release || release.conclusion !== 'failure') {
+              core.notice('Not a publication-only failure; automatic recovery will not publish anything.');
+              core.setOutput('eligible', 'false');
+              return;
+            }
+            core.info('All platform builds succeeded; only release packaging/publication failed.');
+            core.setOutput('eligible', 'true');
+      - name: Checkout the exact source commit
+        if: steps.gate.outputs.eligible == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Download artifacts from the failed run
+        if: steps.gate.outputs.eligible == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: release-assets
+      - name: Collect and validate release assets
+        if: steps.gate.outputs.eligible == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)"
+          TAG="v${VERSION}"
+          mkdir -p release-final
+
+          copy_matches() {
+            local pattern="$1"
+            local matches=( $pattern )
+            if (( ${#matches[@]} == 0 )); then
+              echo "::error::Required release asset not found: $pattern"
+              exit 1
+            fi
+            cp "${matches[@]}" release-final/
+          }
+
+          copy_matches 'release-assets/windows/*.exe'
+          copy_matches 'release-assets/linux/*.deb'
+          copy_matches 'release-assets/linux/*.rpm'
+          copy_matches 'release-assets/linux/*.pkg.tar.zst'
+          copy_matches 'release-assets/linux/*.AppImage'
+          copy_matches 'release-assets/linux/*.tar.gz'
+          copy_matches 'release-assets/linux/Melora-*-linux-x86_64'
+          copy_matches 'release-assets/android/*.apk'
+          copy_matches 'release-assets/android/*.aab'
+
+          shopt -s nullglob
+          optional=(release-assets/flatpak/*.flatpak release-assets/snap/*.snap)
+          if (( ${#optional[@]} )); then cp "${optional[@]}" release-final/; fi
+          (cd release-final && sha256sum * > SHA256SUMS.txt)
+          echo "Publishing $TAG with these assets:"
+          ls -lh release-final
+      - name: Publish or update GitHub Release
+        if: steps.gate.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          VERSION="$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)"
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Melora ${VERSION}" --notes-file RELEASE_NOTES.md
+            gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" release-final/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "${{ github.event.workflow_run.head_sha }}" \
+              --title "Melora ${VERSION}" \
+              --notes-file RELEASE_NOTES.md
+          fi
