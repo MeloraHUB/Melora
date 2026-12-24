@@ -215,6 +215,7 @@ enum Do {
     Cover(String),
     CoverReset(String),
     Download(String),
+    DownloadTrack(Box<Track>),
     DownloadCancel(String),
     DownloadRemove(String),
     ExportRemove(Vec<Track>),
@@ -352,22 +353,38 @@ impl Desk {
                     ));
                 }
                 if !local && offline::can_download(&track) {
-                    if self.is_exported_track(&track.uri) {
+                    if self.is_track_downloading(&track.uri) {
                         list.push(Entry::new(
-                            Icon::Trash,
-                            tr("Remove download"),
-                            Do::ExportRemove(vec![track.clone()]),
+                            Icon::Close,
+                            tr("Cancel download"),
+                            Do::DownloadCancel(track.uri.clone()),
                         ));
+                    } else if self.downloads.has_track(&track.uri) {
+                        list.push(
+                            Entry::new(
+                                Icon::Trash,
+                                tr("Remove download"),
+                                Do::DownloadRemove(track.uri.clone()),
+                            )
+                            .danger(),
+                        );
                     } else {
                         list.push(Entry::new(
                             Icon::Download,
                             tr("Download"),
-                            Do::Export {
-                                tracks: vec![track.clone()],
-                                source: String::new(),
-                                pick: false,
-                            },
+                            Do::DownloadTrack(Box::new(track.clone())),
                         ));
+                    }
+                    if self.is_exported_track(&track.uri) {
+                        list.push(
+                            Entry::new(
+                                Icon::Trash,
+                                tr("Remove exported file"),
+                                Do::ExportRemove(vec![track.clone()]),
+                            )
+                            .danger(),
+                        );
+                    } else {
                         list.push(Entry::new(
                             Icon::Folder,
                             tr("Download to…"),
@@ -1645,6 +1662,7 @@ impl Desk {
                 Do::Cover(u) => self.choose_playlist_cover(ctx, &u),
                 Do::CoverReset(u) => self.set_playlist_cover(ctx, &u, None),
                 Do::Download(u) => self.start_download(ctx, &u),
+                Do::DownloadTrack(track) => self.start_track_download(ctx, &track),
                 Do::DownloadCancel(u) => self.cancel_download(ctx, &u),
                 Do::DownloadRemove(u) => self.remove_download(ctx, &u),
                 Do::ExportRemove(tracks) => self.remove_exported_tracks(ctx, &tracks),
