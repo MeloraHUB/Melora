@@ -18,6 +18,28 @@ fn player_layout(w: f32, h: f32, fullscreen: bool) -> (f32, Rect, Rect) {
     }
 }
 
+/// Width of the library when it is folded to covers.
+pub const RAIL: f32 = 70.;
+/// The narrowest library with names. How wide it gets is up to the page.
+const SHELF_MIN: f32 = 280.;
+/// The page next to the library keeps this, however far the edge between them is dragged.
+pub const PAGE_MIN: f32 = 420.;
+/// Between a panel and the page next to it, on top of the margin.
+const GUTTER: f32 = 12.;
+/// Narrower windows fold the library by themselves, and with the inspector open already these.
+const NARROW: f32 = 940.;
+const NARROW_WITH_PANE: f32 = 1100.;
+const PLAYER: f32 = 980.;
+pub const SLIDE: Tuning = Tuning::new(0.28, 1.);
+const ZOOM_NEEDS_ROOM: &str = "Make the window larger to zoom in further.";
+
+/// Width of the library when its edge is dragged to `w`, with `room` for it. `None` folds it: there
+/// is nothing between covers and names, so it goes to the closest.
+fn shelf_at(w: f32, room: f32) -> Option<f32> {
+    (w > (RAIL + SHELF_MIN) * 0.5).then(|| w.clamp(SHELF_MIN, room.max(SHELF_MIN)))
+}
+
+
 #[cfg(test)]
 mod layout_tests {
     use super::*;
