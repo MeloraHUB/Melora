@@ -1317,6 +1317,17 @@ impl Desk {
     }
     pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
         let audio = self.audio.clone();
+        let song = audio.now_playing.clone();
+        let tempo = song.as_ref()
+            .filter(|t| t.narration.is_none() && t.uri.starts_with("spotify:track:"))
+            .and_then(|t| {
+                if let Some(tempo) = self.tempo(&t.uri).cloned() {
+                    return Some(tempo);
+                }
+                let ahead = audio.upcoming.iter().map(|item| item.track.uri.as_str());
+                self.want_tempos(&t.uri, audio.upcoming.len(), ahead.chain([t.uri.as_str()]));
+                None
+            });
         let w = a.width();
         let small = w < 930.;
         let x = a.center().x - if small { 13. } else { 0. };
@@ -1399,7 +1410,13 @@ impl Desk {
             } else {
                 0.
             };
-            let tw = edge - a.left() - if small { 95. } else { 141. } - reserve;
+            let tempo_block = tempo.as_ref().and_then(|value| TempoBlock::new(ui, value));
+            let base_room = edge - a.left() - if small { 95. } else { 141. } - reserve;
+            let tempo_w = tempo_block.as_ref()
+                .filter(|block| base_room >= 110. + 8. + block.width)
+                .map(|block| block.width + 8.)
+                .unwrap_or(0.);
+            let tw = (base_room - tempo_w).max(0.);
             let title = sub(a, 92., 17., tw, 28.);
             let ar = sub(a, 92., 45., tw, 26.);
             let mut secondary = false;
@@ -1501,6 +1518,11 @@ impl Desk {
                             && ui.ctx.input.pointer.is_some_and(|p| {
                                 cover.contains(p) || title.contains(p) || ar.contains(p)
                             }));
+            }
+            if let Some(block) = tempo_block.as_ref().filter(|_| tempo_w > 0.) {
+                let x = edge - reserve - block.width;
+                let bounds = rect(x, title.top(), block.width, title.height());
+                block.draw(ui, "bar-tempo", x, bounds);
             }
             if let Some(label) = badge.filter(|_| !small) {
                 let b = rect(title.right() + 6., title.center().y - 10., badge_w, 20.);
