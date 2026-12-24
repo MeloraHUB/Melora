@@ -200,8 +200,47 @@ jobs:
             dist/macos/Melora-*.dmg
             dist/macos/Melora-*.zip
 
+  android:
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install 'cmdline-tools;16.0'
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install platform-tools 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
+      - uses: dtolnay/rust-toolchain@1.98.1
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build native Android libraries (all ABIs)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          cargo +1.98.1 ndk -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -P 26 -o android/app/src/main/jniLibs build --lib -p rustify-mobile --release
+      - name: Build Android APK
+        run: |
+          chmod +x android/gradlew
+          ./android/gradlew -p android --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: android/app/build/outputs/apk/debug/*.apk
+
   release:
-    needs: [version, windows, linux, macos, flatpak, snap]
+    needs: [version, windows, linux, macos, flatpak, snap, android]
     if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -223,6 +262,7 @@ jobs:
           cp release-assets/linux/Melora-*-linux-x86_64 release-final/
           shopt -s nullglob
           # Optional packages are included only when their jobs produced assets.
+          cp release-assets/android/*.apk release-final/
           for f in release-assets/macos/*.dmg release-assets/macos/*.zip \
                    release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
