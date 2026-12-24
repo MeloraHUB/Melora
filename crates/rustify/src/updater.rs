@@ -1255,10 +1255,12 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
 
 // Keep the short in-app list available offline, including for manual upgrades.
 fn highlights() -> impl Iterator<Item = &'static str> {
-    include_str!("../../../RELEASE_NOTES.md")
+    let notes = include_str!("../../../RELEASE_NOTES.md");
+    let section = notes
         .lines()
-        .skip_while(|line| *line != "## What’s new")
-        .skip(1)
+        .skip_while(|line| !line.starts_with("## "))
+        .skip(1);
+    section
         .take_while(|line| !line.starts_with('#'))
         .filter_map(|line| line.strip_prefix("- "))
         .filter(|line| cfg!(windows) || !line.starts_with("Windows:"))
@@ -1418,7 +1420,14 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
         assert!(include_str!("../../../RELEASE_NOTES.md")
             .starts_with(&format!("# Melora {CURRENT_VERSION}")));
-        assert!((1..=3).contains(&highlights().count()));
+        assert_eq!(
+            highlights().collect::<Vec<_>>(),
+            vec![
+                "Нативное приложение для Windows, Linux и macOS.",
+                "Android-приложение с фоновым воспроизведением, MediaSession и системными медиакнопками.",
+                "Авторизация Spotify, поиск, библиотека, альбомы, исполнители, тексты песен и очередь.",
+            ]
+        );
     }
 
     #[test]
