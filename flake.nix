@@ -1,5 +1,5 @@
 {
-  description = "Rustify — independent native Spotify client";
+  description = "Melora — independent native Spotify client";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -10,7 +10,7 @@
       pkgsFor = system: nixpkgs.legacyPackages.${system};
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
 
-      rustifyFor = system:
+      meloraFor = system:
         let
           pkgs = pkgsFor system;
           inherit (pkgs) lib;
@@ -33,7 +33,7 @@
           ];
         in
         pkgs.rustPlatform.buildRustPackage {
-          pname = "rustify";
+          pname = "melora";
           inherit version;
           src = self;
 
@@ -62,55 +62,55 @@
           ];
 
           postInstall = ''
-            install -Dm644 assets/rustify_logo.png \
-              $out/share/icons/hicolor/512x512/apps/io.github.davidonchik.Rustify.png
-            install -Dm644 packaging/linux/io.github.davidonchik.Rustify.desktop \
-              $out/share/applications/io.github.davidonchik.Rustify.desktop
-            install -Dm644 packaging/linux/io.github.davidonchik.Rustify.metainfo.xml \
-              $out/share/metainfo/io.github.davidonchik.Rustify.metainfo.xml
+            install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg \
+              $out/share/icons/hicolor/scalable/apps/melora.svg
+            install -Dm644 packaging/linux/io.github.melorahub.Melora.desktop \
+              $out/share/applications/io.github.melorahub.Melora.desktop
+            install -Dm644 packaging/linux/io.github.melorahub.Melora.metainfo.xml \
+              $out/share/metainfo/io.github.melorahub.Melora.metainfo.xml
 
-            wrapProgram $out/bin/Rustify \
+            wrapProgram $out/bin/melora \
               --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
           '';
 
           meta = with lib; {
             description = "Independent native Spotify client with a Liquid Glass UI";
-            homepage = "https://github.com/Davidonchik/rustify";
+            homepage = "https://github.com/MeloraHUB/Melora";
             license = licenses.mit;
             platforms = platforms.linux;
-            mainProgram = "Rustify";
+            mainProgram = "melora";
           };
         };
     in
     {
       packages = forAllSystems (system:
-        let rustify = rustifyFor system;
+        let melora = meloraFor system;
         in {
-          default = rustify;
-          inherit rustify;
+          default = melora;
+          inherit melora;
         });
 
       apps = forAllSystems (system:
-        let rustify = rustifyFor system;
+        let melora = meloraFor system;
         in {
           default = {
             type = "app";
-            program = "${rustify}/bin/Rustify";
+            program = "${rustify}/bin/Melora";
           };
         });
 
       devShells = forAllSystems (system:
         let
           pkgs = pkgsFor system;
-          rustify = rustifyFor system;
+          rustify = meloraFor system;
         in {
           default = pkgs.mkShell {
-            inputsFrom = [ rustify ];
+            inputsFrom = [ melora ];
           };
         });
 
       overlays.default = final: prev: {
-        rustify = rustifyFor final.stdenv.hostPlatform.system;
+        melora = meloraFor final.stdenv.hostPlatform.system;
       };
     };
 }
