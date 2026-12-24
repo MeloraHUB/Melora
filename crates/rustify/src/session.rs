@@ -615,12 +615,7 @@ impl Desk {
     }
     pub fn switch(&mut self, r: Route) {
         self.v.menu = None;
-        self.v.strip_drag = None;
-        self.v.strip_inertia = None;
-        self.v.selecting = false;
-        self.v.selected_tracks.clear();
-        self.v.selection_uri.clear();
-        self.v.selection_anchor = None;
+        self.v.picked.clear();
         self.v.search_history_open = false;
         self.v.editing = false;
         self.v.expanded = false;
