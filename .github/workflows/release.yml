@@ -202,7 +202,7 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
