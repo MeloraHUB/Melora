@@ -49,6 +49,7 @@ pub enum Event {
     Readings(String, Vec<rustify_core::readings::LineReading>),
     ConnectTracks(Vec<String>, Vec<Track>),
     DownloadProgress(String, String, usize, usize),
+    DownloadTrackState(String, String, bool),
     DownloadDone(String, DownloadOutcome),
     ExportProgress(u64, String, usize, usize),
     ExportDone(u64, ExportOutcome),
@@ -145,7 +146,10 @@ impl Jobs {
             });
         }
         match self.fetch_online(r).await {
-            Ok(page) => Ok(page),
+            Ok(page) => {
+                crate::page_cache::save(&self.user, r, &page);
+                Ok(page)
+            }
             Err(e) => {
                 let offline = OfflineManifest::load_default();
                 match r {
@@ -155,11 +159,12 @@ impl Jobs {
                             OfflineKind::Album => Page::Album(p.to_album()),
                             OfflineKind::Playlist => Page::List(p.to_page()),
                         })
+                        .or_else(|| crate::page_cache::load(&self.user, r))
                         .ok_or(e),
                     Route::Library(f) if f.is_empty() && !offline.is_empty() => {
                         Ok(Page::Library(offline.library()))
                     }
-                    _ => Err(e),
+                    _ => crate::page_cache::load(&self.user, r).ok_or(e),
                 }
             }
         }
@@ -691,6 +696,11 @@ async fn download_playlist_job(
             return DownloadOutcome::Cancelled;
         }
         if !cache.is_pinned(track_uri) {
+            j.send(Event::DownloadTrackState(
+                playlist.uri.clone(),
+                track_uri.clone(),
+                false,
+            ));
             let result = wait_or_cancel(download_track(&sp, cache, track_uri), cancel).await;
             match result {
                 None => return DownloadOutcome::Cancelled,
@@ -703,6 +713,11 @@ async fn download_playlist_job(
                 Some(Ok(())) => {}
             }
         }
+        j.send(Event::DownloadTrackState(
+            playlist.uri.clone(),
+            track_uri.clone(),
+            true,
+        ));
         j.send(Event::DownloadProgress(
             playlist.uri.clone(),
             playlist.title.clone(),
