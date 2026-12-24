@@ -23,7 +23,7 @@ platforms:
 
 apps:
   melora:
-    command: bin/Melora
+    command: bin/melora
     extensions: [gnome]
     common-id: io.github.davidonchik.Rustify
     desktop: usr/share/applications/io.github.davidonchik.Rustify.desktop
@@ -71,9 +71,9 @@ parts:
       - libgcc-s1
     override-build: |
       craftctl default
-      install -Dm755 "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/bin/Melora"
-      install -Dm755 "$CRAFT_PART_INSTALL/rustify-cli" "$CRAFT_PART_INSTALL/bin/rustify-cli"
-      rm -f "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/rustify-cli"
+      install -Dm755 "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/bin/melora"
+      install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
+      rm -f "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/melora-cli"
       install -Dm644 packaging/linux/io.github.davidonchik.Rustify.desktop \
         "$CRAFT_PART_INSTALL/usr/share/applications/io.github.davidonchik.Rustify.desktop"
       install -Dm644 packaging/linux/io.github.davidonchik.Rustify.metainfo.xml \
