@@ -1632,6 +1632,29 @@ impl Desk {
                 });
             }
         }
+        let mut standalone = self.downloads.standalone_tracks();
+        for track in &mut standalone {
+            if track.title == track.uri {
+                if let Some(found) = self.pages.values().find_map(|page| match &**page {
+                    Page::List(list) => list.tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Album(album) => album.tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Files(files) => files.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Show(_, tracks) => tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Track(item) if item.uri == track.uri => Some(item.clone()),
+                    _ => None,
+                }) {
+                    *track = found;
+                } else if let Some(now) = self.audio.now_playing.as_ref().filter(|item| item.uri == track.uri) {
+                    *track = now.clone();
+                }
+            }
+        }
+        let mut seen: HashSet<String> = exported.iter().map(|track| track.uri.clone()).collect();
+        for track in standalone {
+            if seen.insert(track.uri.clone()) {
+                exported.push(track);
+            }
+        }
         exported.sort_by_key(|track| track.title.to_lowercase());
         if downloaded.is_empty()
             && exported.is_empty()
@@ -1642,8 +1665,8 @@ impl Desk {
             state(
                 ui,
                 Icon::Download,
-                tr("No downloads yet"),
-                tr("Download a track, album, or playlist to listen offline"),
+                tr("No downloaded music yet"),
+                tr("Download tracks, playlists or albums to listen offline"),
                 None,
             );
             return;
