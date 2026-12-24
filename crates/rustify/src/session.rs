@@ -270,6 +270,7 @@ impl Desk {
         }
         let discord_migrated = extra.migrate_discord_default();
         extra.validate_eq();
+        css::set_colors(extra.colors);
         rustify_core::spclient::set_audio_quality(extra.audio_quality);
         let cached_access = extra.dj_access;
         let skin = extra.skin.unwrap_or_default();
