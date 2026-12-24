@@ -73,8 +73,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo metadata --locked --format-version 1 >/dev/null
-          python3 scripts/generate-flatpak-sources.py --lock Cargo.lock --output /tmp/cargo-sources.json
-          cmp packaging/flatpak/cargo-sources.json /tmp/cargo-sources.json
+          python3 scripts/generate-flatpak-sources.py --lock Cargo.lock --output packaging/flatpak/cargo-sources.json --check
           git diff --exit-code -- Cargo.lock packaging/flatpak/cargo-sources.json
       - name: Test
         run: cargo test --locked --workspace
