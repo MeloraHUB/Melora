@@ -1140,39 +1140,42 @@ pub(super) fn update_primary(
     }
     let body = r.shrink(press * 1.5);
     let theme = css::active();
+    let glass = !css::spotify();
     let op = theme.button_opacity.unwrap_or(1.0);
-    let fg = theme.button_active_color.unwrap_or(Color::WHITE).fade(op);
+    let fill = Color::hex(0x1a1a1a).lerp(WHITE, hover * (1. - t));
+    let border = Color::hex(0x727272).lerp(WHITE, hover);
+    let ink = ink_color();
+    let fg = if glass { text_color() } else { WHITE.lerp(ink, hover) }.fade(op);
     {
         let mut p = ui.painter();
         if t < 0.98 {
-            let default_base = Color::hex(0x4f95ff).lerp(Color::hex(0x6cb2ff), hover);
-            let default_bottom = Color::hex(0x2f70f2).lerp(Color::hex(0x4e92ff), hover);
-            let base = theme
-                .button_active_bg
-                .map(|c| c.lerp(Color::white(c.a), hover * 0.14))
-                .unwrap_or(default_base)
-                .fade(op);
-            let bottom = theme
-                .button_active_bg_bottom
-                .or(theme.button_active_bg)
-                .map(|c| c.lerp(Color::white(c.a), hover * 0.14))
-                .unwrap_or(default_bottom)
-                .fade(op);
-            let glow = theme
-                .button_active_bg
-                .unwrap_or(Color::hex(0x3f7dff))
-                .fade((0.28 + 0.12 * hover) * (1. - t) * op);
-            let border = theme
-                .button_border
-                .unwrap_or_else(|| Color::white(0.18 * (1. - t)))
-                .fade(op);
-            p.shadow(body, Corner::Capsule, 15., glow);
-            p.gradient(body, Corner::Capsule, base, bottom, vec2(0.15, 1.));
-            p.stroke(body, Corner::Capsule, 1., border);
+            if glass {
+                let accent = accent_color();
+                let top = accent
+                    .lerp(WHITE, 0.25 + 0.35 * hover)
+                    .fade(0.34 + 0.10 * hover);
+                let bottom = accent
+                    .lerp(WHITE, 0.10 + 0.25 * hover)
+                    .fade(0.16 + 0.06 * hover);
+                let rim = accent
+                    .lerp(WHITE, 0.35 + 0.45 * hover)
+                    .fade(0.50 + 0.20 * hover);
+                p.gradient(body, Corner::Capsule, top.fade(op), bottom.fade(op), vec2(0.2, 1.));
+                p.stroke(body, Corner::Capsule, 1.2, rim.fade(op));
+                p.stroke(body.shrink(1.2), Corner::Capsule, 0.8, Color::white(0.10 + 0.10 * hover).fade(op));
+            } else {
+                p.fill(body, Corner::Capsule, fill.fade(op));
+                p.stroke(body, Corner::Capsule, 1.2, border.fade(op));
+            }
         }
         if t > 0.01 {
-            let c = Color::white(t);
-            let track = Color::white(0.20 * t);
+            let c = if glass {
+                text_color()
+            } else {
+                WHITE.lerp(ink, hover * (1. - t))
+            }
+            .fade(op * t);
+            let track = c.fade(0.24);
             p.arc(a, 18., 3.4, 0., std::f32::consts::TAU, track, track);
             if downloading && progress == 0. && !paused {
                 p.arc(a, 18., 3.4, angle, 1.5, Color::TRANSPARENT, c);
@@ -1218,37 +1221,23 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
     let body = slot.shrink(press * 1.5);
     let theme = css::active();
     let op = theme.button_opacity.unwrap_or(1.0);
-    let base_top = theme
-        .button_bg
-        .unwrap_or_else(|| Color::white(0.13 + 0.07 * hover));
-    let base_bottom = theme
-        .button_bg_bottom
-        .or(theme.button_bg)
-        .unwrap_or_else(|| Color::white(0.085 + 0.06 * hover));
-    let (top, bottom) = if let Some(hov) = theme.button_hover_bg {
-        (base_top.lerp(hov, hover), base_bottom.lerp(hov, hover))
-    } else {
-        (base_top, base_bottom)
-    };
-    let border = theme
-        .button_border
-        .unwrap_or_else(|| Color::white(0.10 + 0.08 * hover))
-        .fade(op);
-    let fg = theme
-        .button_color
-        .unwrap_or_else(|| Color::WHITE.fade(0.94))
-        .fade(op);
     let mut p = ui.painter();
-    p.gradient(
-        body,
-        Corner::Capsule,
-        top.fade(op),
-        bottom.fade(op),
-        vec2(0.15, 1.),
-    );
-    p.stroke(body, Corner::Capsule, 1., border);
-    drop(p);
-    center(ui, body, label, 17., Weight::Bold, fg);
+    if css::spotify() {
+        let fill = Color::hex(0x1a1a1a).lerp(WHITE, hover);
+        let border = Color::hex(0x727272).lerp(WHITE, hover);
+        p.fill(body, Corner::Capsule, fill.fade(op));
+        p.stroke(body, Corner::Capsule, 1.2, border.fade(op));
+        drop(p);
+        center(ui, body, label, 17., Weight::Bold, WHITE.lerp(ink_color(), hover).fade(op));
+    } else {
+        let top = Color::white(0.10 + 0.10 * hover).fade(op);
+        let bottom = Color::white(0.04 + 0.06 * hover).fade(op);
+        let border = Color::white(0.20 + 0.22 * hover).fade(op);
+        p.gradient(body, Corner::Capsule, top, bottom, vec2(0.2, 1.));
+        p.stroke(body, Corner::Capsule, 1.2, border);
+        drop(p);
+        center(ui, body, label, 17., Weight::Bold, text_color().fade(op));
+    }
     ui.focus_ring(id, slot, Corner::Capsule);
     response.clicked()
 }
@@ -1263,6 +1252,23 @@ fn highlights() -> impl Iterator<Item = &'static str> {
         .filter_map(|line| line.strip_prefix("- "))
         .filter(|line| cfg!(windows) || !line.starts_with("Windows:"))
         .take(3)
+}
+
+/// Splits a `**Lead:** rest` bullet into a bold lead and wrapped body.
+fn highlight_parts(line: &str) -> (Option<&str>, &str) {
+    let Some(rest) = line.strip_prefix("**") else {
+        return (None, line);
+    };
+    let Some((lead, body)) = rest.split_once("**") else {
+        return (None, line);
+    };
+    let lead = lead.trim_end_matches(':').trim();
+    let body = body.trim_start_matches([':', ' ']);
+    if lead.is_empty() || body.is_empty() {
+        (None, line)
+    } else {
+        (Some(lead), body)
+    }
 }
 
 fn pending_news(dir: &Path, current: &str) -> bool {
@@ -1346,7 +1352,18 @@ impl News {
         let mut done = ctx.input.take_key(Key::Escape)
             || ctx.input.take_key(Key::Enter)
             || ctx.input.take_key(Key::Space);
-        welcome_panel("updated", screen, t, 0.)
+        let size = vec2(
+            (screen.width() - 48.).clamp(380., 620.),
+            (screen.height() - 48.).clamp(400., 660.),
+        );
+        let area = Rect::from_center_size(
+            screen.center() + vec2(0., 15. * (1. - t)),
+            size,
+        );
+        Panel::new("updated", area)
+            .corner(36.)
+            .padding(29.)
+            .presence(t)
             .order(Order::Popup)
             .show(ctx, |ui| {
                 let a = ui.available();
@@ -1357,23 +1374,66 @@ impl News {
                     t,
                     false,
                 );
-                let first = 201. - (highlights().count() as f32 - 1.) * 20.;
-                for (i, line) in highlights().enumerate() {
-                    let y = first + i as f32 * 40.;
-                    ui.painter()
-                        .icon(sub(a, 22., y, 24., 32.).center(), 17., Icon::Check, accent_color());
-                    text(
-                        ui,
-                        sub(a, 56., y, a.width() - 62., 32.),
-                        line,
-                        15.,
-                        Weight::Medium,
-                        WHITE,
-                    );
-                }
+                let list_top = 142.;
+                let footer = 58.;
+                let list_h = (a.height() - list_top - footer - 14.).max(60.);
+                let list = sub(a, 0., list_top, a.width(), list_h);
+                ui.in_rect("update-news", list, |ui| {
+                    ScrollArea::new()
+                        .id("update-news-scroll")
+                        .height(list_h)
+                        .fade(12., 20.)
+                        .show(ui, |ui| {
+                            ui.spacing = 0.;
+                            let w = ui.available_width();
+                            for (i, line) in highlights().enumerate() {
+                                if i > 0 {
+                                    ui.space(18.);
+                                }
+                                let (lead, body) = highlight_parts(line);
+                                let text_x = 42.;
+                                let text_w = (w - text_x - 16.).max(80.);
+                                let title_style = TextStyle::new(15.5).weight(Weight::Bold);
+                                let title = lead.map(|s| ui.layout_text(s, &title_style));
+                                let body_style = if lead.is_some() {
+                                    TextStyle::new(14.2).weight(Weight::Regular)
+                                } else {
+                                    TextStyle::new(14.8).weight(Weight::Medium)
+                                }
+                                .wrap(text_w)
+                                .leading(1.14);
+                                let body = ui.layout_text(body, &body_style);
+                                let title_h = title
+                                    .as_ref()
+                                    .map_or(0., |l| l.size.y + 4.);
+                                let row = ui.allocate(vec2(w, title_h + body.size.y));
+                                let icon_y = row.top()
+                                    + if title.is_some() { title_h * 0.5 } else { body.size.y * 0.5 };
+                                ui.painter().icon(
+                                    vec2(row.left() + 12., icon_y),
+                                    18.,
+                                    Icon::Check,
+                                    accent_color(),
+                                );
+                                if let Some(title) = &title {
+                                    ui.painter().text(
+                                        vec2(row.left() + text_x, row.top()),
+                                        title,
+                                        text_color(),
+                                    );
+                                }
+                                ui.painter().text(
+                                    vec2(row.left() + text_x, row.top() + title_h),
+                                    &body,
+                                    text_color().fade(if title.is_some() { 0.80 } else { 0.92 }),
+                                );
+                            }
+                            ui.space(6.);
+                        });
+                });
                 done |= update_primary(
                     ui,
-                    sub(a, 0., 306., a.width(), 58.),
+                    sub(a, 0., a.height() - footer, a.width(), footer),
                     tr("OK"),
                     false,
                     0.,
