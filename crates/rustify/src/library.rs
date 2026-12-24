@@ -1338,11 +1338,33 @@ impl Desk {
             let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
             text(ui, title, name, size, weight, if on { accent_color() } else { WHITE });
             let mut on_artist = false;
+            let live_done = self.is_track_downloaded_live(&t.uri);
             if artists {
                 let mut artists_x = text_x;
-                if self.downloads.has_track(&t.uri) {
-                    let mut p = ui.painter();
-                    download_glyph(&mut p, vec2(artists_x + 7., y + 9.), 7., SPOTIFY_GREEN, text_color());
+                if downloading {
+                    let spin = ui.ctx.time as f32 * 2.4;
+                    let mut painter = ui.painter();
+                    download_ring(
+                        &mut painter,
+                        vec2(b.left() + artists_x + 7., b.top() + y + 9.),
+                        6.2,
+                        1.8,
+                        0.,
+                        0,
+                        spin,
+                        false,
+                    );
+                    ui.ctx.request_repaint_after(Duration::from_millis(33));
+                    artists_x += 20.;
+                } else if live_done {
+                    let mut painter = ui.painter();
+                    download_glyph(
+                        &mut painter,
+                        vec2(b.left() + artists_x + 7., b.top() + y + 9.),
+                        7.,
+                        accent_color(),
+                        ink_color(),
+                    );
                     artists_x += 20.;
                 }
                 if t.explicit {
