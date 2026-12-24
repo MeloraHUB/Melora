@@ -1395,6 +1395,7 @@ impl Art {
             ctx.time
         };
         let light = brightest(&backdrop);
+        let palette = backdrop::palette(&backdrop);
         let edge = (backdrop.len() as f32 / 4.).sqrt() as u32;
         self.bytes += size;
         self.images.insert(
@@ -1409,6 +1410,7 @@ impl Art {
                 aspect: w as f32 / h as f32,
                 light,
                 old: false,
+                palette,
             },
         );
         self.trim(ctx);
