@@ -105,7 +105,7 @@ jobs:
       - name: Install flatpak-builder
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq flatpak flatpak-builder imagemagick
+          sudo apt-get install -y -qq flatpak flatpak-builder imagemagick elfutils
       - name: Install Flatpak SDK and Rust extension
         run: |
           flatpak remote-add --user --if-not-exists flathub \
