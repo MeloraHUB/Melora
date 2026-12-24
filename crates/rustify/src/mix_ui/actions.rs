@@ -76,8 +76,8 @@ impl Desk {
                 }
                 match action {
                     MixAction::Panel(pane) => self.flip(pane),
-                    MixAction::ExpandPlayer => self.expand_player(),
-                    MixAction::FullScreen => self.full_screen(),
+                    MixAction::ExpandPlayer => self.expand_player(ctx.time),
+                    MixAction::FullScreen => self.full_screen(ctx.time),
                     _ => {}
                 }
             }
