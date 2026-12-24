@@ -131,6 +131,8 @@ jobs:
         run: python3 scripts/update-linux-packaging.py --version "$VERSION" --date "$(date -u +%F)"
       - uses: snapcore/action-build@v1
         id: build-snap
+        with:
+          snapcraft-channel: latest/stable
       - name: Collect snap artifact
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -152,6 +154,8 @@ jobs:
 
   macos:
     needs: version
+    # macOS packaging is best-effort and must not block core releases.
+    continue-on-error: true
     runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
@@ -186,7 +190,7 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -205,10 +209,10 @@ jobs:
           cp release-assets/linux/*.AppImage release-final/
           cp release-assets/linux/*.tar.gz release-final/
           cp release-assets/linux/Melora-*-linux-x86_64 release-final/
-          cp release-assets/macos/*.dmg release-final/
-          cp release-assets/macos/*.zip release-final/
           shopt -s nullglob
-          for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
+          # Optional packages are included only when their jobs produced assets.
+          for f in release-assets/macos/*.dmg release-assets/macos/*.zip \
+                   release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
           done
           (cd release-final && sha256sum * > SHA256SUMS.txt)
