@@ -1834,11 +1834,11 @@ fn clear_track_selection(&mut self) {
             )
         }
         if cfg!(windows) {
-            if self.setting_switch(ui, tr("Shortcuts in other windows"), !self.extra.no_keys) {
-                self.extra.no_keys ^= true;
+            if self.setting_switch(ui, tr("Shortcuts in other windows"), self.extra.hotkeys) {
+                self.extra.hotkeys ^= true;
                 self.save()
             }
-            if !self.extra.no_keys {
+            if self.extra.hotkeys {
                 let taken = self.hotkeys.as_ref().map(|h| h.taken.join(", ")).filter(|keys| !keys.is_empty());
                 match taken {
                     Some(keys) => para(ui, &tf("Used by another program: {keys}", &[("keys", &keys)])),
