@@ -76,9 +76,9 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <br>
       <img src="docs/downloads/macos.svg" width="60" alt=""><br>
       <strong>macOS</strong><br>
-      <sub>Временно недоступна в автоматических релизах</sub><br><br>
-      <span>Разбираемся с упаковкой и запуском</span><br><br>
-      <a href="MACOS.md#running-on-a-mac">Сборка и решение проблем</a>
+      <sub>Universal · Intel + Apple Silicon</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS"></a><br><br>
+      <a href="MACOS.md#running-on-a-mac">Инструкция по установке</a>
     </td>
     <td align="center" valign="top" width="30%">
       <br>
@@ -110,7 +110,11 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
   &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
 </p>
 
-После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS: универсальная сборка для Intel и Apple Siliconntu 24.04+ / Debian 13+**
+После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, Linux и Android APK/AAB. Публикация macOS временно отключена, пока разбираемся с проблемой упаковки и запуска.
+
+Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
+
+**Ubuntu 24.04+ / Debian 13+**
 
 Откройте [последний релиз Melora](https://github.com/MeloraHUB/Melora/releases/latest), скачайте DEB-файл и установите его:
 
