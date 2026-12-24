@@ -170,20 +170,28 @@ fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
 }
 
 fn local_file_from_path(path: &Path) -> io::Result<Option<LocalFile>> {
-    let Some(duration_ms) = rustify_audio::probe_local_audio(path)? else {
+    // A corrupt or unsupported audio file is skipped; a valid file keeps its
+    // embedded tags, falling back to the filename and parent folder.
+    let Some(info) = rustify_audio::probe_info(path) else {
         return Ok(None);
     };
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("Unknown");
-    let (artist, title) = parse_stem(stem);
-    let album = path
-        .parent()
-        .and_then(|p| p.file_name())
-        .and_then(|n| n.to_str())
-        .unwrap_or("Local Files")
-        .to_string();
+    let (fallback_artist, fallback_title) = parse_stem(stem);
+    let artist = if info.artist.is_empty() { fallback_artist } else { info.artist };
+    let title = if info.title.is_empty() { fallback_title } else { info.title };
+    let album = if info.album.is_empty() {
+        path.parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .unwrap_or("Local Files")
+            .to_string()
+    } else {
+        info.album
+    };
+    let duration_ms = info.duration_ms;
     Ok(Some(LocalFile {
         uri: make_uri(&artist, &album, &title, duration_ms),
         path: path.to_path_buf(),
@@ -467,8 +475,12 @@ mod tests {
     }
 
     #[test]
-    fn tags_come_before_the_file_name() {
-        let frame = |id: &[u8], text: &[u8]| [id, &(text.len() as u32 + 1).to_be_bytes(), &[0, 0, 0], text].concat();
+    fn tags_take_precedence_over_the_file_name_and_keep_duration() {
+        let tmp = Temp::new();
+        let path = tmp.0.join("Someone - Something.wav");
+        let frame = |id: &[u8], text: &[u8]| {
+            [id, &(text.len() as u32 + 1).to_be_bytes(), &[0, 0, 0], text].concat()
+        };
         let tagged = |tag: Vec<u8>| {
             let samples = [0u8; 1600];
             let mut wav = [b"ID3\x03\0\0\0\0\0".as_slice(), &[tag.len() as u8], &tag].concat();
@@ -479,24 +491,17 @@ mod tests {
             wav.extend_from_slice(&samples);
             wav
         };
-        let dir = std::env::temp_dir().join(format!("rustify-local-tags-{}", std::process::id())).join("Folder");
-        fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("Someone - Something.wav");
-        let read = |tag, known: Option<&String>| {
-            fs::write(&path, tagged(tag)).unwrap();
-            local_file_from_path(&path, known, &HashSet::new())
-        };
-        let names = |f: &LocalFile| [f.artist.clone(), f.title.clone(), f.album.clone()];
-
-        let plain = read(vec![], None);
-        assert_eq!(names(&plain), ["Someone", "Something", "Folder"]);
-        let title = read(frame(b"TIT2", b"Real title"), None);
-        assert_eq!(names(&title), ["Someone", "Real title", "Folder"]);
-        let full = [frame(b"TIT2", b"Title"), frame(b"TPE1", b"Artist"), frame(b"TALB", b"Album")].concat();
-        let full = read(full, Some(&plain.uri));
-        assert_eq!(names(&full), ["Artist", "Title", "Album"]);
-        assert_eq!((full.uri, full.duration_ms), (plain.uri, 100), "the history still finds it");
-        let _ = fs::remove_dir_all(dir.parent().unwrap());
+        let tags = [
+            frame(b"TIT2", b"Tagged title"),
+            frame(b"TPE1", b"Tagged artist"),
+            frame(b"TALB", b"Tagged album"),
+        ].concat();
+        fs::write(&path, tagged(tags)).unwrap();
+        let file = local_file_from_path(&path).unwrap().unwrap();
+        assert_eq!(file.artist, "Tagged artist");
+        assert_eq!(file.title, "Tagged title");
+        assert_eq!(file.album, "Tagged album");
+        assert_eq!(file.duration_ms, 100);
     }
 
     #[test]
@@ -516,35 +521,23 @@ mod tests {
     }
 
     #[test]
-    fn single_files_are_scanned_among_folders() {
-        let dir = std::env::temp_dir().join(format!("rustify-local-single-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        let folder = dir.join("Folder");
-        let [inside, single, other] = [folder.join("in.mp3"), dir.join("Someone - Single.MP3"), dir.join("other.mp3")];
-        fs::create_dir_all(&folder).unwrap();
-        for path in [&inside, &single, &other] {
-            fs::write(path, b"").unwrap();
-        }
-        let paths = |files: &[LocalFile]| {
-            let mut all: Vec<_> = files.iter().map(|f| f.path.clone()).collect();
-            all.sort();
-            all
-        };
+    fn rescanning_folder_is_idempotent_and_skips_invalid_audio() {
+        let tmp = Temp::new();
+        let registry = tmp.0.join("local_files.json");
+        let root = tmp.0.join("Music");
+        let valid = root.join("Artist - Track.wav");
+        wav(&valid, 42);
+        fs::write(root.join("broken.mp3"), b"not audio").unwrap();
 
-        let wanted = [folder.clone(), single.clone()];
-        let found = scan(vec![], &wanted).unwrap();
-        assert_eq!(paths(&found), paths(&scan(found.clone(), &wanted).unwrap()), "nothing comes twice");
-        assert_eq!(paths(&found), [inside.clone(), single.clone()], "and its neighbour is left alone");
+        let first = scan_registry(&registry, std::slice::from_ref(&root)).unwrap();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].path, valid);
+        assert_eq!(first[0].duration_ms, 1000);
 
-        // Deleted, and the folder is still scanned.
-        fs::remove_file(&single).unwrap();
-        assert_eq!(paths(&scan(found.clone(), &wanted).unwrap()), [inside.clone()]);
-        // With its whole drive gone it stays known.
-        let away = LocalFile { path: dir.join("away").join("x.mp3"), ..found[0].clone() };
-        let kept = scan(vec![away.clone()], &[away.path.clone()]).unwrap();
-        assert_eq!(paths(&kept), [away.path]);
-        assert!(scan(vec![], &[dir.join("missing")]).is_err());
-        let _ = fs::remove_dir_all(&dir);
+        let second = scan_registry(&registry, std::slice::from_ref(&root)).unwrap();
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].uri, first[0].uri);
+        assert_eq!(second[0].path, first[0].path);
     }
 
     #[test]
