@@ -1,7 +1,7 @@
-# Rustify for Linux
+# Melora for Linux
 
-Download a package for x86_64 from [Releases](https://github.com/Davidonchik/rustify/releases/latest).
-See the [installation commands](https://github.com/Davidonchik/rustify#download) for Debian, Fedora, Arch, and AppImage.
+Download a package for x86_64 from [Releases](https://github.com/MeloraHUB/Melora/releases/latest).
+See the [installation commands](https://github.com/MeloraHUB/Melora#download) for Debian, Fedora, Arch, and AppImage.
 
 ## Building from source
 
@@ -11,7 +11,7 @@ You need Rust (edition 2021), `pkg-config`, and the development packages:
 sudo apt install build-essential pkg-config libasound2-dev libssl-dev \
   libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev libzstd-dev zlib1g-dev
 cargo build --locked --release --workspace
-./target/release/Rustify
+./target/release/Melora
 ```
 
 Prebuilt packages are published to GitHub Releases by
@@ -26,7 +26,7 @@ bash scripts/package-linux.sh
 
 ## Package repositories and stores
 
-Rustify ships packages for the common Linux distribution and desktop app
+Melora ships packages for the common Linux distribution and desktop app
 channels. The existing `.deb`, `.rpm`, Arch `.pkg.tar.zst`, AppImage, and
 `.tar.gz` assets stay on GitHub Releases; Flatpak and Snap bundles are attached
 to the same release and covered by `SHA256SUMS.txt`.
@@ -34,20 +34,20 @@ to the same release and covered by `SHA256SUMS.txt`.
 | Channel | Package / app id | Release artifact | Automatic publishing | One-time setup |
 | --- | --- | --- | --- | --- |
 | GitHub Releases | Debian/Ubuntu `.deb`, Fedora `.rpm`, Arch `.pkg.tar.zst`, AppImage, `.tar.gz`, raw binary | existing assets | yes | none |
-| Arch Linux (AUR) | `rustify` (source build) | `packaging/aur/PKGBUILD` + `.SRCINFO` | pushes to `ssh://aur@aur.archlinux.org/rustify.git` when `AUR_SSH_PRIVATE_KEY` is set | AUR account with an SSH public key added |
-| Flatpak / Flathub | `io.github.davidonchik.Rustify` | `Rustify-<version>-x86_64.flatpak` | bundle only; Flathub submission/updates are manual | initial Flathub PR, then a Flathub app repo |
-| Snap Store | `rustify` | `rustify_<version>_amd64.snap` | uploads to `stable` when `SNAPCRAFT_STORE_CREDENTIALS` is set | register the `rustify` snap name and export store credentials |
-| Nix / NixOS | flake `github:Davidonchik/rustify` | `nix run` / `nix build .#default` | n/a | optional nixpkgs package PR |
+| Arch Linux (AUR) | `melora` (source build) | `packaging/aur/PKGBUILD` + `.SRCINFO` | pushes to `ssh://aur@aur.archlinux.org/melora.git` when `AUR_SSH_PRIVATE_KEY` is set | AUR account with an SSH public key added |
+| Flatpak / Flathub | `io.github.davidonchik.Melora` | `Melora-<version>-x86_64.flatpak` | bundle only; Flathub submission/updates are manual | initial Flathub PR, then a Flathub app repo |
+| Snap Store | `melora` | `melora_<version>_amd64.snap` | uploads to `stable` when `SNAPCRAFT_STORE_CREDENTIALS` is set | register the `melora` snap name and export store credentials |
+| Nix / NixOS | flake `github:MeloraHUB/Melora` | `nix run` / `nix build .#default` | n/a | optional nixpkgs package PR |
 
 All package formats use the same reverse-DNS desktop/app id
-`io.github.davidonchik.Rustify` for the desktop entry, icon, and AppStream
-metainfo, while the window/X11 class stays `rustify`. The canonical files live
+`io.github.davidonchik.Melora` for the desktop entry, icon, and AppStream
+metainfo, while the window/X11 class stays `melora`. The canonical files live
 in `packaging/linux/`.
 
 ### Arch Linux (AUR)
 
-`packaging/aur/PKGBUILD` builds Rustify from the GitHub release tag
-(`v$pkgver`), installs `Rustify`, `rustify-cli`, the desktop entry, AppStream
+`packaging/aur/PKGBUILD` builds Melora from the GitHub release tag
+(`v$pkgver`), installs `Melora`, `melora-cli`, the desktop entry, AppStream
 metainfo, icon, licenses, and docs, and declares the needed ALSA, OpenSSL,
 Wayland/X11, Vulkan, zstd, and zlib dependencies. `.SRCINFO` is committed and
 regenerated whenever the package is updated.
@@ -55,15 +55,15 @@ regenerated whenever the package is updated.
 Install after the package is published:
 
 ```sh
-yay -S rustify          # or: paru -S rustify
+yay -S melora          # or: paru -S melora
 # or build from a clone of the AUR repo:
-git clone https://aur.archlinux.org/rustify.git
-cd rustify && makepkg -si
+git clone https://aur.archlinux.org/melora.git
+cd melora && makepkg -si
 ```
 
 The release workflow updates `pkgver`, the GitHub tag archive checksum, the
 bundled metadata hashes, and `.SRCINFO`, then commits and pushes to
-`ssh://aur@aur.archlinux.org/rustify.git`. It runs only when the
+`ssh://aur@aur.archlinux.org/melora.git`. It runs only when the
 `AUR_SSH_PRIVATE_KEY` repository secret is configured; without it the job logs
 that it is skipping the AUR publish and succeeds. Optional secrets
 `AUR_GIT_NAME` and `AUR_GIT_EMAIL` override the commit identity.
@@ -75,12 +75,12 @@ To enable publishing:
 2. Add the private key as the `AUR_SSH_PRIVATE_KEY` GitHub Actions secret.
 3. Optionally add `AUR_GIT_NAME` and `AUR_GIT_EMAIL` secrets.
 
-If the `rustify` package does not exist yet, the first push creates it. Local
+If the `melora` package does not exist yet, the first push creates it. Local
 syntax check: `bash -n packaging/aur/PKGBUILD`.
 
 ### Flatpak / Flathub
 
-`packaging/flatpak/io.github.davidonchik.Rustify.yml` builds both binaries
+`packaging/flatpak/io.github.davidonchik.Melora.yml` builds both binaries
 offline against the freedesktop 26.08 runtime/SDK with
 `org.freedesktop.Sdk.Extension.rust-stable`. Every crates.io archive is pinned
 by SHA-256 in the generated `packaging/flatpak/cargo-sources.json` (produced by
@@ -88,17 +88,17 @@ by SHA-256 in the generated `packaging/flatpak/cargo-sources.json` (produced by
 fetches those checksummed archives and Cargo compiles with `--offline` inside
 the sandbox. `packaging/flatpak/flathub.json` limits Flathub builds to `x86_64`
 like the other release assets. The app id is
-`io.github.davidonchik.Rustify`.
+`io.github.davidonchik.Melora`.
 
 Build and install the release bundle:
 
 ```sh
-flatpak install --user ./Rustify-<version>-x86_64.flatpak
-flatpak run io.github.davidonchik.Rustify
+flatpak install --user ./Melora-<version>-x86_64.flatpak
+flatpak run io.github.davidonchik.Melora
 ```
 
 After Flathub accepts the app, install/update from Flathub with
-`flatpak install flathub io.github.davidonchik.Rustify`.
+`flatpak install flathub io.github.davidonchik.Melora`.
 
 To build a bundle locally from the current checkout:
 
@@ -110,7 +110,7 @@ flatpak install --user -y flathub \
   org.freedesktop.Sdk//26.08 \
   org.freedesktop.Sdk.Extension.rust-stable//26.08
 bash scripts/package-flatpak.sh
-# -> dist/linux/Rustify-<version>-x86_64.flatpak
+# -> dist/linux/Melora-<version>-x86_64.flatpak
 ```
 
 The release workflow builds the `.flatpak` bundle and attaches it to the GitHub
@@ -120,9 +120,9 @@ manual:
 1. Follow the Flathub submission guide once: fork `flathub/flathub`, branch from
    `new-pr`, copy the contents of `packaging/flatpak/` to the repository root,
    push, and open a PR against `flathub/flathub:new-pr` titled
-   `Add io.github.davidonchik.Rustify`. See `packaging/flatpak/README.md` for the
+   `Add io.github.davidonchik.Melora`. See `packaging/flatpak/README.md` for the
    exact commands and lint steps.
-2. After the app repository `flathub/io.github.davidonchik.Rustify` exists,
+2. After the app repository `flathub/io.github.davidonchik.Melora` exists,
    update it on future releases by running:
 
    ```sh
@@ -140,19 +140,19 @@ the Flatpak sandbox.
 
 ### Snap Store
 
-`snap/snapcraft.yaml` builds a strictly confined `core24` snap named `rustify`
+`snap/snapcraft.yaml` builds a strictly confined `core24` snap named `melora`
 using the GNOME extension (desktop, Wayland/X11, OpenGL, audio playback, MPRIS,
-network, home, and removable-media interfaces). It installs `Rustify`,
-`rustify-cli`, the desktop entry, AppStream metainfo, icon, and license/docs,
+network, home, and removable-media interfaces). It installs `Melora`,
+`melora-cli`, the desktop entry, AppStream metainfo, icon, and license/docs,
 and uses the Rust snapcraft plugin with the stable toolchain.
 
 ```sh
 # Local build on Linux (needs snapcraft):
 snapcraft pack
-sudo snap install --dangerous rustify_<version>_amd64.snap
+sudo snap install --dangerous melora_<version>_amd64.snap
 
 # After the snap is published:
-sudo snap install rustify
+sudo snap install melora
 ```
 
 The release workflow builds a `.snap`, attaches it to the GitHub Release, and
@@ -162,13 +162,13 @@ is skipping the upload and still produces the release artifact. To enable
 uploading:
 
 ```sh
-snapcraft export-login --snaps=rustify \
+snapcraft export-login --snaps=melora \
   --acls package_access,package_push,package_update,package_release \
   store-login.txt
 ```
 
-Commit the `rustify` snap name in the Snap Store once (or use `snapcraft
-register rustify`), then save the contents of `store-login.txt` as the
+Commit the `melora` snap name in the Snap Store once (or use `snapcraft
+register melora`), then save the contents of `store-login.txt` as the
 `SNAPCRAFT_STORE_CREDENTIALS` GitHub Actions secret. Strict confinement does not
 permit reaching the host Discord IPC socket, so Discord Rich Presence needs the
 Flatpak/.deb/AppImage builds unless a `personal-files` interface is granted.
@@ -179,8 +179,8 @@ The repository already provides `flake.nix`; its package now installs the same
 desktop entry, icon, and AppStream metainfo as the other packages.
 
 ```sh
-nix run github:Davidonchik/rustify
-nix profile install github:Davidonchik/rustify
+nix run github:MeloraHUB/Melora
+nix profile install github:MeloraHUB/Melora
 nix build .#default
 nix flake check
 ```
@@ -196,9 +196,9 @@ built by the GitHub release workflow, so no extra CI secret is required.
 release, and README-refresh jobs unchanged in behavior. On a version tag push
 or manual `workflow_dispatch` it additionally:
 
-- builds `Rustify-<version>-x86_64.flatpak` (best effort; failure does not block
+- builds `Melora-<version>-x86_64.flatpak` (best effort; failure does not block
   the main release) and attaches it to the release;
-- builds `rustify_<version>_amd64.snap` (best effort; failure does not block the
+- builds `melora_<version>_amd64.snap` (best effort; failure does not block the
   main release) and attaches it to the release;
 - regenerates `SHA256SUMS.txt` over all release assets, including `.flatpak` and
   `.snap`;
@@ -235,7 +235,7 @@ sudo apt install libasound2t64 libssl3t64 libxkbcommon0 libwayland-client0 \
 
 ## Data
 
-Settings, session, and cache: `~/.local/share/rustify` (`$XDG_DATA_HOME/rustify`).
+Settings, session, and cache: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`).
 Login uses the in-app OAuth device flow; the Windows Spotify session and
 `dbrts` are not used on Linux.
 
@@ -244,22 +244,22 @@ Login uses the in-app OAuth device flow; the Windows Spotify session and
 - catalog, search, library, playlists, likes, queue, autoplay, and lyrics;
 - Spotify Connect (beta): control playback and switch devices from the player bar;
 - Ogg/FLAC/local file playback through PipeWire or PulseAudio, and straight through ALSA (`cpal`) where neither runs.
-  Mixers and visualizers find the stream by `application.name` and `node.name` (`Rustify`) and `media.role` (`music`);
+  Mixers and visualizers find the stream by `application.name` and `node.name` (`Melora`) and `media.role` (`music`);
   `media.name` is the song;
 - Basic/Pro equalizer and effects Underwater, Underwater Wave, Lo-Fi, Telephone, Echo, Chorus, Reverb;
 - Canvas loops in Now Playing and behind the app (built-in H.264 decoder);
 - glass UI (Vulkan via wgpu, Wayland/X11 via winit);
-- media keys and headphone controls via MPRIS2 (`org.mpris.MediaPlayer2.rustify`):
+- media keys and headphone controls via MPRIS2 (`org.mpris.MediaPlayer2.melora`):
   Play/Pause/Next/Previous/Stop/Seek and track metadata for desktop widgets and panels;
-- closing to the tray, on any bar with a StatusNotifier tray. Without one, closing quits. Starting Rustify again
-  brings a hidden window back. The app id and X11 class for window rules are `rustify`;
+- closing to the tray, on any bar with a StatusNotifier tray. Without one, closing quits. Starting Melora again
+  brings a hidden window back. The app id and X11 class for window rules are `melora`;
 - opening links via `xdg-open` and folder picking via `zenity`/`kdialog`;
 - Discord Rich Presence via Unix sockets (`$XDG_RUNTIME_DIR`/`$TMPDIR`/`/tmp`).
 
 ## If the sound crackles
 
 PipeWire needs realtime priority to deliver sound on time. Without it, any load on the CPU tears holes into the
-sound of every app, not only of Rustify. Check with `journalctl --user -b -u pipewire | grep mod.rt`: if it says
+sound of every app, not only of Melora. Check with `journalctl --user -b -u pipewire | grep mod.rt`: if it says
 `Realtime scheduling disabled`, install `rtkit` and log in again.
 
 ## Limitations
