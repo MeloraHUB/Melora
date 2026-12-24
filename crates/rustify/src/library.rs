@@ -2482,6 +2482,8 @@ fn shortcuts(ui: &mut Ui) {
             text(ui, desc, label, 14., Weight::Regular, MUTED);
         }
     }
+}
+
 impl Desk {
     #[cfg(windows)]
     fn startup_setting(&mut self, ui: &mut Ui) {
