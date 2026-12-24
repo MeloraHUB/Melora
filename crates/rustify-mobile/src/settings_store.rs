@@ -15,6 +15,8 @@ pub(crate) struct Settings {
     pub cache_limit_mb: Option<u32>,
     pub eq_enabled: Option<bool>,
     pub eq_gains: Option<[f32; 6]>,
+    pub eq_pro: Option<bool>,
+    pub eq_detail: Option<[f32; 6]>,
     pub eq_preset: Option<usize>,
     pub eq_effect: Option<usize>,
 }
@@ -32,6 +34,8 @@ pub(crate) fn save(app: &Rustify) {
         cache_limit_mb: Some(app.cache_limit_mb),
         eq_enabled: Some(app.eq_enabled),
         eq_gains: Some(app.eq_gains),
+        eq_pro: Some(app.eq_pro),
+        eq_detail: Some(app.eq_detail),
         eq_preset: Some(app.eq_preset),
         eq_effect: Some(app.eq_effect),
     };
@@ -61,6 +65,8 @@ mod tests {
             cache_limit_mb: Some(1024),
             eq_enabled: Some(true),
             eq_gains: Some([1.0, -1.0, 0.5, 0.0, 2.0, -2.0]),
+            eq_pro: Some(true),
+            eq_detail: Some([0.5, 1.0, 0.0, -1.0, 2.0, -2.0]),
             eq_preset: Some(4),
             eq_effect: Some(3),
         };
