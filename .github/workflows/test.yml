@@ -53,7 +53,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq pkg-config libasound2-dev libssl-dev \
             libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev \
-            libzstd-dev zlib1g-dev mesa-vulkan-drivers vulkan-tools
+            libzstd-dev zlib1g-dev mesa-vulkan-drivers vulkan-tools rpm libarchive-tools file curl zstd
       - name: Sync release metadata from workspace version
         if: runner.os == 'Linux'
         run: |
@@ -80,6 +80,17 @@ jobs:
         run: cargo test --locked --workspace
       - name: Build release
         run: cargo build --locked --release --workspace
+      - name: Trial-package Linux formats
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x scripts/package-linux.sh
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)" \
+            GLIBC_MIN=2.39 ./scripts/package-linux.sh
+          test -s "dist/linux/melora_${VERSION}_amd64.deb"
+          test -s "dist/linux/melora-${VERSION}-1.x86_64.rpm"
+          test -s "dist/linux/melora-${VERSION}-1-x86_64.pkg.tar.zst"
+          test -s "dist/linux/Melora-${VERSION}-x86_64.AppImage"
+          test -s "dist/linux/melora-${VERSION}-linux-x86_64.tar.gz"
       - name: Check Apple Silicon target
         if: runner.os == 'macOS'
         run: |
@@ -164,3 +175,66 @@ jobs:
         run: |
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleDebug
+
+  package-flatpak:
+    name: Flatpak package smoke test
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FLATPAK_RUNTIME: "26.08"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Flatpak builder and runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.freedesktop.Platform//${FLATPAK_RUNTIME} \
+            org.freedesktop.Sdk//${FLATPAK_RUNTIME} \
+            org.freedesktop.Sdk.Extension.rust-stable//${FLATPAK_RUNTIME}
+      - name: Build Flatpak from this exact checkout
+        run: |
+          chmod +x scripts/package-flatpak.sh
+          VERSION="$(sed -n 's/^version = "\\([^"]*\\)"/\\1/p' Cargo.toml | head -1)" ./scripts/package-flatpak.sh
+          test -s "dist/linux/Melora-${VERSION}-x86_64.flatpak"
+
+  package-snap:
+    name: Snap package smoke test
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: snapcore/action-build@v1
+        id: snap
+      - name: Verify Snap artifact
+        run: test -s "${{ steps.snap.outputs.snap }}"
+
+  package-aur:
+    name: AUR package smoke test
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel rust cargo pkgconf alsa-lib openssl libxkbcommon wayland libx11 vulkan-headers zlib zstd
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+      - name: Build and package from the checked-out source without AUR credentials
+        run: |
+          set -euo pipefail
+          su builder -s /bin/bash -c '
+            cd "$GITHUB_WORKSPACE"
+            cargo build --locked --release --workspace
+            mkdir -p "$HOME/.cache/makepkg/src"
+            tar -czf "$HOME/.cache/makepkg/src/melora-0.0.2.tar.gz" --exclude=.git -C "$GITHUB_WORKSPACE" .
+            mkdir -p "$HOME/.cache/makepkg/melora/src"
+            ln -s "$GITHUB_WORKSPACE" "$HOME/.cache/makepkg/melora/src/Melora-0.0.2"
+            cd packaging/aur
+            BUILDDIR="$HOME/.cache/makepkg" makepkg --noextract --nodeps --skipinteg --force
+            test -s "$HOME/.cache/makepkg/melora/melora-0.0.2-1-x86_64.pkg.tar.zst" || find "$HOME/.cache/makepkg" -name "*.pkg.tar.zst" -size +0c -print -quit | grep .
+          '
