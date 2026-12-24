@@ -1,7 +1,7 @@
 name: melora
 title: Melora
 base: core24
-version: '0.0.1'
+version: '0.0.2'
 summary: Independent native music player with a modern interface
 description: |
   Melora is an independent native Spotify client written in Rust with its
@@ -82,9 +82,9 @@ parts:
       - libgcc-s1
     override-build: |
       craftctl default
-      install -Dm755 "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/bin/melora"
+      install -Dm755 "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/bin/melora"
       install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
-      rm -f "$CRAFT_PART_INSTALL/melora" "$CRAFT_PART_INSTALL/melora-cli"
+      rm -f "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/melora-cli"
       install -Dm644 packaging/linux/io.github.melorahub.Melora.desktop \
         "$CRAFT_PART_INSTALL/usr/share/applications/io.github.melorahub.Melora.desktop"
       install -Dm644 packaging/linux/io.github.melorahub.Melora.metainfo.xml \
