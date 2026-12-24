@@ -319,6 +319,28 @@ jobs:
         run: |
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleRelease bundleRelease
+      - name: Verify upgrade compatibility with the current Android release
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+        run: |
+          set -euo pipefail
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          OLD_APK="$RUNNER_TEMP/melora-0.0.1.apk"
+          NEW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          test -n "$NEW_APK"
+          curl --fail --location --retry 3 \
+            "https://github.com/MeloraHUB/Melora/releases/download/v0.0.1/app-release.apk" \
+            -o "$OLD_APK"
+          old_package="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+          new_package="$("$TOOLS/aapt" dump badging "$NEW_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+          old_code="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
+          new_code="$("$TOOLS/aapt" dump badging "$NEW_APK" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
+          old_cert="$("$TOOLS/apksigner" verify --print-certs "$OLD_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+          new_cert="$("$TOOLS/apksigner" verify --print-certs "$NEW_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+          test "$old_package" = "$new_package" || { echo "::error::Android applicationId changed: $old_package -> $new_package"; exit 1; }
+          test -n "$old_code" && test "$new_code" -gt "$old_code" || { echo "::error::Android versionCode did not increase: $old_code -> $new_code"; exit 1; }
+          test -n "$old_cert" && test "$old_cert" = "$new_cert" || { echo "::error::Android signing certificate differs from the current release"; exit 1; }
+          echo "Upgrade compatibility verified: package=$new_package, versionCode=$old_code->$new_code, signing certificate matches."
       - name: Name Android release packages
         env:
           VERSION: ${{ needs.version.outputs.version }}
