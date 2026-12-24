@@ -19,6 +19,13 @@ pub(crate) const ATLAS_SIZE: u32 = 2048;
 pub(crate) const MAX_ATLAS_SIZE: u32 = 4096;
 pub(crate) const SPRITE_ATLAS_SIZE: u32 = 1024;
 
+fn is_cyrillic(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x0400..=0x052F | 0x1C80..=0x1C8F | 0x2DE0..=0x2DFF | 0xA640..=0xA69F | 0x1E030..=0x1E08F
+    )
+}
+
 /// Font weight.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum Weight {
@@ -255,8 +262,13 @@ pub struct TextEngine {
     /// Family name of the interface font. Change it after
     /// [`TextEngine::add_font`] to use your own font.
     pub sans: String,
+    /// Family name for Cyrillic runs of the interface font. Empty lets the
+    /// platform fallback cover them.
+    pub sans_cyrillic: String,
     /// Family name of the display font for big titles (falls back to `sans`).
     pub title: String,
+    /// Family name for Cyrillic runs of the display font.
+    pub title_cyrillic: String,
     /// Family name of the monospace font.
     pub mono: String,
     frame: u64,
@@ -319,6 +331,8 @@ impl TextEngine {
             uploads: Vec::new(),
             title: sans.clone(),
             sans,
+            sans_cyrillic: String::new(),
+            title_cyrillic: String::new(),
             mono,
             frame: 0,
             full: false,
@@ -412,11 +426,26 @@ impl TextEngine {
         } else {
             self.sans.clone()
         };
-        let mut attrs = Attrs::new().family(Family::Name(&family)).weight(CtWeight(st.weight.value()));
+        let weight = match st.weight {
+            Weight::Medium => 400,
+            Weight::Semibold => 700,
+            Weight::Black if display => 800,
+            Weight::Black => 700,
+            w => w.value(),
+        };
+        let mut attrs = Attrs::new().family(Family::Name(&family)).weight(CtWeight(weight));
         if display && st.weight == Weight::Black {
             // Spotify's large display headings use tighter tracking.
             attrs = attrs.letter_spacing(-0.04);
         }
+        let cyrillic = if st.mono {
+            ""
+        } else if display {
+            &self.title_cyrillic
+        } else {
+            &self.sans_cyrillic
+        };
+        let has_cyrillic = !cyrillic.is_empty() && text.chars().any(is_cyrillic);
         let align = match st.align {
             TextAlign::Left => None,
             TextAlign::Center => Some(CtAlign::Center),
@@ -426,7 +455,28 @@ impl TextEngine {
         b.set_metrics(Metrics::new(px, line_h));
         b.set_wrap(if st.wrap.is_some() { Wrap::WordOrGlyph } else { Wrap::None });
         b.set_size(st.wrap.map(|w| w * ppp), None);
-        b.set_text(text, &attrs, Shaping::Advanced, align);
+        if has_cyrillic {
+            let cyrillic_attrs = attrs.clone().family(Family::Name(cyrillic));
+            let mut spans = Vec::new();
+            let mut start = 0;
+            let mut cyrillic_run = None;
+            for (i, c) in text.char_indices() {
+                let cyr = is_cyrillic(c);
+                if cyrillic_run.is_some_and(|run| run != cyr) {
+                    let run_attrs = if cyrillic_run == Some(true) { cyrillic_attrs.clone() } else { attrs.clone() };
+                    spans.push((&text[start..i], run_attrs));
+                    start = i;
+                }
+                cyrillic_run = Some(cyr);
+            }
+            if let Some(run) = cyrillic_run {
+                let run_attrs = if run { cyrillic_attrs } else { attrs.clone() };
+                spans.push((&text[start..], run_attrs));
+            }
+            b.set_rich_text(spans, &attrs, Shaping::Advanced, align);
+        } else {
+            b.set_text(text, &attrs, Shaping::Advanced, align);
+        }
         b.shape_until_scroll(&mut self.fonts, false);
 
         // Byte offset of each source line in the full text.
