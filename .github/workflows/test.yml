@@ -1,6 +1,6 @@
 name: Test
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-ci-v2
   cancel-in-progress: false
 
 on:
