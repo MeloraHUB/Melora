@@ -33,6 +33,7 @@ mod library;
 mod menus;
 mod native;
 mod offline;
+mod page_cache;
 mod pages;
 mod playback;
 mod proxy;
