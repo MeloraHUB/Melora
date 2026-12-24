@@ -98,7 +98,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: python3 scripts/update-linux-packaging.py --version "$VERSION" --date "$(date -u +%F)"
       - name: Resize Flatpak application icon
-        run: convert assets/rustify_logo.png -resize 512x512\\! assets/rustify_logo.png
+        run: convert assets/rustify_logo.png -resize '512x512!' assets/rustify_logo.png
       - name: Build Flatpak bundle
         env:
           VERSION: ${{ needs.version.outputs.version }}
