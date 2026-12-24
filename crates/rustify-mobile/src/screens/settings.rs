@@ -55,6 +55,14 @@ impl Rustify {
         let a = padded_row(ui, 44.0);
         text(ui, a, "Settings", 30.0, Weight::Bold, WHITE);
 
+        // ── Language ──────────────────────────────────────────────
+        settings_group(ui, "Language");
+        let language_labels = ["System", "Русский", "English"];
+        if let Some(picked) = chips(ui, &language_labels, crate::i18n::choice_index()) {
+            crate::i18n::set_choice_index(picked);
+            ui.ctx.request_relayout();
+        }
+
         // ── Equalizer ──────────────────────────────────────────────
         settings_group(ui, "Equalizer");
 
