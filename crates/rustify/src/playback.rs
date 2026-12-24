@@ -1857,7 +1857,7 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                     let tabs = sub(b, 0., 1., b.width() - 45., 36.);
                     ui.in_rect("queue-tabs", tabs, |ui| {
                         ui.add(
-                            Segmented::new(&mut self.v.history_tab, &[tr("Queue"), tr("Recents")])
+                            Segmented::new(&mut self.v.queue_tab, &[tr("Queue"), tr("Recents")])
                                 .width(tabs.width()),
                         )
                     });
@@ -1914,7 +1914,7 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                     return;
                 }
                 if pane == Pane::Queue {
-                    if self.v.history_tab == 1 {
+                    if self.v.queue_tab == 1 {
                         self.recent_drawer(ui);
                         return;
                     }
