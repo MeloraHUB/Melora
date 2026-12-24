@@ -22,6 +22,7 @@ mod mixer;
 mod mix_ui;
 mod model;
 mod stage;
+mod sung;
 mod themes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
