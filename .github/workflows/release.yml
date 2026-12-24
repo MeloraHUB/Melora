@@ -152,6 +152,8 @@ jobs:
 
   macos:
     needs: version
+    # macOS packaging is best-effort; it must not block Windows/Linux releases.
+    continue-on-error: true
     runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
@@ -186,7 +188,9 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' }}
+    # Publish the core release when Windows and Linux are ready. macOS, Flatpak
+    # and Snap assets are attached when their optional jobs produce artifacts.
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -205,9 +209,11 @@ jobs:
           cp release-assets/linux/*.AppImage release-final/
           cp release-assets/linux/*.tar.gz release-final/
           cp release-assets/linux/Rustify-*-linux-x86_64 release-final/
-          cp release-assets/macos/*.dmg release-final/
-          cp release-assets/macos/*.zip release-final/
           shopt -s nullglob
+          # macOS may be unavailable/cancelled on hosted runners; keep it optional.
+          for f in release-assets/macos/*.dmg release-assets/macos/*.zip; do
+            cp "$f" release-final/
+          done
           for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
           done
