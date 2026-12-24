@@ -85,6 +85,7 @@ impl Menu {
             Clear => "clear".into(),
             Profile { username, .. } => format!("profile:{username}"),
             ProfileEdit { username, .. } => format!("profile-edit:{username}"),
+            AddTo(track) => format!("add-to:{}", track.uri),
         }
     }
     pub fn same_target(&self, other: &Self) -> bool {
@@ -288,7 +289,7 @@ impl Desk {
     /// Opens the playlist picker for a track above `anchor`.
     pub fn add_to_playlist(&mut self, ctx: &mut Context, track: Track, anchor: Rect) {
         self.popup(ctx, AddTo(Box::new(track.clone())));
-        let pick = Submenu::Pick(PickState::new(track));
+        let pick = Submenu::Pick(PickState::new(Arc::from([track])));
         let size = self.submenu_size(ctx, &pick);
         self.v.submenu_pos = vec2(anchor.right() - size.x, anchor.top() - 12. - size.y);
         self.v.submenu = Some(pick);
