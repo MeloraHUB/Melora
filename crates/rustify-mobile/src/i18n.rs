@@ -213,6 +213,32 @@ mod tests {
     }
 
     #[test]
+    fn required_android_labels_and_errors_are_present_in_the_russian_catalog() {
+        SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
+        apply(Choice::Russian);
+        for key in [
+            "Account",
+            "Enabled",
+            "Disabled",
+            "Stream from Spotify",
+            "Search results",
+            "Searching…",
+            "Look again",
+            "Auto picks the best quality available. Lossless prefers FLAC and falls back to 320 kbps.",
+            "Could not play this track",
+            "Playback failed",
+            "Audio output is unavailable",
+            "Network request failed",
+            "not logged in",
+            "unsupported entity type",
+            "Check for updates",
+        ] {
+            assert_ne!(tr(key).as_ref(), key, "missing Russian translation: {key}");
+        }
+        apply(Choice::English);
+    }
+
+    #[test]
     fn catalog_translates_ui_but_leaves_metadata_alone() {
         SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
         apply(Choice::Russian);
