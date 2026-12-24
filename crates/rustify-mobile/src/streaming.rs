@@ -46,7 +46,7 @@ pub struct Streaming {
 }
 
 impl Streaming {
-    pub fn new(data_dir: PathBuf) -> Self {
+    pub fn new(data_dir: PathBuf, cache_limit_mb: u32) -> Self {
         #[allow(deprecated)]
         unsafe {
             std::env::set_var("XDG_DATA_HOME", &data_dir);
@@ -58,7 +58,8 @@ impl Streaming {
             .expect("a tokio runtime");
         let cache_dir = data_dir.join("rustify").join("audio-cache");
         let _ = std::fs::create_dir_all(&cache_dir);
-        let cache = Some(AudioCache::new(cache_dir, 512 * 1024 * 1024));
+        let cache_bytes = u64::from(cache_limit_mb.clamp(128, 2048)) * 1024 * 1024;
+        let cache = Some(AudioCache::new(cache_dir, cache_bytes));
         let img_cache_dir = data_dir.join("rustify").join("img-cache");
         let _ = std::fs::create_dir_all(&img_cache_dir);
         let state = Arc::new(Mutex::new(LoginState::LoggedOut));
