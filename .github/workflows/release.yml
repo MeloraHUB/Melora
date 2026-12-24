@@ -167,8 +167,8 @@ jobs:
           cargo build --locked --release --target aarch64-apple-darwin --workspace
           mkdir -p dist/mac
           lipo -create -output dist/mac/Melora \
-            target/x86_64-apple-darwin/release/Melora \
-            target/aarch64-apple-darwin/release/Melora
+            target/x86_64-apple-darwin/release/melora \
+            target/aarch64-apple-darwin/release/melora
           lipo -create -output dist/mac/melora-cli \
             target/x86_64-apple-darwin/release/melora-cli \
             target/aarch64-apple-darwin/release/melora-cli
@@ -295,13 +295,13 @@ jobs:
             git -C "$AUR_REPO" remote add origin ssh://aur@aur.archlinux.org/melora.git
           fi
           cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO \
-            packaging/aur/io.github.davidonchik.Melora.desktop \
-            packaging/aur/io.github.davidonchik.Melora.metainfo.xml "$AUR_REPO/"
+            packaging/aur/io.github.melorahub.Melora.desktop \
+            packaging/aur/io.github.melorahub.Melora.metainfo.xml "$AUR_REPO/"
           git -C "$AUR_REPO" config user.name "${AUR_GIT_NAME:-Melora Release Bot}"
           git -C "$AUR_REPO" config user.email "${AUR_GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
           git -C "$AUR_REPO" add PKGBUILD .SRCINFO \
-            io.github.davidonchik.Melora.desktop \
-            io.github.davidonchik.Melora.metainfo.xml
+            io.github.melorahub.Melora.desktop \
+            io.github.melorahub.Melora.metainfo.xml
           if git -C "$AUR_REPO" diff --cached --quiet; then
             echo "AUR package is already up to date."
           else
