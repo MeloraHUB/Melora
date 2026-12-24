@@ -399,11 +399,57 @@ impl Desk {
                     self.go(Route::Search(String::new()))
                 }
             }
-            Page::Track(t) => self.song(ui, t, h.rows),
-            Page::List(l) => {
-                let picked = self.playlist_sort_control(ui, &l.uri, liked_list);
-                if Some(picked) != sort_setting {
-                    order = Some(playlist_sort_order(&l.tracks, picked));
+            if !self.morph_hides_hero(ui.ctx.time) {
+                let draw = self.reveal_hero_rect(ui, pic);
+                self.cover(ui, draw, &p.image, true, Icon::User);
+            }
+            let x = pic.right() + 26.;
+            let iw = (hero.right() - x).max(120.);
+            text(
+                ui,
+                rect(x, pic.top(), iw, 22.),
+                tr("PROFILE"),
+                12.,
+                Weight::Bold,
+                accent_color(),
+            );
+            let name = if p.display_name.is_empty() {
+                p.username.as_str()
+            } else {
+                p.display_name.as_str()
+            };
+            text(
+                ui,
+                rect(x, pic.top() + 23., iw, 54.),
+                name,
+                38.,
+                Weight::Bold,
+                WHITE,
+            );
+            text(
+                ui,
+                rect(x, pic.top() + 80., iw, 24.),
+                &format!(
+                    "{}   ·   {}   ·   {}",
+                    counted(
+                        "{count} public playlists",
+                        p.total_public_playlists
+                            .max(p.public_playlists.len() as u64)
+                    ),
+                    counted("{count} followers", p.followers),
+                    counted("{count} following", p.following)
+                ),
+                14.5,
+                Weight::Medium,
+                MUTED,
+            );
+            let mut extra = String::new();
+            if !p.pronouns.is_empty() {
+                extra.push_str(&p.pronouns);
+            }
+            if !p.location.is_empty() {
+                if !extra.is_empty() {
+                    extra.push_str("   ·   ");
                 }
                 self.mix_tools(ui, l, own);
                 if !css::spotify() {
@@ -422,7 +468,92 @@ impl Desk {
             }
         }
     }
-    fn playlist_sort_control(&mut self, ui: &mut Ui, uri: &str, liked: bool) -> PlaylistSortSetting {
+    fn hero(
+        &mut self,
+        ui: &mut Ui,
+        kind: &str,
+        name: &str,
+        meta: &str,
+        art: &ImageSet,
+        round: bool,
+        verified: bool,
+        liked: bool,
+    ) {
+        let z = (ui.available_width() * 0.22).clamp(136., 213.);
+        let a = row(ui, z + 16.);
+        if !ui.clip.intersects(&a) {
+            return;
+        }
+        let cover = sub(a, 3., 6., z, z);
+        if !self.v.rendering_old {
+            self.v.hero_current = Some((self.route.clone(), cover));
+            if let Some(b) = self.v.morph_back.as_mut() {
+                if b.dest == self.route && b.hero.is_none() {
+                    b.hero = Some(cover);
+                }
+            }
+        }
+        if !self.morph_hides_hero(ui.ctx.time) {
+            let draw = self.reveal_hero_rect(ui, cover);
+            self.cover(
+                ui,
+                draw,
+                art,
+                round,
+                if liked { Icon::Heart } else { Icon::Music },
+            );
+        }
+        let b = sub(
+            a,
+            z + 30.,
+            a.height() * 0.5 - 62.,
+            a.width() - z - 42.,
+            124.,
+        );
+        text(
+            ui,
+            sub(b, 0., 0., b.width(), 22.),
+            &kind.to_uppercase(),
+            12.,
+            Weight::Bold,
+            accent_color(),
+        );
+        let fs = (b.width() / 13.)
+            .clamp(26., 50.)
+            .min((b.width() / ui.ctx.measure(name, 40., Weight::Bold).x * 40.).max(26.));
+        text(
+            ui,
+            sub(b, 0., 23., b.width(), 68.),
+            name,
+            fs,
+            Weight::Bold,
+            WHITE,
+        );
+        if verified {
+            let name_w = ui.ctx.measure(name, fs, Weight::Bold).x;
+            if name_w + fs * 1.3 <= b.width() {
+                verified_badge(
+                    ui,
+                    vec2(b.left() + name_w + fs * 0.55, b.top() + 23. + 34.),
+                    fs * 0.86,
+                );
+            }
+        }
+        text(
+            ui,
+            sub(b, 0., 94., b.width(), 26.),
+            meta,
+            15.,
+            Weight::Medium,
+            MUTED,
+        )
+    }
+    fn playlist_sort_control(
+        &mut self,
+        ui: &mut Ui,
+        uri: &str,
+        liked: bool,
+    ) -> PlaylistSortSetting {
         let current = self.playlist_sort_for(uri, liked);
         let choices: &[PlaylistSort] = if liked { &LIKED_SORTS } else { &PLAYLIST_SORTS };
         let labels: Vec<&str> = choices.iter().map(|k| playlist_sort_label(*k, liked)).collect();

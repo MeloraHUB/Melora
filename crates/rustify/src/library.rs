@@ -685,6 +685,93 @@ impl Desk {
             } else if r.secondary_clicked {
                 self.popup(ui.ctx, Menu::library_item(i))
             }
+            ui.painter().fill(b, 14., Color::white(0.035 + h * 0.075));
+            self.cover(
+                ui,
+                sub(b, 9., 8., 53., 53.),
+                &item.art,
+                item.kind == Artist,
+                ic,
+            );
+            text(
+                ui,
+                sub(b, 78., 8., w - 232., 27.),
+                item_title(&item.uri, &item.name),
+                16.,
+                Weight::Semibold,
+                WHITE,
+            );
+            let subtitle = if item.subtitle.is_empty() {
+                label.into()
+            } else {
+                format!("{label}   ·   {}", i18n::label(&item.subtitle))
+            };
+            text(
+                ui,
+                sub(b, 78., 35., w - 232., 24.),
+                &subtitle,
+                14.,
+                Weight::Regular,
+                MUTED,
+            );
+            if item.pinned {
+                ui.painter()
+                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, accent_color())
+            }
+            let u = match item.kind {
+                LikedSongs => LIKED,
+                YourEpisodes => "spotify:playlist:37i9dQZF1FgnTBfUlzkeKt",
+                _ => &item.uri,
+            };
+            if item.kind != Folder {
+                let pb = sub(b, w - 100., 16., 37., 37.);
+                if interactive {
+                    if play(ui, ("libplay", &item.uri), pb, self.playing(u), false) {
+                        self.play_route(ui.ctx, Route::item(u))
+                    }
+                } else {
+                    ui.painter().fill(pb, Corner::Capsule, Color::white(0.13));
+                    ui.painter().icon(pb.center(), 18., Icon::Play, INK);
+                }
+            }
+            if interactive {
+                if secondary
+                    || icon(
+                        ui,
+                        ("libmore", &item.uri),
+                        sub(b, w - 53., 14., 41., 41.),
+                        Icon::Ellipsis,
+                        tr("Options"),
+                        false,
+                    )
+                {
+                    self.popup(ui.ctx, Menu::library_item(item))
+                }
+                if clicked {
+                    if item.kind == Folder {
+                        self.go(Route::Library(u.into()))
+                    } else {
+                        self.open(ui.ctx, u)
+                    }
+                }
+            } else {
+                ui.painter().icon(
+                    sub(b, w - 53., 14., 41., 41.).center(),
+                    20.,
+                    Icon::Ellipsis,
+                    MUTED,
+                );
+            }
+            ui.opacity = base_alpha;
+        }
+        let any_visible = next_slot > 0 || rows.iter().any(|(_, _, vis, _)| *vis > 0.01);
+        if !any_visible {
+            empty(
+                ui,
+                Icon::Library,
+                tr("Nothing saved here yet"),
+                tr("Find something you like in Search."),
+            )
         }
     }
     pub fn current(&self, u: &str) -> bool {
@@ -715,13 +802,181 @@ impl Desk {
         if self.v.selected_tracks.is_empty() {
             return Vec::new();
         }
-        let len = list.order.map_or(list.tracks.len(), |o| o.len().min(list.tracks.len()));
-        let mut out = Vec::new();
-        for i in 0..len {
-            let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
-            if let Some(t) = list.tracks.get(src) {
-                if self.v.selected_tracks.contains(&t.uri) {
-                    out.push(t.clone());
+        let w = ui.available_width();
+        let album = w > 680.
+            && !u.starts_with("spotify:album:")
+            && ts
+                .iter()
+                .take(30)
+                .any(|t| t.album.as_ref().is_some_and(|al| !al.name.is_empty()));
+        let has_plays = ts.iter().any(|t| t.playcount.is_some());
+        let plays = has_plays && if album { w >= 900. } else { w >= 700. };
+        let liked_page = u == LIKED || u == LIKED_SONGS_URI;
+        let added = liked_page && w > 820.;
+        const DATE_W: f32 = 150.;
+        let date_x = w - 164. - 12. - DATE_W;
+        let title_w = if album {
+            (w * if added { 0.38 } else { 0.43 } - 36.).max(120.)
+        } else {
+            w - 267. - if plays { 151. } else { 0. }
+        };
+        let head = row(ui, 28.);
+        text(
+            ui,
+            sub(head, 14., 0., 20., 28.),
+            "#",
+            14.,
+            Weight::Medium,
+            FAINT,
+        );
+        text(
+            ui,
+            sub(head, 46., 0., 160., 28.),
+            tr("Title"),
+            14.,
+            Weight::Medium,
+            FAINT,
+        );
+        if album {
+            text(
+                ui,
+                sub(head, title_w + 119., 0., 120., 28.),
+                tr("Album"),
+                14.,
+                Weight::Medium,
+                FAINT,
+            )
+        }
+        if added {
+            text(
+                ui,
+                sub(head, date_x, 0., DATE_W, 28.),
+                tr("Date added"),
+                14.,
+                Weight::Medium,
+                FAINT,
+            );
+        }
+        if plays {
+            center(
+                ui,
+                sub(head, w - 302., 0., 126., 28.),
+                tr("Plays"),
+                14.,
+                Weight::Medium,
+                FAINT,
+            );
+        }
+        ui.painter().icon(
+            vec2(head.right() - 84., head.center().y),
+            16.,
+            Icon::Clock,
+            FAINT,
+        );
+        ui.painter().fill(
+            rect(head.left(), head.bottom(), w, 1.),
+            0.,
+            Color::white(0.1),
+        );
+        let len = order.map_or(ts.len(), |o| o.len().min(ts.len()));
+        let n = limit.unwrap_or(len).min(len);
+        let area = row(ui, 60. * n as f32);
+        let first = ((ui.clip.top() - area.top()) / 60.).floor().max(0.) as usize;
+        let last = (((ui.clip.bottom() - area.top()) / 60.).ceil().max(0.) as usize).min(n);
+        for i in first..last {
+            let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+            let t = &ts[src];
+            let b = sub(area, 0., 60. * i as f32, w, 58.);
+            let id = ui.make_id(("track", limit, i, &t.uri));
+            let source = editable.and_then(|l| {
+                l.uids
+                    .get(src)
+                    .filter(|x| !x.is_empty())
+                    .map(|x| (u.to_owned(), x.clone()))
+            });
+            self.v
+                .right_targets
+                .push((b, Menu::track(t.clone(), source.clone())));
+            let (r, _) = hit(ui, id, b, &t.title);
+            let on = self.current(&t.uri);
+            let inside = r.hovered
+                || ui
+                    .ctx
+                    .input
+                    .pointer
+                    .is_some_and(|p| b.contains(p) && ui.clip.contains(p));
+            let hover = ui
+                .ctx
+                .animate_bool(id.with("row-hover"), inside, Tuning::new(0.26, 1.0));
+            let active = ui
+                .ctx
+                .animate_bool(id.with("row-active"), on, Tuning::new(0.34, 1.0));
+            ui.painter().fill(
+                b,
+                13.,
+                Color::white(0.075 * hover).lerp(accent_color().fade(0.115), active),
+            );
+            let index = sub(b, 0., 0., 39., 58.);
+            let vis = hover.max(active).clamp(0., 1.);
+            if vis > 0.01 {
+                ui.painter().icon(
+                    index.center(),
+                    18.,
+                    if on && self.audio.is_playing() {
+                        Icon::Pause
+                    } else {
+                        Icon::Play
+                    },
+                    accent_color().fade(vis),
+                );
+            }
+            if vis < 0.99 {
+                center(
+                    ui,
+                    index,
+                    &(i + 1).to_string(),
+                    15.,
+                    Weight::Regular,
+                    MUTED.fade(1. - vis),
+                );
+            }
+            self.cover(ui, sub(b, 44., 7., 44., 44.), &t.art, false, Icon::Music);
+            text(
+                ui,
+                sub(b, 102., 4., title_w, 26.),
+                item_title(&t.uri, &t.title),
+                15.5,
+                Weight::Semibold,
+                WHITE.lerp(accent_color(), active),
+            );
+            let artist_x = if t.explicit {
+                102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
+            } else {
+                102.
+            };
+            let artists = sub(b, artist_x, 29., (title_w - (artist_x - 102.)).max(20.), 22.);
+            let mut artist_targets = Vec::new();
+            let artist_hit = artist_links(
+                ui,
+                id.with("artists"),
+                artists,
+                &t.artists,
+                &t.artist_names,
+                14.5,
+                Weight::Regular,
+                MUTED,
+                &mut artist_targets,
+            );
+            for (rect, artist) in artist_targets {
+                self.v.right_targets.push((rect, Menu::artist(artist)));
+            }
+            let mut artist_menu = false;
+            if let Some(hit) = artist_hit {
+                if hit.secondary {
+                    self.popup(ui.ctx, Menu::artist(hit.artist));
+                    artist_menu = true;
+                } else {
+                    self.open(ui.ctx, &hit.artist.uri);
                 }
             }
         }
@@ -1672,10 +1927,52 @@ impl Desk {
                 tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
             );
         }
-        group(ui, tr("Appearance"));
-        let a = row(ui, skin::cards_height(ui.available_width()));
-        if let Some(skin) = skin::cards(ui, a, self.extra.skin.or(Some(Skin::Glass))) {
-            self.set_skin(ui.ctx, skin)
+        heading(ui, tr("Appearance"));
+        let b = self.setting(ui, tr("Color theme"));
+        let theme = themes::find(self.extra.theme.as_deref());
+        let mut selected = theme.map_or(0, |t| {
+            1 + themes::THEMES.iter().position(|x| x.id == t.id).unwrap_or(0)
+        });
+        let names: Vec<&str> = std::iter::once(tr("Default"))
+            .chain(themes::THEMES.iter().map(|t| tr(t.name)))
+            .collect();
+        let (from, to) = theme.map_or((ACCENT, Color::hex(0x211c38)), |t| (t.from, t.to));
+        let swatch = sub(b, 0., 3., 28., 28.);
+        let mut p = ui.painter();
+        p.gradient(swatch, Corner::Capsule, from, to, vec2(0.6, 1.));
+        p.stroke(swatch, Corner::Capsule, 1., Color::white(0.3));
+        drop(p);
+        let b = sub(b, 38., 0., b.width() - 38., b.height());
+        let picked = ui.in_rect("color-theme", b, |ui| {
+            ComboBox::new(&mut selected, &names)
+                .width(b.width())
+                .max_height(220.)
+                .show(ui)
+        });
+        if picked {
+            self.extra.theme = selected
+                .checked_sub(1)
+                .and_then(|i| themes::THEMES.get(i))
+                .map(|t| t.id.to_owned());
+            self.save();
+            ui.ctx.request_repaint();
+        }
+        if self.extra.theme.is_some() {
+            para(
+                ui,
+                tr("Color themes replace the blurred artwork background."),
+            );
+        }
+        self.icon_setting(ui);
+        // Windows shortcuts follow the choice, see `setup::restyle_shortcuts`.
+        if !cfg!(windows) {
+            para(
+                ui,
+                tr("Taskbar pins and shortcuts keep the built-in icon."),
+            );
+        }
+        if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
+            self.extra.plain ^= true
         }
         self.zoom_level(ui);
         if !css::spotify() && self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
@@ -1964,79 +2261,97 @@ impl Desk {
             "https://creativecommons.org/licenses/by-nc-sa/4.0/",
         );
     }
-    /// The interface size: a line of stops, and above three of them how much fits a page then.
-    fn zoom_level(&mut self, ui: &mut Ui) {
-        let now = self.extra.zoom.clamp(-ZOOM_STEPS, ZOOM_STEPS);
-        let w = ui.available_width();
-        let hint = ui.layout_text(tr("Ctrl + and Ctrl − change it anywhere, Ctrl 0 goes back to 100%."), &TextStyle::new(13.).wrap(w - 122.));
-        let a = row(ui, hint.size.y + 224.);
-        ui.painter().fill(a, 13., Color::white(0.044));
-        text(ui, sub(a, 15., 12., w - 122., 22.), tr("Zoom level"), 15., Weight::Medium, WHITE);
-        ui.painter().text(vec2(a.left() + 15., a.top() + 36.), &hint, MUTED);
-        let mut to = None;
-        if ui.add_enabled(now != 0, |ui| pill(ui, "zoom-reset", sub(a, w - 92., 12., 78., 34.), tr("Reset"), None, false)) {
-            to = Some(0)
-        }
-        ui.ctx.access_label(ui.make_id("zoom-reset"), tr("Reset zoom level"));
-        // Next to a side panel in the smallest window the pictures shrink, so the outer ones stay inside.
-        let k = if w < 380. { 0.75 } else { 1. };
-        let step = ((w - 30.) / 7.).min((w - 30. - 84. * k) / 6.);
-        let x = |n: i8| a.center().x + n as f32 * step;
-        let color = |h: f32, t: f32| muted_color().lerp(WHITE, h).lerp(accent_color(), t);
-        let top = a.top() + hint.size.y + 56.;
-        for (n, raw_name, (cols, lines, tall), covers) in [(-3, "Dense", (3, 3, 4.), 6), (0, "Default", (2, 2, 7.), 4), (3, "Spacious", (2, 2, 13.), 3)] {
-            let name = tr(raw_name);
-            let b = rect(x(n) - 42. * k, top + 66. * (1. - k), 84. * k, 66. * k).snap(ui.ctx.pixels_per_point);
-            let zoom_name = tf("{name} zoom", &[("name", name)]);
-            let (r, h, t) = choice(ui, raw_name, sub(b, 0., 0., b.width(), b.height() + 26.), &zoom_name, n == now);
-            let c = color(h, t);
-            let mut p = ui.painter();
-            p.fill(b, 9., Color::black(0.2));
-            p.stroke(b, 9., 1., c.fade(0.45 + 0.55 * t));
-            let c = c.fade(0.5 + 0.5 * t);
-            let mut tile = |x: f32, y: f32, w: f32, h: f32| p.fill(sub(b, x * k, y * k, w * k, h * k), 2. * k, c);
-            let wide = 72. / cols as f32;
-            for i in 0..cols * lines {
-                tile(7. + (i % cols) as f32 * wide, 7. + (i / cols) as f32 * (tall + 2.), wide - 2., tall)
+    fn icon_setting(&mut self, ui: &mut Ui) {
+        let a = row(ui, 104.);
+        let theme = css::active();
+        let fill = theme
+            .surface_bg
+            .map_or(Color::white(0.044), |c| c.fade(0.45))
+            .fade(theme.surface_opacity.unwrap_or(1.));
+        ui.painter().fill(a, 13., fill);
+        text(
+            ui,
+            sub(a, 15., 4., a.width() - 30., 36.),
+            tr("App icon"),
+            15.,
+            Weight::Medium,
+            text_color(),
+        );
+        let step = ((a.width() - 30.) / icons::ICONS.len() as f32).min(60.);
+        let size = (step - 14.).min(44.);
+        for (i, choice) in icons::ICONS.iter().enumerate() {
+            let b = sub(a, 18. + i as f32 * step, 47., size, size);
+            let name = tr(choice.name);
+            let (r, h) = hit(ui, ("app-icon", choice.id), b, name);
+            let d = press(ui, &r);
+            choice.paint(ui, b.expand(1.5 * h - 2. * d));
+            if choice.id == icons::selected().id {
+                ui.painter()
+                    .stroke(b.expand(4.5), size * 0.28 + 4.5, 2., accent_color());
             }
-            let (z, y) = (72. / covers as f32, 7. + lines as f32 * (tall + 2.));
-            for i in 0..covers * ((61. - y) / z).round() as i32 {
-                tile(7. + (i % covers) as f32 * z, y + (i / covers) as f32 * z, z - 2., z - 2.)
-            }
-            center(ui, rect(x(n) - 42., b.bottom() + 4., 84., 22.), name, 13., Weight::Medium, WHITE.lerp(accent_color(), t));
-            if r.clicked() {
-                to = Some(n)
-            }
-        }
-        for n in -ZOOM_STEPS..=ZOOM_STEPS {
-            let name = format!("{:.0}%", zoom(n) * 100.);
-            let b = rect(x(n) - step * 0.5, top + 104., step, 50.);
-            let (r, h, t) = choice(ui, ("zoom", n), b, &name, n == now);
-            // Only its place goes to whole pixels: rounding the size too would make it oval.
-            let dot = Rect::from_min_size(rect(x(n) - 8., b.top() + 7., 16., 16.).snap(ui.ctx.pixels_per_point).min, vec2(16., 16.));
-            let mut p = ui.painter();
-            if n < ZOOM_STEPS {
-                p.fill(rect(dot.right() + 4., dot.center().y - 1., step - 24., 2.), 1., Color::white(0.14))
-            }
-            p.stroke(dot, Corner::Capsule, 1.5, color(h, t));
-            p.fill(dot.shrink(8. - 4. * t), Corner::Capsule, accent_color().fade(t));
-            ui.focus_ring(r.id, dot, Corner::Capsule);
-            center(ui, sub(b, 0., 28., step, 20.), &name, 12.5, Weight::Medium, color(h, t));
-            // One Tab stop for all of them: the chosen one.
-            if n == now {
-                ui.ctx.focusable(r.id)
-            } else if r.focused {
-                ui.ctx.set_focus(Some(ui.make_id(("zoom", now))))
+            if r.hovered {
+                tooltip(ui.ctx, r.id, b, name)
             }
             if r.clicked() {
-                to = Some(n)
-            } else if r.focused {
-                let by = ui.ctx.input.take_key(Key::Right) as i8 - ui.ctx.input.take_key(Key::Left) as i8;
-                to = to.or((by != 0).then_some((n + by).clamp(-ZOOM_STEPS, ZOOM_STEPS)))
+                self.extra.app_icon = Some(choice.id.to_owned());
+                icons::select(Some(choice.id));
+                self.save();
+                ui.ctx.request_repaint();
             }
         }
-        if let Some(n) = to.filter(|n| *n != now) {
-            self.rescale(ui.ctx, if n == 0 { 0 } else { n - now })
+    }
+    fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
+        let a = row(ui, 48.);
+        let w = a.width();
+        let size = (w * 0.47).min(266.);
+        let theme = css::active();
+        let op = theme.surface_opacity.unwrap_or(1.0);
+        let fill = theme
+            .surface_bg
+            .map(|c| c.fade(0.45 * op))
+            .unwrap_or_else(|| Color::white(0.044 * op));
+        ui.painter().fill(a, 13., fill);
+        text(
+            ui,
+            sub(a, 15., 0., w - size - 35., 48.),
+            label,
+            15.,
+            Weight::Medium,
+            text_color(),
+        );
+        sub(a, w - size - 14., 7., size, 34.)
+    }
+    fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
+        let a = self.setting(ui, label);
+        ui.in_rect(label, sub(a, a.width() - 56., 1., 56., 32.), |ui| {
+            ui.add(Toggle::new(&mut value).scale(0.86))
+        })
+        .changed()
+    }
+}
+
+fn shortcuts(ui: &mut Ui) {
+    let items = [
+        (tr("Space"), tr("Play / pause")),
+        ("Ctrl + ← / →", tr("Previous / next")),
+        (tr("Ctrl + F"), tr("Search")),
+        ("L", tr("Lyrics")),
+        ("Q", tr("Queue")),
+        (tr("F11"), tr("Full screen")),
+        (tr("Esc"), tr("Close")),
+    ];
+    let columns = (ui.available_width() / 220.).floor().clamp(1., 4.) as usize;
+    for group in items.chunks(columns) {
+        let line = row(ui, 28.);
+        let width = line.width() / columns as f32;
+        for (i, &(key, label)) in group.iter().enumerate() {
+            let x = i as f32 * width;
+            let w = (ui.ctx.measure(key, 13., Weight::Semibold).x + 16.).max(28.);
+            let cap = sub(line, x, 1., w, 26.);
+            ui.painter().fill(cap, 7., Color::white(0.09));
+            center(ui, cap, key, 13., Weight::Semibold, text_color());
+            let desc = sub(line, x + w + 9., 0., width - w - 14., 28.);
+            text(ui, desc, label, 14., Weight::Regular, MUTED);
         }
     }
     #[cfg(windows)]

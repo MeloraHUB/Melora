@@ -286,11 +286,10 @@ impl Desk {
         let b = sub(a, pad, 0., a.width() - 2. * pad, 32.);
         let r = ui.in_rect("seek", b, |ui| {
             ui.add(
-                Slider::new(&mut pos, 0.0..=1.0)
+                tint_slider(Slider::new(&mut pos, 0.0..=1.0))
                     .tracking()
                     .scale(0.52)
                     .width(b.width())
-                    .tint(WHITE)
                     .track_color(Color::white(0.18)),
             )
         });
@@ -419,10 +418,9 @@ impl Desk {
             .in_rect("volume", b, |ui| {
                 let r = ui.add_enabled(!locked, |ui| {
                     ui.add(
-                        Slider::new(&mut v, 0.0..=1.0)
+                        tint_slider(Slider::new(&mut v, 0.0..=1.0))
                             .scale(0.59)
                             .width(b.width())
-                            .tint(WHITE)
                             .track_color(Color::white(0.18)),
                     )
                 });
@@ -520,7 +518,158 @@ impl Desk {
             if t.title.is_empty() {
                 tr("Untitled")
             } else {
-                item_title(&t.uri, &t.title)
+                self.cover(ui, cover, &t.art, false, Icon::Music);
+            }
+            if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
+                self.expand_player(ui.ctx.time)
+            }
+            let tw = edge - a.left() - if small { 95. } else { 141. };
+            let title = sub(a, 92., 17., tw, 28.);
+            let ar = sub(a, 92., 45., tw, 26.);
+            let mut secondary = false;
+            if sliding {
+                let clip = ui.clip;
+                let base = ui.opacity;
+                let dx_old = -sign * 26. * ease;
+                let dx_new = sign * 26. * (1. - ease);
+                let old_alpha = (1. - ease).clamp(0., 1.);
+                let new_alpha = ease.clamp(0., 1.);
+                ui.clip = clip.intersect(title);
+                if let Some(old) = &old {
+                    ui.opacity = base * old_alpha;
+                    text(
+                        ui,
+                        title.translate(vec2(dx_old, 0.)),
+                        &old.title,
+                        16.,
+                        Weight::Semibold,
+                        WHITE,
+                    );
+                }
+                ui.opacity = base * new_alpha;
+                text(
+                    ui,
+                    title.translate(vec2(dx_new, 0.)),
+                    &t.title,
+                    16.,
+                    Weight::Semibold,
+                    WHITE,
+                );
+                ui.clip = clip.intersect(ar);
+                if let Some(old) = &old {
+                    ui.opacity = base * old_alpha;
+                    text(
+                        ui,
+                        ar.translate(vec2(dx_old, 0.)),
+                        &old.artist_names,
+                        14.,
+                        Weight::Regular,
+                        MUTED,
+                    );
+                }
+                ui.opacity = base * new_alpha;
+                text(
+                    ui,
+                    ar.translate(vec2(dx_new, 0.)),
+                    &t.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                );
+                ui.opacity = base;
+                ui.clip = clip;
+            } else {
+                let (r, h) = hit(ui, "title", title, &t.title);
+                text(
+                    ui,
+                    title,
+                    &t.title,
+                    16.,
+                    Weight::Semibold,
+                    WHITE.lerp(accent_color(), h),
+                );
+                if r.clicked() {
+                    self.expand_player(ui.ctx.time)
+                }
+                self.v
+                    .right_targets
+                    .push((cover.union(title).union(ar), Menu::track(t.clone(), None)));
+                let mut artist_targets = Vec::new();
+                let bar_artists = if t.explicit {
+                    let x = ar.left() + explicit_badge(ui, sub(ar, 0., 0., 17., ar.height()));
+                    rect(x, ar.top(), (ar.width() - 22.).max(0.), ar.height())
+                } else {
+                    ar
+                };
+                let artist_hit = artist_links(
+                    ui,
+                    ui.make_id("bar-artists"),
+                    bar_artists,
+                    &t.artists,
+                    &t.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                    &mut artist_targets,
+                );
+                for (rect, artist) in artist_targets {
+                    self.v.right_targets.push((rect, Menu::artist(artist)));
+                }
+                let mut artist_menu = false;
+                if let Some(hit) = artist_hit {
+                    if hit.secondary {
+                        self.popup(ui.ctx, Menu::artist(hit.artist));
+                        artist_menu = true;
+                    } else {
+                        self.open(ui.ctx, &hit.artist.uri);
+                    }
+                }
+                secondary = self.v.menu.is_none()
+                    && !artist_menu
+                    && (r.secondary_clicked
+                        || ui.ctx.input.secondary_clicked
+                            && ui.ctx.input.pointer.is_some_and(|p| {
+                                cover.contains(p) || title.contains(p) || ar.contains(p)
+                            }));
+            }
+            if !small
+                && t.narration.is_none()
+                && !local_files::is_local_uri(&t.uri)
+                && icon(
+                    ui,
+                    "fav",
+                    rect(edge - 44., a.top() + 28., 38., 38.),
+                    Icon::Heart,
+                    tr("Like"),
+                    self.saved(&t.uri),
+                )
+            {
+                self.like(ui.ctx, t)
+            }
+            if secondary && t.narration.is_none() {
+                self.popup(ui.ctx, Menu::track(t.clone(), None))
+            }
+        } else {
+            self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
+            let tw = edge - a.left() - 94.;
+            text(
+                ui,
+                sub(a, 92., 17., tw, 28.),
+                tr("Liked Songs"),
+                16.,
+                Weight::Semibold,
+                WHITE,
+            );
+            text(
+                ui,
+                sub(a, 92., 45., tw, 26.),
+                tr("Ready to play"),
+                14.,
+                Weight::Regular,
+                MUTED,
+            );
+            if hit(ui, "liked", cover, tr("Liked Songs")).0.clicked() {
+                self.go(Route::item(LIKED))
             }
         }
         let by_size = size * 0.87;
@@ -760,61 +909,61 @@ impl Desk {
             self.skip(1)
         }
     }
-    /// Opens `pane` in the inspector, or closes it when it is open already.
-    pub fn flip(&mut self, pane: Pane) {
-        self.v.pane = if self.v.pane == pane { Pane::None } else { pane };
-        match self.v.pane {
-            Pane::Connect => self.connect.refresh(),
-            Pane::AudioOutput if self.v.outputs.is_none() => self.jobs.outputs(),
-            _ => (),
-        }
-    }
-    /// The menu of what is playing.
-    pub fn song_menu(&mut self, ctx: &mut Context) {
-        if let Some(t) = self.audio.now_playing.clone() {
-            self.popup(ctx, Menu::track(t, None))
-        }
-    }
-    /// Where the music comes from, as a line of its own.
-    pub fn source_line(&self) -> String {
-        let label = &self.audio.context_label;
-        if self.context_is_device() {
-            label.clone()
-        } else {
-            tf("From {label}", &[("label", label)])
-        }
-    }
-    /// Another device may not tell what it plays from. The label is then a phrase already.
-    fn context_is_device(&self) -> bool {
-        let label = &self.audio.context_label;
-        let on_device = tf("Playing on {device}", &[("device", "")]);
-        label.starts_with(&on_device) || *label == tr("This computer") || *label == tr("Connect")
-    }
-    pub fn more_id() -> Id {
-        Id::new("player-menu")
-    }
-    pub fn more_button(&mut self, ui: &mut Ui, a: Rect, volume: bool) {
-        self.v.more = a;
-        self.v.more_has_volume = volume;
-        let on = ui.ctx.popup_open(Self::more_id());
-        if icon(ui, "more", a, Icon::Ellipsis, tr("More controls"), on) {
-            ui.ctx.toggle_popup(Self::more_id())
-        }
-    }
-    /// The rare controls, and in a player of this `width` also what its bar has no room for.
-    pub fn more_menu(&mut self, ctx: &mut Context, width: f32) {
-        let id = Self::more_id();
-        let (mut close, mut song) = (false, false);
-        let volume = self.v.more_has_volume;
-        rust_glass::widgets::popup::popup(ctx, id, self.v.more, 232., |ui| {
-            if !volume {
-                let a = row(ui, 40.);
-                self.volume(ui, sub(a, 6., 3., a.width() - 16., 34.))
-            }
-            let audio = self.audio.clone();
-            if width < 560. && audio.context_uri != rustify_core::dj::URI {
-                if ui.add(MenuItem::new(tr("Shuffle")).icon(Icon::Shuffle).checked(audio.shuffle)).clicked() {
-                    self.toggle_shuffle_active()
+    pub fn player_more(&mut self, ctx: &mut Context) {
+        let Some(home) = self.v.player_more else {
+            return;
+        };
+        let id = Id::new("player-more");
+        let details_on = self.v.pane == Pane::Details;
+        let connect_on = self.v.pane == Pane::Connect;
+        let expanded_on = self.v.expanded;
+        let track = self
+            .audio
+            .now_playing
+            .clone()
+            .filter(|t| t.narration.is_none() && !local_files::is_local_uri(&t.uri));
+        let mut action = None;
+        popup(ctx, id, home, 236., |ui| {
+            let row_h = 42.;
+            ui.spacing = 0.;
+            let add = track
+                .is_some()
+                .then_some((3u8, Icon::Plus, tr("Add to playlist"), false));
+            for (i, icon_kind, label, on) in add.into_iter().chain([
+                (0, Icon::TrackDetails, tr("Track details"), details_on),
+                (1, Icon::Connect, tr("Connect"), connect_on),
+                (
+                    2,
+                    if expanded_on {
+                        Icon::ArrowsIn
+                    } else {
+                        Icon::ArrowsOut
+                    },
+                    tr("Now Playing"),
+                    expanded_on,
+                ),
+            ]) {
+                let b = row(ui, row_h);
+                let (r, hover) = hit(ui, ("player-more-item", i), b, label);
+                ui.painter()
+                    .fill(b, 13., Color::white(if on { 0.13 } else { 0.08 * hover }));
+                let color = if on { accent_color() } else { text_color() };
+                ui.painter().icon(
+                    rect(b.left() + 14., b.center().y - 10., 20., 20.).center(),
+                    20.,
+                    icon_kind,
+                    color,
+                );
+                text(
+                    ui,
+                    sub(b, 46., 0., b.width() - 56., row_h),
+                    label,
+                    14.,
+                    Weight::Medium,
+                    color,
+                );
+                if r.clicked() {
+                    action = Some(i);
                 }
                 let (i, label) = if audio.repeat == RepeatMode::Track { (Icon::RepeatOne, tr("Repeat this song")) } else { (Icon::Repeat, tr("Repeat")) };
                 if ui.add(MenuItem::new(label).icon(i).checked(audio.repeat != RepeatMode::Off)).clicked() {
@@ -863,22 +1012,30 @@ impl Desk {
                 close = true
             }
         });
-        if close {
-            ctx.set_popup(id, false)
-        }
-        if song {
-            self.song_menu(ctx)
-        }
-    }
-    pub fn full_screen(&mut self) {
-        self.v.fullscreen ^= true;
-        if self.v.fullscreen {
-            self.v.searching = false;
-            self.v.search_history_open = false;
-            self.dj.open = false;
-            self.dj.editing = false;
-            if self.v.pane == Pane::Lyrics {
-                self.show_mode(1)
+        if let Some(a) = action {
+            ctx.set_popup(id, false);
+            match a {
+                0 => {
+                    self.v.pane = if details_on {
+                        Pane::None
+                    } else {
+                        Pane::Details
+                    }
+                }
+                1 => {
+                    if connect_on {
+                        self.v.pane = Pane::None;
+                    } else {
+                        self.connect.refresh();
+                        self.v.pane = Pane::Connect;
+                    }
+                }
+                3 => {
+                    if let Some(track) = track {
+                        self.add_to_playlist(ctx, track, home);
+                    }
+                }
+                _ => self.expand_player(ctx.time),
             }
             self.v.pane = Pane::None;
             self.v.expanded = true
@@ -949,7 +1106,7 @@ impl Desk {
                 label,
                 13.,
                 Weight::Semibold,
-                MUTED,
+                accent_color(),
             );
             if clear
                 && self.remote_target().is_none()
@@ -1083,24 +1240,190 @@ impl Desk {
             state(ui, Icon::Queue, tr("Nothing up next"), tr("Right-click a song to queue it"), None);
             return;
         }
-        ScrollArea::new().id("next").fade(6., 28.).show(ui, |ui| {
-            ui.spacing = 2.;
-            self.queue_groups(ui)
-        })
-    }
-    /// The coming songs by where they come from.
-    pub fn queue_groups(&mut self, ui: &mut Ui) {
-        let audio = self.audio.clone();
-        let mut counts: HashMap<String, usize> = HashMap::new();
-        let mut entries = Vec::with_capacity(audio.upcoming.len());
-        for (n, item) in audio.upcoming.iter().enumerate() {
-            let count = counts.entry(item.track.uri.clone()).or_default();
-            let key = format!("{}#{}", item.track.uri, *count);
-            *count += 1;
-            entries.push(QueueEntry {
-                snapshot: n,
-                key,
-                item: item.clone(),
+        let pane = self.v.last_pane;
+        Panel::new("drawer", a)
+            .presence(pane_t)
+            .order(Order::Window)
+            .padding(17.)
+            .corner(28.)
+            .show(ctx, |ui| {
+                ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
+                let b = row(ui, 40.);
+                if pane == Pane::Queue {
+                    let tabs = sub(b, 0., 1., b.width() - 45., 36.);
+                    ui.in_rect("queue-tabs", tabs, |ui| {
+                        ui.add(
+                            Segmented::new(&mut self.v.history_tab, &[tr("Queue"), tr("Recents")])
+                                .width(tabs.width()),
+                        )
+                    });
+                } else if matches!(pane, Pane::Connect | Pane::AudioOutput | Pane::Details) {
+                    let title = match pane {
+                        Pane::Connect => tr("Connect"),
+                        Pane::AudioOutput => tr("Audio output"),
+                        _ => tr("Now Playing"),
+                    };
+                    text(
+                        ui,
+                        sub(b, 0., 0., b.width() - 45., 40.),
+                        title,
+                        21.,
+                        Weight::Bold,
+                        WHITE,
+                    );
+                } else {
+                    text(ui, b, tr("Lyrics"), 23., Weight::Bold, WHITE);
+                    if icon(
+                        ui,
+                        "expand",
+                        sub(b, b.width() - 80., 2., 36., 36.),
+                        Icon::Expand,
+                        tr("Expand lyrics"),
+                        false,
+                    ) {
+                        self.v.pane = Pane::None;
+                        self.v.expanded = true;
+                        self.show_mode(1, ui.ctx.time)
+                    }
+                }
+                if icon(
+                    ui,
+                    "close",
+                    sub(b, b.width() - 36., 2., 36., 36.),
+                    Icon::Close,
+                    tr("Close"),
+                    false,
+                ) {
+                    self.v.pane = Pane::None
+                }
+                let audio = self.audio.clone();
+                if pane == Pane::Connect {
+                    self.connect_pane(ui);
+                    return;
+                }
+                if pane == Pane::AudioOutput {
+                    self.devices(ui);
+                    return;
+                }
+                if pane == Pane::Details {
+                    self.companion(ui);
+                    return;
+                }
+                if pane == Pane::Queue {
+                    if self.v.history_tab == 1 {
+                        self.recent_drawer(ui);
+                        return;
+                    }
+                    if let Some(t) = &audio.now_playing {
+                        let b = row(ui, 58.);
+                        self.v.right_targets.push((b, Menu::track(t.clone(), None)));
+                        surface(ui, b, 16., 0.3);
+                        self.cover(ui, sub(b, 6., 6., 44., 44.), &t.art, false, Icon::Music);
+                        text(
+                            ui,
+                            sub(b, 60., 6., b.width() - 66., 20.),
+                            tr("NOW PLAYING"),
+                            10.5,
+                            Weight::Bold,
+                            accent_color(),
+                        );
+                        text(
+                            ui,
+                            sub(b, 60., 25., b.width() - 66., 23.),
+                            &t.title,
+                            15.,
+                            Weight::Semibold,
+                            WHITE,
+                        );
+                        let current = hit(ui, "current", b, &t.title).0;
+                        if current.clicked() {
+                            self.v.expanded = true;
+                            self.v.pane = Pane::None
+                        } else if current.secondary_clicked {
+                            self.popup(ui.ctx, Menu::track(t.clone(), None))
+                        }
+                    }
+                    if audio.upcoming.is_empty() {
+                        let a = row(ui, 144.);
+                        center(ui, a, tr("Queue is empty"), 19., Weight::Semibold, WHITE);
+                        center(
+                            ui,
+                            a.translate(vec2(0., 30.)),
+                            tr("Add a track from its menu."),
+                            14.,
+                            Weight::Regular,
+                            MUTED,
+                        );
+                        return;
+                    }
+                    let mut counts: HashMap<String, usize> = HashMap::new();
+                    let mut entries = Vec::with_capacity(audio.upcoming.len());
+                    for (n, item) in audio.upcoming.iter().enumerate() {
+                        let count = counts.entry(item.track.uri.clone()).or_default();
+                        let key = format!("{}#{}", item.track.uri, *count);
+                        *count += 1;
+                        entries.push(QueueEntry {
+                            snapshot: n,
+                            key,
+                            item: item.clone(),
+                        });
+                    }
+                    let mut user = Vec::new();
+                    let mut context = Vec::new();
+                    let mut autoplay = Vec::new();
+                    for entry in entries {
+                        match entry.item.source {
+                            UpcomingSource::UserQueue(_) => user.push(entry),
+                            UpcomingSource::Context(_) => context.push(entry),
+                            UpcomingSource::Autoplay(_) => autoplay.push(entry),
+                        }
+                    }
+                    ScrollArea::new().id("songs").fade(6., 24.).show(ui, |ui| {
+                        ui.spacing = 2.;
+                        if !user.is_empty() {
+                            self.queue_group(
+                                ui,
+                                "queue-user",
+                                tr("Next in queue"),
+                                &mut user,
+                                true,
+                            );
+                        }
+                        if !context.is_empty() {
+                            self.queue_group(
+                                ui,
+                                "queue-context",
+                                if audio.context_label.is_empty() {
+                                    tr("Next up")
+                                } else {
+                                    audio.context_label.as_str()
+                                },
+                                &mut context,
+                                false,
+                            );
+                        }
+                        if !autoplay.is_empty() {
+                            self.queue_group(
+                                ui,
+                                "queue-autoplay",
+                                tr("Autoplay"),
+                                &mut autoplay,
+                                false,
+                            );
+                        }
+                    })
+                } else {
+                    if let Some(song) = &audio.now_playing {
+                        self.verse(ui, ui.available(), song, audio.position_ms, false, false)
+                    } else {
+                        empty(
+                            ui,
+                            Icon::Mic,
+                            tr("Lyrics"),
+                            tr("Select a song from Spotify."),
+                        )
+                    }
+                }
             });
         }
         let mut user = Vec::new();

@@ -21,6 +21,8 @@ pub enum Menu {
     Logout,
     Clear,
     Song(Box<Track>, Option<(String, String)>),
+    /// Only the playlist picker, without the track menu next to it.
+    AddTo(Box<Track>),
     Artist {
         uri: String,
         name: String,
@@ -69,6 +71,7 @@ impl Menu {
                     .map(|(u, id)| format!("{u}:{id}"))
                     .unwrap_or_default()
             ),
+            AddTo(t) => format!("add-to:{}", t.uri),
             Artist { uri, .. } => format!("artist:{uri}"),
             Library(i) => format!("library:{}", i.uri),
             Details(u, ..) => format!("details:{u}"),
@@ -268,36 +271,15 @@ impl Desk {
         ctx.request_repaint()
     }
 
-    /// Opens the profile details dialog for the listener's own profile.
-    pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
-        let mut data = None;
-        for page in self.pages.values() {
-            match page.as_ref() {
-                Page::User(u) if u.is_current_user || u.username == username => {
-                    data = Some((u.display_name.clone(), u.image.clone()));
-                    break;
-                }
-                Page::Profile(u) if u.username == username || u.username.is_empty() => {
-                    data = Some((u.display_name.clone(), u.avatar.clone()));
-                    break;
-                }
-                _ => {}
-            }
-        }
-        let (display, avatar) = data.unwrap_or_default();
-        let name = if display.is_empty() { username.to_string() } else { display };
-        self.popup(
-            ctx,
-            ProfileEdit {
-                username: username.strip_prefix("spotify:user:").unwrap_or(username).to_string(),
-                name: name.clone(),
-                original: name,
-                avatar,
-                saving: false,
-                error: false,
-            },
-        );
+    /// Opens the playlist picker for a track above `anchor`.
+    pub fn add_to_playlist(&mut self, ctx: &mut Context, track: Track, anchor: Rect) {
+        self.popup(ctx, AddTo(Box::new(track.clone())));
+        let pick = Submenu::Pick(PickState::new(track));
+        let size = self.submenu_size(ctx, &pick);
+        self.v.submenu_pos = vec2(anchor.right() - size.x, anchor.top() - 12. - size.y);
+        self.v.submenu = Some(pick);
     }
+
     fn options(&self, m: &Menu, ctx: &Context) -> Vec<Entry> {
         let mut list = Vec::new();
         match m {
@@ -1019,7 +1001,8 @@ impl Desk {
             }
             return;
         }
-        if !closing && escape && self.v.submenu.is_some() {
+        let picker_only = matches!(m, AddTo(_));
+        if !closing && escape && self.v.submenu.is_some() && !picker_only {
             self.v.submenu = None;
             self.v.submenu_time = ctx.time;
             escape = false;
@@ -1028,7 +1011,9 @@ impl Desk {
         }
         let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | ProfileEdit { .. });
         let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
-        let area = if dialog {
+        let area = if picker_only {
+            Rect::from_min_size(self.v.submenu_pos, Vec2::ZERO)
+        } else if dialog {
             Rect::from_center_size(ctx.screen.center(), vec2(w, h))
         } else {
             Rect::from_min_size(self.v.menu_pos, vec2(w, h)).clamp_inside(ctx.screen.shrink(12.))
@@ -1066,15 +1051,13 @@ impl Desk {
         let mut plain_hover = false;
         let offset = 1. - presence;
         let panel_rect = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
-        if dialog {
-            ctx.clear_focus_list();
-        }
-        Panel::new(("options", self.v.menu_time.to_bits()), panel_rect)
+        let options = Panel::new(("options", self.v.menu_time.to_bits()), panel_rect)
             .presence(1. - offset)
             .order(Order::Popup)
             .padding(pad)
-            .corner(if dialog { 24. } else { 22. })
-            .show(ctx, |ui| {
+            .corner(if dialog { 24. } else { 22. });
+        if !picker_only {
+            options.show(ctx, |ui| {
                 if closing || close {
                     freeze_menu(ui);
                 }
@@ -1326,6 +1309,7 @@ impl Desk {
                     }
                 }
             });
+        }
         if let Some((kind, anchor)) = open_sub {
             if !submenu
                 .as_ref()

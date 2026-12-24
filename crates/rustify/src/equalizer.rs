@@ -454,29 +454,147 @@ impl Desk {
                 self.connect.refresh();
                 self.v.pane = Pane::Connect;
             }
-        } else if !tiny {
-            let hint_text = if self.v.eq.response {
-                tr("Frequency response   ·   Includes preamp gain")
-            } else if narrow && !manual {
-                tr("Automatic gain compensation")
-            } else if narrow {
-                tr("Adjust gain in 0.5 dB steps")
-            } else if self.extra.eq_pro {
-                tr("12 bands   ·   Drag to adjust   ·   Double-click to reset   ·   Arrow keys for fine tuning")
+            self.extra.eq_preamp =
+                (!auto).then(|| self.v.eq.manual.unwrap_or((amp * 2.).round() * 0.5));
+            self.extra.eq_name = None;
+            self.extra.eq_preset = EQ_CUSTOM;
+        }
+        text(
+            ui,
+            sub(foot, 52., 0., 128., 36.),
+            tr("Auto preamp"),
+            14.,
+            Weight::Semibold,
+            WHITE,
+        );
+        let value = self.extra.eq_preamp.unwrap_or(amp);
+        center(
+            ui,
+            sub(foot, 166., 0., 83., 36.),
+            &db(value),
+            14.,
+            Weight::Semibold,
+            accent_color(),
+        );
+        if !auto {
+            let r = if narrow {
+                sub(foot, 0., 40., w, 34.)
             } else {
                 tr("6 bands   ·   Drag to adjust   ·   Double-click to reset")
             };
-            text(ui, hint, hint_text, 12.5, Weight::Regular, MUTED);
+            let mut v = value;
+            let response = ui.in_rect("eq-trim", r, |ui| {
+                ui.add(
+                    Slider::new(&mut v, -18.0..=6.)
+                        .width(r.width())
+                        .scale(0.76)
+                        .step(0.5)
+                        .tint(accent_color()),
+                )
+            });
+            held |= response.held;
+            if response.changed() {
+                self.extra.eq_preamp = Some(v);
+                self.extra.eq_name = None;
+                self.extra.eq_preset = EQ_CUSTOM;
+            }
         }
-        if chip(ui, "eq-response", sub(b, response_x, 0., response_w, 30.), response_label, 13., self.v.eq.response) {
+        let fx_top = 386. + dy + if narrow { 41. } else { 0. };
+        let fx = sub(card, 16., fx_top, w, 36.);
+        text(
+            ui,
+            sub(fx, 2., 0., 74., 36.),
+            tr("Effect"),
+            14.,
+            Weight::Semibold,
+            WHITE,
+        );
+        let combo_w = (w * 0.32).clamp(170., 236.);
+        let mut fx_idx = EqEffect::from_index(self.extra.eq_effect as usize).index();
+        let names: Vec<&str> = EqEffect::ALL.iter().map(|e| tr(e.label())).collect();
+        let picked_fx = ui.in_rect("eq-effect", sub(fx, 76., 0., combo_w, 34.), |ui| {
+            ComboBox::new(&mut fx_idx, &names)
+                .width(combo_w)
+                .max_height((ui.ctx.screen.height() * 0.48).min(368.))
+                .show(ui)
+        });
+        if picked_fx {
+            self.extra.eq_effect = EqEffect::ALL[fx_idx.min(EqEffect::ALL.len() - 1)].index() as u8;
+        }
+        if w > 600. {
+            let selected_fx = EqEffect::from_index(self.extra.eq_effect as usize);
+            let hint = match selected_fx {
+                EqEffect::None => tr("Optional sound effect"),
+                EqEffect::Underwater => tr("Steady muffled low-pass, deep underwater tone"),
+                EqEffect::UnderwaterWave => tr("Muffled low-pass with slow underwater drift"),
+                EqEffect::LoFi => tr("Band-limited, crunchy lo-fi texture"),
+                EqEffect::Telephone => tr("Narrow band and saturation like a phone call"),
+                EqEffect::Echo => tr("Slapback echo with soft feedback"),
+                EqEffect::Chorus => tr("Shimmering modulated stereo delay"),
+                EqEffect::Reverb => tr("Cavernous reverb tail"),
+            };
+            let hint_color = if selected_fx != EqEffect::None && self.extra.eq_enabled {
+                accent_color()
+            } else {
+                MUTED
+            };
+            text(
+                ui,
+                sub(
+                    fx,
+                    76. + combo_w + 14.,
+                    0.,
+                    (w - combo_w - 106.).max(0.),
+                    36.,
+                ),
+                hint,
+                12.5,
+                Weight::Medium,
+                hint_color,
+            );
+        }
+        let response_label = if self.v.eq.response {
+            tr("Edit bands")
+        } else {
+            tr("Response")
+        };
+        let response_w = (ui.ctx.measure(response_label, 14., Weight::Semibold).x + 34.).max(111.);
+        if pill(
+            ui,
+            "eq-response",
+            sub(card, width - 17. - response_w, card.height() - 40., response_w, 32.),
+            response_label,
+            None,
+            self.v.eq.response,
+        ) {
             self.v.eq.response ^= true;
             self.v.eq.levels.clear();
             ui.ctx.request_repaint();
         }
-        if chip(ui, "eq-spectrum", sub(b, spectrum_x, 0., spectrum_w, 30.), spectrum_label, 13., spectrum) {
-            self.extra.eq_no_spectrum = spectrum;
-            self.v.eq.levels.clear();
-            persist = true;
+        let note = if self.v.eq.response {
+            tr("Frequency response   ·   Includes preamp gain")
+        } else if narrow && auto {
+            tr("Automatic gain compensation")
+        } else if narrow {
+            tr("Adjust gain in 0.5 dB steps")
+        } else if self.extra.eq_pro {
+            tr("12 bands   ·   Drag to adjust   ·   Double-click to reset   ·   Arrow keys for fine tuning")
+        } else {
+            tr("6 bands   ·   Drag to adjust   ·   Double-click to reset")
+        };
+        let footer = sub(card, 18., card.height() - 35., w - 122., 23.);
+        if !self.extra.eq_no_spectrum && self.remote_target().is_some() {
+            let hint = if narrow {
+                tr("Spectrum: select Rustify in Connect")
+            } else {
+                tr("To see the live spectrum, select Rustify in Connect")
+            };
+            if link_text_ex(ui, "eq-connect", footer, hint, 12.5, Weight::Medium, accent_color()).0 {
+                self.connect.refresh();
+                self.v.pane = Pane::Connect;
+            }
+        } else {
+            text(ui, footer, note, 12.5, Weight::Regular, MUTED);
         }
 
         let b = line(352. + view, 36.);
@@ -641,10 +759,80 @@ impl Desk {
     /// White is what you set, violet is what plays.
     fn chart(&mut self, ui: &mut Ui, a: Rect, cfg: &mut EqConfig, dim: f32, held: &mut bool) -> bool {
         let indices: &[usize] = if self.extra.eq_pro { &ALL } else { &BASIC };
-        let graph = sub(a, 32., 24., a.width() - 32., 156.);
-        self.live_bars(ui, graph, indices);
-        for (label, y) in [("dB", graph.top() - 24.), ("Hz", graph.bottom() + 6.)] {
-            text(ui, rect(a.left(), y, 32., 20.), label, 12., Weight::Medium, MUTED);
+        let count = indices.len();
+        let graph = sub(a, 36., 43., a.width() - 47., 149.);
+        let dx = graph.width() / count as f32;
+        let mid = graph.center().y;
+        let scale = graph.height() / (2. * EQ_MAX_DB);
+        let mut changed = false;
+        let mut points = [Vec2::ZERO; 12];
+        let mut hover = [0.; 12];
+        let mut p = ui.painter();
+        p.gradient(
+            a,
+            17.,
+            Color::hex(0x12122c).fade(0.54),
+            Color::black(0.22),
+            vec2(0., 1.),
+        );
+        p.stroke(a, 17., 1., Color::white(0.076));
+        // Connect reports remote playback progress but supplies no audio samples.
+        let live = !self.extra.eq_no_spectrum
+            && self.remote_target().is_none()
+            && self.audio.is_playing()
+            && graph.intersects(&ui.clip);
+        if live {
+            let period = if self.extra.eco || self.extra.reduce {
+                0.085
+            } else {
+                0.033
+            };
+            let t = ui.ctx.time;
+            let bars = (((graph.width() / 8.) as usize).clamp(36, 132) / count) * count;
+            if t - self.v.eq.sampled >= period || self.v.eq.levels.len() != bars {
+                let edges: Vec<_> = (0..=bars)
+                    .map(|k| {
+                        if self.v.eq.response {
+                            log_hz(k as f32 / bars as f32)
+                        } else {
+                            frequency(indices, k as f32 * count as f32 / bars as f32 - 0.5)
+                        }
+                    })
+                    .collect();
+                self.v.eq.levels.resize(bars, 0.);
+                self.v
+                    .eq
+                    .spectrum
+                    .get_or_insert_with(Default::default)
+                    .read(self.player.equalizer(), &edges, &mut self.v.eq.levels);
+                self.v.eq.sampled = t;
+            }
+            ui.ctx.request_repaint_after(Duration::from_secs_f64(
+                (period - (t - self.v.eq.sampled)).max(0.001),
+            ));
+            let step = graph.width() / bars as f32;
+            let mut p = ui.painter();
+            for (i, &v) in self.v.eq.levels.iter().enumerate() {
+                if v < 0.015 {
+                    continue;
+                }
+                let h = graph.height() * v;
+                let b = rect(
+                    graph.left() + (i as f32 + 0.14) * step,
+                    graph.bottom() - h,
+                    step * 0.72,
+                    h,
+                );
+                p.gradient(
+                    b,
+                    Corner::Capsule,
+                    tint(i as f32 / bars as f32).fade(0.23 * dim),
+                    accent_color().fade(0.025),
+                    vec2(0., 1.),
+                );
+            }
+        } else {
+            self.v.eq.levels.clear()
         }
         if self.v.eq.response {
             let rate = self.player.equalizer().sample_rate();
