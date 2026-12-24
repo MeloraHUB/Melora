@@ -23,7 +23,7 @@ platforms:
 
 apps:
   melora:
-    command: bin/Rustify
+    command: bin/Melora
     extensions: [gnome]
     common-id: io.github.davidonchik.Rustify
     desktop: usr/share/applications/io.github.davidonchik.Rustify.desktop
@@ -82,6 +82,6 @@ parts:
         "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/melora.svg"
       install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
       if [ -f crates/rustify-core/src/playplay/data/NOTICE.md ]; then
-        install -Dm644 crates/melora-core/src/playplay/data/NOTICE.md \
+        install -Dm644 crates/rustify-core/src/playplay/data/NOTICE.md \
           "$CRAFT_PART_INSTALL/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
       fi
