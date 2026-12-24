@@ -3,6 +3,10 @@ use rustify_player::{EqConfig, EqEffect, Spectrum, BASIC, PRO_FREQ};
 use serde::{Deserialize, Serialize};
 
 const DETAIL: [usize; 6] = [0, 2, 4, 6, 9, 10];
+fn tint(position: f32) -> Color {
+    accent_color().lerp(SPOTIFY_GREEN, position.clamp(0.0, 1.0))
+}
+
 
 /// Accepts the numeric effect index written by current builds, effect names,
 /// and the legacy boolean `eq_underwater`/`underwater` field where `true`
