@@ -208,8 +208,8 @@ jobs:
           cargo build --locked --release --target aarch64-apple-darwin --workspace
           mkdir -p dist/mac
           lipo -create -output dist/mac/Melora \
-            target/x86_64-apple-darwin/release/melora \
-            target/aarch64-apple-darwin/release/melora
+            target/x86_64-apple-darwin/release/Melora \
+            target/aarch64-apple-darwin/release/Melora
           lipo -create -output dist/mac/melora-cli \
             target/x86_64-apple-darwin/release/melora-cli \
             target/aarch64-apple-darwin/release/melora-cli
