@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -28,18 +28,6 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
-      - name: Commit refreshed lockfile for the Android import
-        if: runner.os == 'Linux' && github.event_name == 'pull_request' && github.head_ref == 'android-port/pr-114'
-        run: |
-          if ! git diff --quiet -- Cargo.lock; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add Cargo.lock
-            git commit -m "chore: sync Cargo.lock with Melora workspace"
-            git push origin "HEAD:$GITHUB_HEAD_REF"
-          fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux dependencies
@@ -49,15 +37,6 @@ jobs:
           sudo apt-get install -y -qq pkg-config libasound2-dev libssl-dev \
             libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev \
             libzstd-dev zlib1g-dev
-      - name: Resolve Cargo.lock after workspace changes
-        shell: bash
-        run: cargo metadata --format-version 1 > /dev/null
-      - name: Upload resolved Cargo.lock
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
-        with:
-          name: resolved-cargo-lock
-          path: Cargo.lock
       - name: Test
         run: cargo test --locked --workspace
       - name: Build release
@@ -73,19 +52,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
-            ndk;29.0.14206865
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: aarch64-linux-android
