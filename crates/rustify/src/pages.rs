@@ -189,6 +189,7 @@ impl Desk {
         let covers = matches!((route, p), (Route::Home(_), _) | (_, Some(Page::Library(_) | Page::Search(..) | Page::Recent(_) | Page::Browse(_) | Page::User(_) | Page::Cards(_))));
         let draw = |ui: &mut Ui| match (route, p) {
             (Route::Settings, _) => self.settings(ui),
+            (Route::Downloads, _) => self.downloads_page(ui),
             (Route::Home(id), _) => self.home(ui, route, id, p),
             (_, None) => self.pending(ui, route),
             (Route::Recents(from), Some(Page::Recent(r))) => self.recents(ui, *from, r),
