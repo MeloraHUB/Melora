@@ -584,6 +584,8 @@ impl Desk {
                                         &old_route,
                                         old_page.as_deref(),
                                         body.translate(vec2(old_dx, old_dy)),
+                                        (0., 0.),
+                                        (28., 72.),
                                     );
                                     self.v.rendering_old = false;
                                 });
@@ -598,7 +600,14 @@ impl Desk {
                 ui.opacity = (1. - t) * chrome * slide_a * page_in * lang_alpha;
                 let route = self.route.clone();
                 let area = body.translate(vec2(new_dx, new_dy + lang_slide));
-                let page_scroll = self.page_view(ui, &route, p.as_deref(), area);
+                let page_scroll = self.page_view(
+                    ui,
+                    &route,
+                    p.as_deref(),
+                    area,
+                    (0., 0.),
+                    (28., 72.),
+                );
                 ui.opacity = 1.;
                 self.draw_cover_morph(ui, body, p.is_some(), page_scroll);
             });
