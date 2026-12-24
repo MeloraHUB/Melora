@@ -164,8 +164,6 @@ jobs:
 
   macos:
     needs: version
-    # macOS packaging is best-effort and must not block core releases.
-    continue-on-error: true
     runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
@@ -241,7 +239,7 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap, android]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
