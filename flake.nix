@@ -76,7 +76,7 @@
           meta = with lib; {
             description = "Independent native Spotify client with a Liquid Glass UI";
             homepage = "https://github.com/MeloraHUB/Melora";
-            license = licenses.mit;
+            license = with licenses; [ mit cc-by-nc-sa-40 ];
             platforms = platforms.linux;
             mainProgram = "melora";
           };
@@ -95,14 +95,14 @@
         in {
           default = {
             type = "app";
-            program = "${rustify}/bin/Melora";
+            program = "${melora}/bin/melora";
           };
         });
 
       devShells = forAllSystems (system:
         let
           pkgs = pkgsFor system;
-          rustify = meloraFor system;
+          melora = meloraFor system;
         in {
           default = pkgs.mkShell {
             inputsFrom = [ melora ];
