@@ -777,112 +777,26 @@ impl Desk {
         let cols = ((w + gap) / (wish + gap)).round().max(2.) as usize;
         let z = (w + gap) / cols as f32 - gap;
         for (n, b) in cells(ui, items.len(), cols, vec2(gap, gap + 2.), z + 46.) {
-            let i = &items[n];
-            if i.kind != LibraryKind::Folder {
-                self.tile(ui, ("tile", &i.uri), b, &item_card(i), Menu::library_item(i));
+            let item = &items[n];
+            if item.kind != LibraryKind::Folder {
+                self.tile(ui, ("tile", &item.uri), b, &item_card(item), Menu::library_item(item));
                 continue;
             }
-            let title = item_title(&i.uri, &i.name);
-            let (r, h) = hit(ui, ("tile", &i.uri), b, title);
-            self.v.right_targets.push((b, Menu::library_item(i)));
+            let title = item_title(&item.uri, &item.name);
+            let (response, hover) = hit(ui, ("tile", &item.uri), b, title);
+            self.v.right_targets.push((b, Menu::library_item(item)));
             folder_art(ui, sub(b, 0., 0., z, z));
-            text(ui, sub(b, 1., z + 7., z - 2., 21.), title, 14.5, Weight::Semibold, WHITE.lerp(accent_color(), h));
-            text(ui, sub(b, 1., z + 27., z - 2., 19.), &item_line(i), 13., Weight::Regular, MUTED);
-            if r.clicked() {
-                self.go(Route::Library(i.uri.clone()))
-            } else if r.secondary_clicked {
-                self.popup(ui.ctx, Menu::library_item(i))
+            text(ui, sub(b, 1., z + 7., z - 2., 21.), title, 14.5, Weight::Semibold, WHITE.lerp(accent_color(), hover));
+            text(ui, sub(b, 1., z + 27., z - 2., 19.), &item_line(item), 13., Weight::Regular, MUTED);
+            if response.clicked() {
+                self.go(Route::Library(item.uri.clone()));
+            } else if response.secondary_clicked {
+                self.popup(ui.ctx, Menu::library_item(item));
             }
-            ui.painter().fill(b, 14., Color::white(0.035 + h * 0.075));
-            self.cover(
-                ui,
-                sub(b, 9., 8., 53., 53.),
-                &item.art,
-                item.kind == Artist,
-                ic,
-            );
-            text(
-                ui,
-                sub(b, 78., 8., w - 232., 27.),
-                item_title(&item.uri, &item.name),
-                16.,
-                Weight::Semibold,
-                WHITE,
-            );
-            let subtitle = if item.subtitle.is_empty() {
-                label.into()
-            } else {
-                format!("{label}   ·   {}", i18n::label(&item.subtitle))
-            };
-            text(
-                ui,
-                sub(b, 78., 35., w - 232., 24.),
-                &subtitle,
-                14.,
-                Weight::Regular,
-                MUTED,
-            );
-            if item.pinned {
-                ui.painter()
-                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, accent_color())
-            }
-            let u = match item.kind {
-                LikedSongs => LIKED,
-                YourEpisodes => "spotify:playlist:37i9dQZF1FgnTBfUlzkeKt",
-                _ => &item.uri,
-            };
-            if item.kind != Folder {
-                let pb = sub(b, w - 100., 16., 37., 37.);
-                if interactive {
-                    if play(ui, ("libplay", &item.uri), pb, self.playing(u), false) {
-                        self.play_route(ui.ctx, Route::item(u))
-                    }
-                } else {
-                    ui.painter().fill(pb, Corner::Capsule, Color::white(0.13));
-                    ui.painter().icon(pb.center(), 18., Icon::Play, INK);
-                }
-            }
-            if interactive {
-                if secondary
-                    || icon(
-                        ui,
-                        ("libmore", &item.uri),
-                        sub(b, w - 53., 14., 41., 41.),
-                        Icon::Ellipsis,
-                        tr("Options"),
-                        false,
-                    )
-                {
-                    self.popup(ui.ctx, Menu::library_item(item))
-                }
-                if clicked {
-                    if item.kind == Folder {
-                        self.go(Route::Library(u.into()))
-                    } else {
-                        self.open(ui.ctx, u)
-                    }
-                }
-            } else {
-                ui.painter().icon(
-                    sub(b, w - 53., 14., 41., 41.).center(),
-                    20.,
-                    Icon::Ellipsis,
-                    MUTED,
-                );
-            }
-            ui.opacity = base_alpha;
-        }
-        let any_visible = next_slot > 0 || rows.iter().any(|(_, _, vis, _)| *vis > 0.01);
-        if !any_visible {
-            empty(
-                ui,
-                Icon::Library,
-                tr("Nothing saved here yet"),
-                tr("Find something you like in Search."),
-            )
         }
     }
-    pub fn current(&self, u: &str) -> bool {
+
+pub fn current(&self, u: &str) -> bool {
         self.audio.now_playing.as_ref().is_some_and(|t| t.uri == u)
     }
     pub fn playing(&self, u: &str) -> bool {
@@ -907,191 +821,16 @@ impl Desk {
         }
     }
     pub fn selected_tracks_in(&self, list: &Rows) -> Vec<Track> {
-        if self.v.selected_tracks.is_empty() {
-            return Vec::new();
-        }
-        let w = ui.available_width();
-        let album = w > 680.
-            && !u.starts_with("spotify:album:")
-            && ts
-                .iter()
-                .take(30)
-                .any(|t| t.album.as_ref().is_some_and(|al| !al.name.is_empty()));
-        let has_plays = ts.iter().any(|t| t.playcount.is_some());
-        let plays = has_plays && if album { w >= 900. } else { w >= 700. };
-        let liked_page = u == LIKED || u == LIKED_SONGS_URI;
-        let added = liked_page && w > 820.;
-        const DATE_W: f32 = 150.;
-        let date_x = w - 164. - 12. - DATE_W;
-        let title_w = if album {
-            (w * if added { 0.38 } else { 0.43 } - 36.).max(120.)
-        } else {
-            w - 267. - if plays { 151. } else { 0. }
-        };
-        let head = row(ui, 28.);
-        text(
-            ui,
-            sub(head, 14., 0., 20., 28.),
-            "#",
-            14.,
-            Weight::Medium,
-            FAINT,
-        );
-        text(
-            ui,
-            sub(head, 46., 0., 160., 28.),
-            tr("Title"),
-            14.,
-            Weight::Medium,
-            FAINT,
-        );
-        if album {
-            text(
-                ui,
-                sub(head, title_w + 119., 0., 120., 28.),
-                tr("Album"),
-                14.,
-                Weight::Medium,
-                FAINT,
-            )
-        }
-        if added {
-            text(
-                ui,
-                sub(head, date_x, 0., DATE_W, 28.),
-                tr("Date added"),
-                14.,
-                Weight::Medium,
-                FAINT,
-            );
-        }
-        if plays {
-            center(
-                ui,
-                sub(head, w - 302., 0., 126., 28.),
-                tr("Plays"),
-                14.,
-                Weight::Medium,
-                FAINT,
-            );
-        }
-        ui.painter().icon(
-            vec2(head.right() - 84., head.center().y),
-            16.,
-            Icon::Clock,
-            FAINT,
-        );
-        ui.painter().fill(
-            rect(head.left(), head.bottom(), w, 1.),
-            0.,
-            Color::white(0.1),
-        );
-        let len = order.map_or(ts.len(), |o| o.len().min(ts.len()));
-        let n = limit.unwrap_or(len).min(len);
-        let area = row(ui, 60. * n as f32);
-        let first = ((ui.clip.top() - area.top()) / 60.).floor().max(0.) as usize;
-        let last = (((ui.clip.bottom() - area.top()) / 60.).ceil().max(0.) as usize).min(n);
-        for i in first..last {
-            let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
-            let t = &ts[src];
-            let b = sub(area, 0., 60. * i as f32, w, 58.);
-            let id = ui.make_id(("track", limit, i, &t.uri));
-            let source = editable.and_then(|l| {
-                l.uids
-                    .get(src)
-                    .filter(|x| !x.is_empty())
-                    .map(|x| (u.to_owned(), x.clone()))
-            });
-            self.v
-                .right_targets
-                .push((b, Menu::track(t.clone(), source.clone())));
-            let (r, _) = hit(ui, id, b, &t.title);
-            let on = self.current(&t.uri);
-            let inside = r.hovered
-                || ui
-                    .ctx
-                    .input
-                    .pointer
-                    .is_some_and(|p| b.contains(p) && ui.clip.contains(p));
-            let hover = ui
-                .ctx
-                .animate_bool(id.with("row-hover"), inside, Tuning::new(0.26, 1.0));
-            let active = ui
-                .ctx
-                .animate_bool(id.with("row-active"), on, Tuning::new(0.34, 1.0));
-            ui.painter().fill(
-                b,
-                13.,
-                Color::white(0.075 * hover).lerp(accent_color().fade(0.115), active),
-            );
-            let index = sub(b, 0., 0., 39., 58.);
-            let vis = hover.max(active).clamp(0., 1.);
-            if vis > 0.01 {
-                ui.painter().icon(
-                    index.center(),
-                    18.,
-                    if on && self.audio.is_playing() {
-                        Icon::Pause
-                    } else {
-                        Icon::Play
-                    },
-                    accent_color().fade(vis),
-                );
-            }
-            if vis < 0.99 {
-                center(
-                    ui,
-                    index,
-                    &(i + 1).to_string(),
-                    15.,
-                    Weight::Regular,
-                    MUTED.fade(1. - vis),
-                );
-            }
-            self.cover(ui, sub(b, 44., 7., 44., 44.), &t.art, false, Icon::Music);
-            text(
-                ui,
-                sub(b, 102., 4., title_w, 26.),
-                item_title(&t.uri, &t.title),
-                15.5,
-                Weight::Semibold,
-                WHITE.lerp(accent_color(), active),
-            );
-            let artist_x = if t.explicit {
-                102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
-            } else {
-                102.
-            };
-            let artists = sub(b, artist_x, 29., (title_w - (artist_x - 102.)).max(20.), 22.);
-            let mut artist_targets = Vec::new();
-            let artist_hit = artist_links(
-                ui,
-                id.with("artists"),
-                artists,
-                &t.artists,
-                &t.artist_names,
-                14.5,
-                Weight::Regular,
-                MUTED,
-                &mut artist_targets,
-            );
-            for (rect, artist) in artist_targets {
-                self.v.right_targets.push((rect, Menu::artist(artist)));
-            }
-            let mut artist_menu = false;
-            if let Some(hit) = artist_hit {
-                if hit.secondary {
-                    self.popup(ui.ctx, Menu::artist(hit.artist));
-                    artist_menu = true;
-                } else {
-                    self.open(ui.ctx, &hit.artist.uri);
-                }
-            }
-        }
-        out
+        if self.v.selected_tracks.is_empty() { return Vec::new(); }
+        let len = list.order.map_or(list.tracks.len(), |order| order.len().min(list.tracks.len()));
+        (0..list.limit.min(len)).filter_map(|index| {
+            let source = list.order.map_or(index, |order| order.get(index).copied().unwrap_or(index));
+            let track = list.tracks.get(source)?;
+            self.v.selected_tracks.contains(&track.uri).then(|| track.clone())
+        }).collect()
     }
 
-    fn clear_track_selection(&mut self) {
+fn clear_track_selection(&mut self) {
         self.v.selecting = false;
         self.v.selected_tracks.clear();
         self.v.selection_uri.clear();
@@ -2077,7 +1816,6 @@ impl Desk {
         }
         if self.setting_switch(ui, tr("Same volume for all songs"), !self.extra.uneven) {
             self.extra.uneven ^= true;
-            rustify_player::set_normalization(!self.extra.uneven);
             self.save()
         }
         if self.setting_switch(ui, tr("Media keys"), !self.extra.no_keys) {
