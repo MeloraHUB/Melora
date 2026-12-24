@@ -580,8 +580,14 @@ impl Desk {
         }
     }
     pub fn go(&mut self, r: Route) {
-        if r.uri() == rustify_core::dj::URI {
-            self.open_dj();
+        if rustify_core::dj::is_uri(r.uri()) {
+            if self.dj.open {
+                self.dj.open = false;
+                self.dj.editing = false;
+                self.v.menu = None;
+            } else {
+                self.open_dj();
+            }
             return;
         }
         if r != self.route {
@@ -796,7 +802,7 @@ impl Desk {
     }
     pub fn open(&mut self, ctx: &mut Context, u: &str) {
         if rustify_core::dj::is_uri(u) {
-            self.open_dj_checked(ctx);
+            self.toggle_dj(ctx);
         } else if let Some(r) = Route::link(u) {
             self.go(r)
         } else if u == LOCAL {
