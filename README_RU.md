@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <strong>Независимый нативный клиент Spotify на Rust — с собственным движком воспроизведения, каталогом и интерфейсом Liquid Glass.</strong>
+  <strong>Кроссплатформенный музыкальный плеер на Rust с нативными приложениями для Windows, Linux, macOS и Android.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Последний релиз"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="Лицензия MIT"></a>
   <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
@@ -80,6 +80,15 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
       <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/Melora-0.1.8-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS (DMG)"></a>
       <br><br>
       <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/android.svg" width="60" alt=""><br>
+      <strong>Android</strong><br>
+      <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.apk"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Android"></a>
+      <br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest/download/app-release.aab">Пакет для Google Play (AAB)</a>
     </td>
     <td align="center" valign="top" width="40%">
       <br>
