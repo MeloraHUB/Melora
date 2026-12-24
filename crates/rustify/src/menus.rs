@@ -295,6 +295,36 @@ impl Desk {
         self.v.submenu = Some(pick);
     }
 
+pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
+        let mut data = None;
+        for page in self.pages.values() {
+            match page.as_ref() {
+                Page::User(u) if u.is_current_user || u.username == username => {
+                    data = Some((u.display_name.clone(), u.image.clone()));
+                    break;
+                }
+                Page::Profile(u) if u.username == username || u.username.is_empty() => {
+                    data = Some((u.display_name.clone(), u.avatar.clone()));
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let (display, avatar) = data.unwrap_or_default();
+        let name = if display.is_empty() { username.to_string() } else { display };
+        self.popup(
+            ctx,
+            ProfileEdit {
+                username: username.strip_prefix("spotify:user:").unwrap_or(username).to_string(),
+                name: name.clone(),
+                original: name,
+                avatar,
+                saving: false,
+                error: false,
+            },
+        );
+    }
+
     fn options(&self, m: &Menu, ctx: &Context) -> Vec<Entry> {
         let mut list = Vec::new();
         match m {
