@@ -1,10 +1,10 @@
-name: rustify
-title: Rustify
+name: melora
+title: Melora
 base: core24
 version: '0.1.8'
 summary: Independent Spotify client with Liquid Glass UI
 description: |
-  Rustify is an independent native Spotify client written in Rust with its
+  Melora is an independent native Spotify client written in Rust with its
   own playback engine, catalog, and Liquid Glass interface.
 
   It supports browsing, search, library, playlists, queue/autoplay, lyrics,
@@ -13,35 +13,35 @@ description: |
 grade: stable
 confinement: strict
 license: MIT AND CC-BY-NC-SA-4.0
-website: https://github.com/Davidonchik/rustify
-source-code: https://github.com/Davidonchik/rustify
-issues: https://github.com/Davidonchik/rustify/issues
+website: https://github.com/Davidonchik/melora
+source-code: https://github.com/Davidonchik/melora
+issues: https://github.com/Davidonchik/melora/issues
 platforms:
   amd64:
     build-on: [amd64]
     build-for: [amd64]
 
 apps:
-  rustify:
-    command: bin/Rustify
+  melora:
+    command: bin/Melora
     extensions: [gnome]
-    common-id: io.github.davidonchik.Rustify
-    desktop: usr/share/applications/io.github.davidonchik.Rustify.desktop
+    common-id: app.melora.music
+    desktop: usr/share/applications/app.melora.music.desktop
     plugs:
       - network
       - audio-playback
       - home
       - removable-media
       - mpris
-  rustify-cli:
-    command: bin/rustify-cli
+  melora-cli:
+    command: bin/melora-cli
     plugs:
       - network
       - home
       - removable-media
 
 parts:
-  rustify:
+  melora:
     plugin: rust
     source: .
     rust-channel: stable
@@ -71,17 +71,17 @@ parts:
       - libgcc-s1
     override-build: |
       craftctl default
-      install -Dm755 "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/bin/Rustify"
-      install -Dm755 "$CRAFT_PART_INSTALL/rustify-cli" "$CRAFT_PART_INSTALL/bin/rustify-cli"
-      rm -f "$CRAFT_PART_INSTALL/Rustify" "$CRAFT_PART_INSTALL/rustify-cli"
-      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.desktop \
-        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.davidonchik.Rustify.desktop"
-      install -Dm644 packaging/linux/io.github.davidonchik.Rustify.metainfo.xml \
-        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.davidonchik.Rustify.metainfo.xml"
-      install -Dm644 assets/rustify_logo.png \
-        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/io.github.davidonchik.Rustify.png"
-      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/rustify/LICENSE"
-      if [ -f crates/rustify-core/src/playplay/data/NOTICE.md ]; then
-        install -Dm644 crates/rustify-core/src/playplay/data/NOTICE.md \
-          "$CRAFT_PART_INSTALL/usr/share/doc/rustify/PLAYPLAY_NOTICE.md"
+      install -Dm755 "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/bin/Melora"
+      install -Dm755 "$CRAFT_PART_INSTALL/melora-cli" "$CRAFT_PART_INSTALL/bin/melora-cli"
+      rm -f "$CRAFT_PART_INSTALL/Melora" "$CRAFT_PART_INSTALL/melora-cli"
+      install -Dm644 packaging/linux/app.melora.music.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/app.melora.music.desktop"
+      install -Dm644 packaging/linux/app.melora.music.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/app.melora.music.metainfo.xml"
+      install -Dm644 assets/melora_logo.png \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/app.melora.music.png"
+      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
+      if [ -f crates/melora-core/src/playplay/data/NOTICE.md ]; then
+        install -Dm644 crates/melora-core/src/playplay/data/NOTICE.md \
+          "$CRAFT_PART_INSTALL/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
       fi
