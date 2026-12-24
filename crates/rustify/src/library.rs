@@ -1649,7 +1649,10 @@ impl Desk {
                 }
             }
         }
-        let mut seen: HashSet<String> = exported.iter().map(|track| track.uri.clone()).collect();
+        let mut seen: HashSet<String> = self.downloads.playlists.values()
+            .flat_map(|playlist| playlist.tracks.iter().map(|track| track.uri.clone()))
+            .collect();
+        seen.extend(exported.iter().map(|track| track.uri.clone()));
         for track in standalone {
             if seen.insert(track.uri.clone()) {
                 exported.push(track);
