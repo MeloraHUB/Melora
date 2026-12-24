@@ -69,6 +69,13 @@ jobs:
           VERSION="$(sed -n "s/^version: '\([^']*\)'$/\1/p" snap/snapcraft.yaml)"
           grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
           ! grep -R -n -E 'github.com/Davidonchik/rustify/releases|github.com/Davidonchik/rustify/archive' scripts packaging snap
+      - name: Diagnose lockfile drift
+        if: runner.os == 'Linux'
+        run: |
+          cp Cargo.lock "$RUNNER_TEMP/Cargo.lock"
+          cargo metadata --format-version 1 >/dev/null
+          git --no-pager diff -- Cargo.lock
+          cp "$RUNNER_TEMP/Cargo.lock" Cargo.lock
       - name: Verify the committed lockfile and Flatpak source manifest
         if: runner.os == 'Linux'
         run: |
