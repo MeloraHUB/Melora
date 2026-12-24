@@ -147,9 +147,9 @@ fn a_phone_on_its_side_has_its_controls_at_the_right() {
     // The tab bar stands beside the mini player.
     p.tap(785.0, 352.0);
     assert_eq!(p.app.nav.tab, Tab::Library);
-    // The mini-player occupies the left side in landscape. Tap its actual
-    // play control near the right edge, not the label/empty area.
-    p.tap(882.0, 352.0);
+    // The mini-player starts at x=10 and ends before the 320-point tab bar.
+    // Its play target is 48 points wide, 8 points from the right edge.
+    p.tap(535.0, 352.0);
     assert!(p.app.playback.playing && !p.app.nav.player);
     p.tap(200.0, 352.0);
     assert!(p.app.nav.player);
