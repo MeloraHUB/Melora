@@ -24,7 +24,7 @@ def refresh(readme, release, labels=("Setup", "Portable EXE")):
     block = block.replace(previous, version)
 
     # The first Windows link is the main button. Keep the portable link below it.
-    base = f"Rustify-{version}-windows-x86_64"
+    base = f"Melora-{version}-windows-x86_64"
     setup = f"{base}-Setup.exe"
     primary = setup if setup in assets else f"{base}.exe"
     block = re.sub(re.escape(base) + r"(?:-Setup)?\.exe", primary, block, count=1)
