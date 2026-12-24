@@ -181,6 +181,8 @@ pub struct Rustify {
     pub(crate) cache_limit_mb: u32,
     pub(crate) eq_enabled: bool,
     pub(crate) eq_gains: [f32; 6],
+    pub(crate) eq_pro: bool,
+    pub(crate) eq_detail: [f32; 6],
     pub(crate) eq_preset: usize,
     pub(crate) eq_effect: usize,
 }
@@ -280,6 +282,8 @@ impl Rustify {
             cache_limit_mb: saved_settings.cache_limit_mb.unwrap_or(512),
             eq_enabled: saved_settings.eq_enabled.unwrap_or(false),
             eq_gains: saved_settings.eq_gains.unwrap_or([0.0; 6]),
+            eq_pro: saved_settings.eq_pro.unwrap_or(false),
+            eq_detail: saved_settings.eq_detail.unwrap_or([0.0; 6]),
             eq_preset: saved_settings.eq_preset.unwrap_or(0),
             eq_effect: saved_settings.eq_effect.unwrap_or(0),
         };
@@ -388,6 +392,11 @@ impl Rustify {
 
     pub(crate) fn apply_eq(&self) {
         let mut cfg = rustify_audio::eq::EqConfig::basic(self.eq_enabled, self.eq_gains);
+        if self.eq_pro {
+            for (index, gain) in [0usize, 2, 4, 6, 9, 10].into_iter().zip(self.eq_detail) {
+                cfg.gains[index] = gain;
+            }
+        }
         cfg.effect = rustify_audio::eq::EqEffect::from_index(self.eq_effect);
         self.deck.eq().configure(cfg);
     }
