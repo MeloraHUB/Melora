@@ -319,7 +319,7 @@ impl Rustify {
     }
 
     pub fn init_streaming(&mut self, data_dir: PathBuf) {
-        let s = Arc::new(Streaming::new(data_dir));
+        let s = Arc::new(Streaming::new(data_dir, self.cache_limit_mb));
         self.deck.streaming = Some(s.clone());
         self.streaming = Some(s);
     }
