@@ -18,7 +18,7 @@ APP="$OUT/Melora.app"
 rm -rf "$APP" "$OUT/dmg-stage"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-install -m 755 "$BIN" "$APP/Contents/MacOS/Melora"
+install -m 755 "$BIN" "$APP/Contents/MacOS/melora"
 install -m 755 "$CLI" "$APP/Contents/MacOS/melora-cli"
 install -m 644 "$ROOT/assets/melora.icns" "$APP/Contents/Resources/melora.icns"
 install -m 644 "$ROOT/MACOS.md" "$APP/Contents/Resources/README.md" 2>/dev/null || true
@@ -33,7 +33,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleDisplayName</key>
     <string>Melora</string>
     <key>CFBundleExecutable</key>
-    <string>Melora</string>
+    <string>melora</string>
     <key>CFBundleIconFile</key>
     <string>melora.icns</string>
     <key>CFBundleIdentifier</key>
