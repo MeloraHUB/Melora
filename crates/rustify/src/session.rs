@@ -309,7 +309,6 @@ impl Desk {
         player.send(PlayerCommand::SkipDjSpeech(extra.skip_dj_speech));
         player.send(PlayerCommand::SetEpisodeSpeed(extra.episode_speed.unwrap_or(1.)));
         player.equalizer().configure(extra.eq_config());
-        rustify_player::set_normalization(!extra.uneven);
         player.send(PlayerCommand::SetOutput(extra.output.clone()));
         player.set_auto_advance(prefs.auto_advance);
         player.set_blocked_artists(extra.blocked_artists.clone());
@@ -484,11 +483,7 @@ impl Desk {
         }
         self.save();
         if was_search {
-            self.jobs.remove_recent_searches(if removed.is_empty() {
-                vec![uri.to_string()]
-            } else {
-                removed
-            });
+            self.jobs.remove_recent_searches(vec![uri.to_string()]);
         }
     }
     pub fn clear_history(&mut self) {
