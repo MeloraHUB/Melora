@@ -895,7 +895,9 @@ pub struct View {
     pub side_peek: bool,
     pub side_pull: f32,
     /// 0 for the queue, 1 for what was played before.
-    pub queue_tab: usize,
+    pub queue_tab: u8,
+    /// Recents tab shown inside the expanded player drawer.
+    pub history_tab: usize,
     pub queue_tab_at: f64,
     /// Credits of the song in the sidebar, once they are there.
     pub side_credits: (String, Option<TrackCredits>),
