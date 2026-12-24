@@ -1,8 +1,8 @@
-app-id: io.github.davidonchik.Rustify
+app-id: io.github.melorahub.Melora
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
-command: Rustify
+command: melora
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 finish-args:
@@ -17,29 +17,28 @@ finish-args:
   - --filesystem=xdg-music:ro
   - --filesystem=xdg-run/discord-ipc-0
 modules:
-  - name: rustify
+  - name: melora
     buildsystem: simple
     build-options:
       append-path: /usr/lib/sdk/rust-stable/bin
       env:
-        CARGO_HOME: /run/build/rustify/cargo
+        CARGO_HOME: /run/build/melora/cargo
         CARGO_NET_OFFLINE: 'true'
     build-commands:
       - cargo --offline fetch --locked --manifest-path Cargo.toml --verbose
       - cargo --offline build --locked --release --workspace --verbose
-      - install -Dm755 target/release/Rustify /app/bin/Rustify
-      - install -Dm755 target/release/rustify-cli /app/bin/rustify-cli
-      - install -Dm644 io.github.davidonchik.Rustify.desktop /app/share/applications/io.github.davidonchik.Rustify.desktop
-      - install -Dm644 io.github.davidonchik.Rustify.metainfo.xml /app/share/metainfo/io.github.davidonchik.Rustify.metainfo.xml
+      - install -Dm755 target/release/melora /app/bin/melora
+      - install -Dm755 target/release/melora-cli /app/bin/melora-cli
+      - install -Dm644 io.github.melorahub.Melora.desktop /app/share/applications/io.github.melorahub.Melora.desktop
+      - install -Dm644 io.github.melorahub.Melora.metainfo.xml /app/share/metainfo/io.github.melorahub.Melora.metainfo.xml
       - install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg /app/share/icons/hicolor/scalable/apps/melora.svg
-      - install -Dm644 LICENSE /app/share/licenses/io.github.davidonchik.Rustify/LICENSE
-      - install -Dm644 crates/rustify-core/src/playplay/data/NOTICE.md /app/share/licenses/io.github.davidonchik.Rustify/PLAYPLAY_NOTICE.md
+      - install -Dm644 LICENSE /app/share/licenses/io.github.melorahub.Melora/LICENSE
+      - install -Dm644 crates/rustify-core/src/playplay/data/NOTICE.md /app/share/licenses/io.github.melorahub.Melora/PLAYPLAY_NOTICE.md
     sources:
-      - type: git
-        url: https://github.com/Davidonchik/rustify.git
-        tag: v0.1.8
+      - type: dir
+        path: ../..
       - cargo-sources.json
       - type: file
-        path: io.github.davidonchik.Rustify.desktop
+        path: io.github.melorahub.Melora.desktop
       - type: file
-        path: io.github.davidonchik.Rustify.metainfo.xml
+        path: io.github.melorahub.Melora.metainfo.xml
