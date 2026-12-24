@@ -497,6 +497,7 @@ impl Desk {
         let open = route.as_ref().is_some_and(|x| x.uri() == self.route.uri());
         let t = ui.ctx.animate_bool(id.with("on"), open, Tuning::SNAP);
         let plays = self.audio.is_context_active(route.as_ref().map_or(&i.uri, |r| r.uri()));
+        let downloaded = i.kind == LibraryKind::Album && self.downloads.get(&i.uri).is_some();
         let flat = css::spotify();
         ui.painter().fill(c, if flat { 6. } else { 12. }, Color::white(0.14 * t + 0.07 * h * (1. - t)));
         let color = if plays { accent_color() } else { WHITE };
@@ -522,24 +523,42 @@ impl Desk {
                 self.item_art(ui, sub(c, 8., mid - z * 0.5, z, z), i);
                 let w = c.width() - x - if plays { 32. } else { 8. };
                 // Without a second line the name sits in the middle.
-                let y = if line.is_empty() && !i.pinned { mid - 11. } else { mid - 19. };
+                let y = if line.is_empty() && !i.pinned && !downloaded { mid - 11. } else { mid - 19. };
                 text(ui, sub(c, x, y, w, 21.), display, name, weight, color);
-                let pin = if i.pinned { 16. } else { 0. };
+                let mut badge = 0.;
                 if i.pinned {
-                    ui.painter().icon(vec2(c.left() + x + 6., c.top() + mid + 10.), 13., Icon::Pin, accent_color())
+                    ui.painter().icon(vec2(c.left() + x + 6., c.top() + mid + 10.), 13., Icon::Pin, accent_color());
+                    badge += 16.;
                 }
-                text(ui, sub(c, x + pin, mid + 1., w - pin, 18.), &line, small, Weight::Regular, MUTED)
+                if downloaded {
+                    ui.painter().icon(vec2(c.left() + x + badge + 6., c.top() + mid + 10.), 13., Icon::DownloadCircle, accent_color());
+                    badge += 16.;
+                }
+                text(ui, sub(c, x + badge, mid + 1., w - badge, 18.), &line, small, Weight::Regular, MUTED)
             }
             Shape::Line => {
-                let w = c.width() - 16. - if plays || i.pinned { 24. } else { 0. };
+                let tail = match (plays, i.pinned, downloaded) {
+                    (true, _, _) => 24.,
+                    (false, true, true) => 42.,
+                    (false, true, false) | (false, false, true) => 24.,
+                    (false, false, false) => 0.,
+                };
+                let w = c.width() - 16. - tail;
                 let name = ui.ctx.measure(display, 14., Weight::Semibold).x + 10.;
                 text(ui, sub(c, 8., 0., w, c.height()), display, 14., Weight::Semibold, color);
                 // Less than this holds no word.
                 if w - name > 40. {
                     text(ui, sub(c, 8. + name, 0.5, w - name, c.height()), &line, 12.5, Weight::Regular, MUTED)
                 }
-                if i.pinned && !plays {
-                    ui.painter().icon(vec2(c.right() - 16., c.center().y), 13., Icon::Pin, accent_color())
+                if !plays {
+                    let mut rx = c.right() - 16.;
+                    if i.pinned {
+                        ui.painter().icon(vec2(rx, c.center().y), 13., Icon::Pin, accent_color());
+                        rx -= 18.;
+                    }
+                    if downloaded {
+                        ui.painter().icon(vec2(rx, c.center().y), 13., Icon::DownloadCircle, accent_color());
+                    }
                 }
             }
         }
