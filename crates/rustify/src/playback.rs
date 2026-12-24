@@ -1102,6 +1102,7 @@ pub fn more_menu(&mut self, ctx: &mut Context, width: f32) {
         let id = Self::more_id();
         let (mut close, mut song) = (false, false);
         let volume = self.v.more_has_volume;
+        let now = ctx.time;
         rust_glass::widgets::popup::popup(ctx, id, self.v.more, 232., |ui| {
             if !volume {
                 let a = row(ui, 40.);
@@ -1155,7 +1156,7 @@ pub fn more_menu(&mut self, ctx: &mut Context, width: f32) {
             }
             let label = if self.v.fullscreen { tr("Leave full screen") } else { tr("Full screen") };
             if ui.add(MenuItem::new(label).icon(Icon::ArrowsOut).shortcut("F11")).clicked() {
-                self.full_screen(ctx.time);
+                self.full_screen(now);
                 close = true
             }
         });
@@ -1857,7 +1858,7 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                     let tabs = sub(b, 0., 1., b.width() - 45., 36.);
                     ui.in_rect("queue-tabs", tabs, |ui| {
                         ui.add(
-                            Segmented::new(&mut self.v.queue_tab, &[tr("Queue"), tr("Recents")])
+                            Segmented::new(&mut self.v.history_tab, &[tr("Queue"), tr("Recents")])
                                 .width(tabs.width()),
                         )
                     });
@@ -1914,7 +1915,7 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                     return;
                 }
                 if pane == Pane::Queue {
-                    if self.v.queue_tab == 1 {
+                    if self.v.history_tab == 1 {
                         self.recent_drawer(ui);
                         return;
                     }
@@ -2051,7 +2052,7 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                     })
                 } else {
                     if let Some(song) = &audio.now_playing {
-                        self.verse(ui, ui.available(), song, audio.position_ms, false, false)
+                        self.verse(ui, ui.available(), song, audio.position_ms, false)
                     } else {
                         stage::empty(
                             ui,
