@@ -10,6 +10,8 @@ OUT="${OUT:-$ROOT/dist/linux}"
 APP_ID="io.github.melorahub.Melora"
 MANIFEST="$ROOT/packaging/flatpak/$APP_ID.yml"
 
+test -f "$MANIFEST" || { echo "missing Flatpak manifest: $MANIFEST" >&2; exit 1; }
+
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -22,6 +24,8 @@ MANIFEST_DIR="$WORK/manifest"
 mkdir -p "$MANIFEST_DIR"
 cp -a "$ROOT/packaging/flatpak/." "$MANIFEST_DIR/"
 
+# The manifest is copied to a temporary directory, so rewrite its local
+# checkout source to point back to this exact repository checkout.
 python3 - "$MANIFEST" "$MANIFEST_DIR/$APP_ID.yml" "$ROOT" <<'PY'
 import os
 import re
@@ -36,13 +40,13 @@ replacement = (
     f"        path: {relative_repo}\n"
 )
 new_text, count = re.subn(
-    r"      - type: git\n        url: [^\n]+\n        tag: [^\n]+\n",
+    r"      - type: dir\n        path: [^\n]+\n",
     lambda _match: replacement,
     text,
     count=1,
 )
 if count != 1:
-    raise SystemExit(f"could not replace the git source in {source}")
+    raise SystemExit(f"expected exactly one local directory source in {source}, found {count}")
 Path(target).write_text(new_text, encoding="utf-8", newline="\n")
 PY
 
