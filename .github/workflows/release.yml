@@ -227,12 +227,17 @@ jobs:
         run: |
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleRelease bundleRelease
+      - name: Name Android release packages
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist/android
+          cp android/app/build/outputs/apk/release/*.apk "dist/android/Melora-${VERSION}-android.apk"
+          cp android/app/build/outputs/bundle/release/*.aab "dist/android/Melora-${VERSION}-android.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+          path: dist/android/*
 
   release:
     needs: [version, windows, linux, flatpak, snap, android]
