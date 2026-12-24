@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Rustify
+Name=Melora
 GenericName=Music Player
-Comment=Independent Spotify client
-Exec=Rustify
-Icon=io.github.davidonchik.Rustify
+Comment=Independent music streaming client
+Exec=melora
+Icon=melora
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 Keywords=music;spotify;player;streaming;
 StartupNotify=true
-StartupWMClass=rustify
+StartupWMClass=melora
