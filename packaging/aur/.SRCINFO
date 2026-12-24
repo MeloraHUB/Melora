@@ -1,6 +1,6 @@
 pkgbase = melora
 	pkgdesc = Independent Spotify client with Liquid Glass UI
-	pkgver = 0.0.1
+	pkgver = 0.0.2
 	pkgrel = 1
 	url = https://github.com/MeloraHUB/Melora
 	arch = x86_64
@@ -23,6 +23,6 @@ pkgbase = melora
 	optdepends = zenity: folder picker
 	optdepends = kdialog: folder picker
 	optdepends = mesa: software Vulkan fallback
-	source = melora-0.0.1.tar.gz::https://github.com/MeloraHUB/Melora/archive/refs/tags/v0.0.1.tar.gz
+	source = melora-0.0.2.tar.gz::https://github.com/MeloraHUB/Melora/archive/refs/tags/v0.0.2.tar.gz
 	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
 pkgname = melora
