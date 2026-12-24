@@ -29,14 +29,12 @@ jobs:
       - name: Preflight publishing credentials
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS"; exit 1; }
-          test -n "$AUR_SSH_PRIVATE_KEY" || { echo "::error::Missing AUR_SSH_PRIVATE_KEY"; exit 1; }
           test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
           test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
           test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
@@ -310,7 +308,6 @@ jobs:
               --notes-file RELEASE_NOTES.md
           fi
 
-
   snap-publish:
     needs: [version, release, snap]
     runs-on: ubuntu-latest
@@ -326,67 +323,3 @@ jobs:
         with:
           snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
-
-  aur:
-    needs: [version, release]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check AUR credentials
-        id: creds
-        env:
-          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: |
-          if [ -n "$AUR_SSH_PRIVATE_KEY" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "AUR_SSH_PRIVATE_KEY secret is not configured; skipping AUR publish."
-            echo "available=false" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v4
-        if: steps.creds.outputs.available == 'true'
-      - name: Update AUR package metadata
-        if: steps.creds.outputs.available == 'true'
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          curl -fsSL --retry 3 --retry-delay 5 \
-            -o "$RUNNER_TEMP/melora-${VERSION}.tar.gz" \
-            "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
-          SOURCE_SHA="$(sha256sum "$RUNNER_TEMP/melora-${VERSION}.tar.gz" | cut -d' ' -f1)"
-          python3 scripts/update-linux-packaging.py \
-            --version "$VERSION" \
-            --date "$(date -u +%F)" \
-            --source-sha256 "$SOURCE_SHA"
-      - name: Push to AUR
-        if: steps.creds.outputs.available == 'true'
-        env:
-          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          AUR_GIT_NAME: ${{ secrets.AUR_GIT_NAME }}
-          AUR_GIT_EMAIL: ${{ secrets.AUR_GIT_EMAIL }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
-          chmod 600 ~/.ssh/aur
-          ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
-          AUR_REPO="$RUNNER_TEMP/aur-melora"
-          if ! git clone ssh://aur@aur.archlinux.org/melora.git "$AUR_REPO"; then
-            rm -rf "$AUR_REPO"
-            mkdir -p "$AUR_REPO"
-            git -C "$AUR_REPO" init -b master
-            git -C "$AUR_REPO" remote add origin ssh://aur@aur.archlinux.org/melora.git
-          fi
-          cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO \
-            packaging/aur/io.github.melorahub.Melora.desktop \
-            packaging/aur/io.github.melorahub.Melora.metainfo.xml "$AUR_REPO/"
-          git -C "$AUR_REPO" config user.name "${AUR_GIT_NAME:-Melora Release Bot}"
-          git -C "$AUR_REPO" config user.email "${AUR_GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
-          git -C "$AUR_REPO" add PKGBUILD .SRCINFO \
-            io.github.melorahub.Melora.desktop \
-            io.github.melorahub.Melora.metainfo.xml
-          if git -C "$AUR_REPO" diff --cached --quiet; then
-            echo "AUR package is already up to date."
-          else
-            git -C "$AUR_REPO" commit -m "Update to ${VERSION}"
-            git -C "$AUR_REPO" push origin HEAD:master
-          fi
