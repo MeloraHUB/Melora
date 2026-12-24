@@ -22,44 +22,57 @@ jobs:
           ref: feature/melora-all-updates
           fetch-depth: 0
 
-      - name: Verify and extract supplied archive
+      - name: Extract and validate original assets
+        id: assets
         shell: bash
         run: |
           set -euo pipefail
-          test -f "melora_icons_pack (1).zip"
+          ARCHIVE="melora_icons_pack (1).zip"
+          test -s "$ARCHIVE"
           mkdir -p /tmp/melora-brand
-          unzip -q "melora_icons_pack (1).zip" -d /tmp/melora-brand
-          test -f /tmp/melora-brand/windows/melora.ico
-          test -f /tmp/melora-brand/macos/Melora.iconset/icon_512x512.png
-          test -f /tmp/melora-brand/android/mipmap-xxxhdpi/ic_launcher.png
-          test -f /tmp/melora-brand/linux/hicolor/512x512/apps/melora.png
-          test -f /tmp/melora-brand/github/readme_logo_256x256.png
+          unzip -q "$ARCHIVE" -d /tmp/melora-brand
+          echo "Archive entries (first 60):"
+          find /tmp/melora-brand -maxdepth 5 -type f | sort | head -60
+          ICON="$(find /tmp/melora-brand -type f -path '*/windows/melora.ico' -print -quit)"
+          test -n "$ICON"
+          ROOT="${ICON%/windows/melora.ico}"
+          for required in \
+            "macos/Melora.iconset/icon_512x512.png" \
+            "android/mipmap-xxxhdpi/ic_launcher.png" \
+            "linux/hicolor/512x512/apps/melora.png" \
+            "github/readme_logo_256x256.png"; do
+            if [[ ! -f "$ROOT/$required" ]]; then
+              echo "::error::Required asset missing: $ROOT/$required"
+              exit 1
+            fi
+          done
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
 
       - name: Install original platform assets
         shell: bash
+        env:
+          BRAND_ROOT: ${{ steps.assets.outputs.root }}
         run: |
           set -euo pipefail
           mkdir -p assets/brand assets/github assets/macos
-          cp -a /tmp/melora-brand/in_app assets/brand/
-          cp -a /tmp/melora-brand/github/. assets/github/
-          install -D -m 644 /tmp/melora-brand/windows/melora.ico assets/melora.ico
-          install -D -m 644 /tmp/melora-brand/macos/melora_1024x1024.png assets/macos/melora_1024x1024.png
+          cp -a "$BRAND_ROOT/in_app" assets/brand/
+          cp -a "$BRAND_ROOT/github/." assets/github/
+          install -D -m 644 "$BRAND_ROOT/windows/melora.ico" assets/melora.ico
+          install -D -m 644 "$BRAND_ROOT/macos/melora_1024x1024.png" assets/macos/melora_1024x1024.png
           rm -rf assets/Melora.iconset
-          cp -a /tmp/melora-brand/macos/Melora.iconset assets/Melora.iconset
+          cp -a "$BRAND_ROOT/macos/Melora.iconset" assets/Melora.iconset
           mkdir -p packaging/linux/hicolor
-          cp -a /tmp/melora-brand/linux/hicolor/. packaging/linux/hicolor/
+          cp -a "$BRAND_ROOT/linux/hicolor/." packaging/linux/hicolor/
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             mkdir -p "android/app/src/main/res/mipmap-${density}"
-            cp -a "/tmp/melora-brand/android/mipmap-${density}/." "android/app/src/main/res/mipmap-${density}/"
+            cp -a "$BRAND_ROOT/android/mipmap-${density}/." "android/app/src/main/res/mipmap-${density}/"
           done
           mkdir -p android/app/src/main/res/playstore
-          cp -a /tmp/melora-brand/android/playstore/. android/app/src/main/res/playstore/
+          cp -a "$BRAND_ROOT/android/playstore/." android/app/src/main/res/playstore/
           rm -f "melora_icons_pack (1).zip"
 
       - name: Commit installed assets to integration branch
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
