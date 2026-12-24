@@ -813,5 +813,7 @@
     "Audio output is unavailable": "Аудиовыход недоступен",
     "Network request failed": "Не удалось выполнить сетевой запрос",
     "not logged in": "Нет входа в аккаунт",
-    "unsupported entity type": "Неподдерживаемый тип объекта"
+    "unsupported entity type": "Неподдерживаемый тип объекта",
+    "12-band Pro equalizer": "12-полосный профессиональный эквалайзер",
+    "Toggle Pro equalizer": "Переключить профессиональный эквалайзер"
 }
