@@ -24,8 +24,7 @@ MANIFEST_DIR="$WORK/manifest"
 mkdir -p "$MANIFEST_DIR"
 cp -a "$ROOT/packaging/flatpak/." "$MANIFEST_DIR/"
 
-# The manifest is copied to a temporary directory, so rewrite its local
-# checkout source to point back to this exact repository checkout.
+# Convert the release manifest's pinned Git source into this exact checkout.
 python3 - "$MANIFEST" "$MANIFEST_DIR/$APP_ID.yml" "$ROOT" <<'PY'
 import os
 import re
@@ -40,13 +39,13 @@ replacement = (
     f"        path: {relative_repo}\n"
 )
 new_text, count = re.subn(
-    r"      - type: dir\n        path: [^\n]+\n",
+    r"      - type: git\n        url: [^\n]+\n        tag: [^\n]+\n",
     lambda _match: replacement,
     text,
     count=1,
 )
 if count != 1:
-    raise SystemExit(f"expected exactly one local directory source in {source}, found {count}")
+    raise SystemExit(f"expected exactly one pinned Git source in {source}, found {count}")
 Path(target).write_text(new_text, encoding="utf-8", newline="\n")
 PY
 
