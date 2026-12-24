@@ -294,6 +294,8 @@ jobs:
   snap-publish:
     needs: [version, release, snap]
     runs-on: ubuntu-latest
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -302,8 +304,6 @@ jobs:
       - name: Publish Melora to Snap Store
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         uses: snapcore/action-publish@v1
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
