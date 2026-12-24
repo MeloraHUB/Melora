@@ -45,8 +45,6 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux dependencies
@@ -71,6 +69,13 @@ jobs:
           VERSION="$(sed -n "s/^version: '\([^']*\)'$/\1/p" snap/snapcraft.yaml)"
           grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
           ! grep -R -n -E 'github.com/Davidonchik/rustify/releases|github.com/Davidonchik/rustify/archive' scripts packaging snap
+      - name: Verify the committed lockfile and Flatpak source manifest
+        if: runner.os == 'Linux'
+        run: |
+          cargo metadata --locked --format-version 1 >/dev/null
+          python3 scripts/generate-flatpak-sources.py --lock Cargo.lock --output /tmp/cargo-sources.json
+          cmp packaging/flatpak/cargo-sources.json /tmp/cargo-sources.json
+          git diff --exit-code -- Cargo.lock packaging/flatpak/cargo-sources.json
       - name: Test
         run: cargo test --locked --workspace
       - name: Build release
@@ -87,8 +92,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux dependencies
@@ -106,8 +109,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked --workspace
@@ -121,8 +122,6 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked --workspace
@@ -138,8 +137,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
