@@ -14,7 +14,7 @@ use windows::{
 use windows_registry::{Transaction, CURRENT_USER};
 
 const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Rustify";
-const TRAILER: &[u8; 16] = b"Rustify.Setup.v1";
+const TRAILER: &[u8; 15] = b"Melora.Setup.v1";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 pub fn is_setup(file: &mut File) -> io::Result<bool> {
@@ -405,6 +405,12 @@ fn remove_installed() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_trailer_matches_windows_packager_contract() {
+        assert_eq!(TRAILER, b"Melora.Setup.v1");
+        assert_eq!(TRAILER.len(), 15);
+    }
 
     #[test]
     fn only_shortcuts_to_this_copy_get_the_icon() -> Result<()> {
