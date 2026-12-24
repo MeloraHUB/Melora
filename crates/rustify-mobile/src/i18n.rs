@@ -119,7 +119,10 @@ pub(crate) fn set_choice_index(index: usize) {
     let tmp = path.with_extension("json.tmp");
     if let Ok(bytes) = serde_json::to_vec_pretty(&value) {
         if std::fs::write(&tmp, bytes).is_ok() {
-            let _ = std::fs::rename(tmp, path);
+            if std::fs::rename(&tmp, &path).is_err() {
+                let _ = std::fs::remove_file(&path);
+                let _ = std::fs::rename(tmp, path);
+            }
         }
     }
 }
