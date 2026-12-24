@@ -2,8 +2,8 @@
 Type=Application
 Name=Melora
 GenericName=Music Player
-Comment=Independent Spotify client
-Exec=Melora
+Comment=Independent music streaming client
+Exec=melora
 Icon=melora
 Terminal=false
 Categories=AudioVideo;Audio;Player;
