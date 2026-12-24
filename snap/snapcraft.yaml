@@ -46,7 +46,6 @@ parts:
     plugin: rust
     source: .
     rust-channel: stable
-    after: [rust-deps]
     rust-cargo-parameters:
       - --locked
     build-packages:
