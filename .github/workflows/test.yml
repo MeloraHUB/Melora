@@ -43,13 +43,20 @@ jobs:
           sudo apt-get install -y -qq pkg-config libasound2-dev libssl-dev \
             libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev \
             libzstd-dev zlib1g-dev mesa-vulkan-drivers vulkan-tools
+      - name: Sync release metadata from workspace version
+        if: runner.os == 'Linux'
+        run: |
+          VERSION="$(sed -n 's/^version = "\\([^"]*\\)"/\\1/p' Cargo.toml | head -1)"
+          test -n "$VERSION"
+          python3 scripts/update-linux-packaging.py --version "$VERSION" --date "$(date -u +%F)"
       - name: Validate release packaging metadata
         if: runner.os == 'Linux'
         run: |
           python3 -m py_compile scripts/update-linux-packaging.py scripts/generate-flatpak-sources.py
           grep -q '^name: melora$' snap/snapcraft.yaml
           grep -q '^app-id: io.github.melorahub.Melora$' packaging/flatpak/io.github.melorahub.Melora.yml
-          grep -q 'tag: v0.0.1' packaging/flatpak/io.github.melorahub.Melora.yml
+          VERSION="$(sed -n "s/^version: '\\([^']*\\)'$/\\1/p" snap/snapcraft.yaml)"
+          grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
           ! grep -R -n 'github.com/Davidonchik/rustify/releases\|github.com/Davidonchik/rustify/archive' scripts packaging snap
       - name: Test
         run: cargo test --locked --workspace
