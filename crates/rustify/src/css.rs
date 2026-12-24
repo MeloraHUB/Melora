@@ -56,6 +56,56 @@ pub struct CustomTheme {
     pub blur: Option<f32>,
 }
 
+/// User-chosen colors for common interface elements, stored as `0xRRGGBB`.
+/// Unset fields keep the current version's default color.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ThemeColors {
+    pub accent: Option<u32>,
+    pub text: Option<u32>,
+    pub muted: Option<u32>,
+    pub icons: Option<u32>,
+    pub background: Option<u32>,
+    pub panels: Option<u32>,
+    pub buttons: Option<u32>,
+    pub button_text: Option<u32>,
+    pub active_buttons: Option<u32>,
+    pub active_button_text: Option<u32>,
+    pub play_button: Option<u32>,
+    pub play_icon: Option<u32>,
+}
+
+impl ThemeColors {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    pub fn to_theme(self) -> CustomTheme {
+        let c = |v: Option<u32>| v.map(Color::hex);
+        CustomTheme {
+            accent: c(self.accent),
+            text: c(self.text),
+            muted: c(self.muted),
+            icon_color: c(self.icons),
+            bg_top: c(self.background),
+            bg_bottom: c(self.background),
+            surface_bg: c(self.panels),
+            surface_bg_bottom: c(self.panels),
+            button_bg: c(self.buttons),
+            button_bg_bottom: c(self.buttons),
+            button_hover_bg: self.buttons.map(|v| Color::hex(v).lerp(Color::WHITE, 0.16)),
+            button_color: c(self.button_text),
+            button_active_bg: c(self.active_buttons),
+            button_active_bg_bottom: c(self.active_buttons),
+            button_active_color: c(self.active_button_text),
+            play_bg: c(self.play_button),
+            play_bg_bottom: c(self.play_button),
+            play_color: c(self.play_icon),
+            ..Default::default()
+        }
+    }
+}
+
 impl CustomTheme {
     pub fn has_custom_bg(&self) -> bool {
         self.bg_top.is_some() || self.bg_bottom.is_some()
@@ -110,6 +160,7 @@ thread_local! {
     static ACTIVE_THEME: RefCell<CustomTheme> = RefCell::new(CustomTheme::default());
     /// What the listener's own file says, without the colors of the version below it.
     static OWN: Cell<CustomTheme> = Cell::new(CustomTheme::default());
+    static COLORS: RefCell<ThemeColors> = RefCell::new(ThemeColors::default());
     static SKIN: Cell<Skin> = const { Cell::new(Skin::Glass) };
 }
 
@@ -117,10 +168,36 @@ pub fn active() -> CustomTheme {
     ACTIVE_THEME.with(|cell| *cell.borrow())
 }
 
+fn refresh_active() {
+    let css = OWN.get();
+    let palette = COLORS.with(|cell| cell.borrow().to_theme());
+    let base = if spotify() {
+        CustomTheme::spotify()
+    } else {
+        CustomTheme::default()
+    };
+    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = palette.over(css).over(base));
+}
+
+/// The active skin and custom CSS without the element-color overrides, for
+/// showing the fallback color in the color settings.
+pub fn base_active() -> CustomTheme {
+    let base = if spotify() {
+        CustomTheme::spotify()
+    } else {
+        CustomTheme::default()
+    };
+    OWN.get().over(base)
+}
+
 pub fn set_active(theme: CustomTheme) {
     OWN.set(theme);
-    let theme = if spotify() { theme.over(CustomTheme::spotify()) } else { theme };
-    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = theme);
+    refresh_active();
+}
+
+pub fn set_colors(colors: ThemeColors) {
+    COLORS.with(|cell| *cell.borrow_mut() = colors);
+    refresh_active();
 }
 
 /// Whether the Spotify version of the interface is drawn.
@@ -130,7 +207,7 @@ pub fn spotify() -> bool {
 
 pub fn set_skin(skin: Skin) {
     if SKIN.replace(skin) != skin {
-        set_active(OWN.get())
+        refresh_active()
     }
 }
 
@@ -1533,5 +1610,43 @@ mod tests {
 
         drop(watcher);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn element_colors_override_skin_and_css_until_reset() {
+        let _active = ACTIVE_THEME_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let skin = SKIN.get();
+        set_skin(Skin::Glass);
+        set_active(CustomTheme::default());
+        set_colors(ThemeColors {
+            accent: Some(0x112233),
+            background: Some(0x101010),
+            buttons: Some(0x203040),
+            ..Default::default()
+        });
+        assert_eq!(active().accent, Some(Color::hex(0x112233)));
+        assert_eq!(active().bg_top, Some(Color::hex(0x101010)));
+        assert_eq!(active().bg_bottom, Some(Color::hex(0x101010)));
+        assert_eq!(active().button_bg, Some(Color::hex(0x203040)));
+        assert_eq!(active().button_bg_bottom, Some(Color::hex(0x203040)));
+        assert!(active().button_hover_bg.is_some());
+
+        set_active(CustomTheme {
+            accent: Some(Color::hex(0xabcdef)),
+            text: Some(Color::hex(0xeeeeee)),
+            ..Default::default()
+        });
+        assert_eq!(active().accent, Some(Color::hex(0x112233)));
+        assert_eq!(active().text, Some(Color::hex(0xeeeeee)));
+
+        set_colors(ThemeColors::default());
+        assert_eq!(active().accent, Some(Color::hex(0xabcdef)));
+        assert_eq!(active().button_bg, None);
+        assert_eq!(active().bg_top, None);
+
+        set_active(CustomTheme::default());
+        set_skin(skin);
     }
 }
