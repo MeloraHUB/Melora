@@ -32,6 +32,7 @@ install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.metainfo.xml" "
 install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/melora/README.md"
 install -m 644 "$ROOT/LINUX.md" "$COMMON/usr/share/doc/melora/LINUX.md"
 install -m 644 "$ROOT/LICENSE" "$COMMON/usr/share/doc/melora/LICENSE"
+install -m 644 "$ROOT/ATTRIBUTION.md" "$COMMON/usr/share/doc/melora/ATTRIBUTION.md"
 if [ -f "$ROOT/crates/rustify-playplay/src/data/NOTICE.md" ]; then
     install -m 644 "$ROOT/crates/rustify-playplay/src/data/NOTICE.md" "$COMMON/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
 fi
@@ -117,7 +118,7 @@ cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/melora-${VERSIO
 mkdir -p "$WORK/tar/melora-${VERSION}-linux-x86_64"
 cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" \
    "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml" \
-   "$ROOT/README.md" "$ROOT/LINUX.md" "$ROOT/LICENSE" "$COMMON/usr/share/doc/melora/copyright" \
+   "$ROOT/README.md" "$ROOT/LINUX.md" "$ROOT/LICENSE" "$ROOT/ATTRIBUTION.md" "$COMMON/usr/share/doc/melora/copyright" \
    "$WORK/tar/melora-${VERSION}-linux-x86_64/"
 if [ -f "$COMMON/usr/share/doc/melora/PLAYPLAY_NOTICE.md" ]; then
     cp "$COMMON/usr/share/doc/melora/PLAYPLAY_NOTICE.md" "$WORK/tar/melora-${VERSION}-linux-x86_64/"
