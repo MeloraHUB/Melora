@@ -57,7 +57,7 @@ impl Rustify {
 
         // ── Language ──────────────────────────────────────────────
         settings_group(ui, "Language");
-        let language_labels = ["System", "Русский", "English"];
+        let language_labels = ["System default", "Русский", "English"];
         if let Some(picked) = chips(ui, &language_labels, crate::i18n::choice_index()) {
             crate::i18n::set_choice_index(picked);
             ui.ctx.request_relayout();
