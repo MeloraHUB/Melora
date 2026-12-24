@@ -289,4 +289,4 @@ Spotify Connect включён по умолчанию. Он регистрир�
 
 ## Происхождение и авторство
 
-Melora — независимый форк и адаптация проекта [Melora](https://github.com/Davidonchik/rustify). Android-порт основан на работе [Bourdon94m и участников](https://github.com/Davidonchik/rustify/pull/114). Указание авторства не означает одобрения со стороны первоначальных авторов. Лицензионные условия и изменения описаны в [ATTRIBUTION.md](ATTRIBUTION.md).
+Melora — независимый форк и адаптация проекта [Rustify](https://github.com/Davidonchik/rustify). Android-порт основан на работе [Bourdon94m и участников](https://github.com/Davidonchik/rustify/pull/114). Указание авторства не означает одобрения со стороны первоначальных авторов. Лицензионные условия и изменения описаны в [ATTRIBUTION.md](ATTRIBUTION.md).
