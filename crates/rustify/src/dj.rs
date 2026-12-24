@@ -43,6 +43,7 @@ enum Feed {
 pub struct PanelState {
     pub open: bool,
     pub editing: bool,
+    just_opened: bool,
     pub anchor: Rect,
     pub bounds: Rect,
     draft: String,
@@ -70,6 +71,7 @@ impl Default for PanelState {
         Self {
             open: false,
             editing: false,
+            just_opened: false,
             anchor: Rect::default(),
             bounds: Rect::default(),
             draft: String::new(),
@@ -664,6 +666,7 @@ impl Desk {
     }
     pub fn open_dj(&mut self) {
         self.dj.open = true;
+        self.dj.just_opened = true;
         self.v.search_history_open = false;
         self.v.menu = None;
     }
@@ -676,6 +679,14 @@ impl Desk {
                 self.jobs.dj_access();
             }
             ctx.toast(Some(Icon::Warning), tr(rustify_core::dj::UNAVAILABLE));
+        }
+    }
+    /// Clicking the DJ card or its sidebar entry opens the DJ, or closes it when open.
+    pub fn toggle_dj(&mut self, ctx: &mut Context) {
+        if self.dj.open {
+            self.dj_escape(ctx);
+        } else {
+            self.open_dj_checked(ctx);
         }
     }
     fn dj_close(&mut self) {
@@ -1180,6 +1191,10 @@ impl Desk {
     /// Closes the panel when a click lands outside it. The click that hit a
     /// player control is allowed to complete first.
     pub fn dj_dismiss(&mut self, ctx: &mut Context) {
+        if self.dj.just_opened {
+            self.dj.just_opened = false;
+            return;
+        }
         if self.dj.open
             && ctx.input.released
             && ctx
