@@ -26,7 +26,7 @@
 <p align="center">
   <a href="#download"><strong>Download</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://buymeacoffee.com/Davidonchik"><strong>Buy me a coffee</strong></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>GitHub Discussions</strong></a>
   &nbsp;·&nbsp;
   <a href="https://t.me/melora_official">Telegram</a>
   &nbsp;·&nbsp;
@@ -141,7 +141,7 @@ For a per-user installation, extract the Linux tar.gz and run `./install.sh` ins
 </details>
 <!-- downloads:end -->
 
-### NixOS / Nix (flake)
+When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release will include Windows, macOS, Linux packages, Android APK/AAB, Flatpak and Snap artifacts where their platform checks pass.
 
 NixOS and other Nix users can build or run Melora directly from `main` with flakes enabled:
 

@@ -7,8 +7,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="${VERSION:-$(grep '^version = "' "$ROOT/Cargo.toml" | head -1 | cut -d'"' -f2)}"
 OUT="${OUT:-$ROOT/dist/linux}"
-APP_ID="io.github.davidonchik.Rustify"
+APP_ID="io.github.melorahub.Melora"
 MANIFEST="$ROOT/packaging/flatpak/$APP_ID.yml"
+
+test -f "$MANIFEST" || { echo "missing Flatpak manifest: $MANIFEST" >&2; exit 1; }
 
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
@@ -22,6 +24,7 @@ MANIFEST_DIR="$WORK/manifest"
 mkdir -p "$MANIFEST_DIR"
 cp -a "$ROOT/packaging/flatpak/." "$MANIFEST_DIR/"
 
+# Convert the release manifest's pinned Git source into this exact checkout.
 python3 - "$MANIFEST" "$MANIFEST_DIR/$APP_ID.yml" "$ROOT" <<'PY'
 import os
 import re
@@ -42,7 +45,7 @@ new_text, count = re.subn(
     count=1,
 )
 if count != 1:
-    raise SystemExit(f"could not replace the git source in {source}")
+    raise SystemExit(f"expected exactly one pinned Git source in {source}, found {count}")
 Path(target).write_text(new_text, encoding="utf-8", newline="\n")
 PY
 
@@ -56,6 +59,6 @@ flatpak-builder --user --force-clean --default-branch=stable \
   "$BUILD_DIR" "$MANIFEST_DIR/$APP_ID.yml"
 
 flatpak build-bundle --arch=x86_64 \
-  "$REPO_DIR" "$OUT/Rustify-${VERSION}-x86_64.flatpak" "$APP_ID" stable
+  "$REPO_DIR" "$OUT/Melora-${VERSION}-x86_64.flatpak" "$APP_ID" stable
 
-ls -lh "$OUT/Rustify-${VERSION}-x86_64.flatpak"
+ls -lh "$OUT/Melora-${VERSION}-x86_64.flatpak"

@@ -68,7 +68,7 @@ fn checksum_from_sums(text: &str, asset: &str) -> Option<String> {
 
 #[cfg(target_os = "windows")]
 fn asset_name(version: &str) -> String {
-    format!("Rustify-{version}-windows-x86_64.exe")
+    format!("Melora-{version}-windows-x86_64.exe")
 }
 
 /// `APPIMAGE` is inherited, so it can belong to the program that started us.
@@ -87,25 +87,25 @@ fn appimage_of(exe: &Path, appimage: PathBuf, appdir: &Path) -> Option<PathBuf> 
 #[cfg(target_os = "linux")]
 fn asset_name(version: &str) -> String {
     if own_appimage().is_some() {
-        format!("Rustify-{version}-x86_64.AppImage")
+        format!("Melora-{version}-x86_64.AppImage")
     } else {
-        format!("Rustify-{version}-linux-x86_64")
+        format!("Melora-{version}-linux-x86_64")
     }
 }
 
 #[cfg(target_os = "macos")]
 fn asset_name(version: &str) -> String {
-    format!("Rustify-{version}-macos-universal.zip")
+    format!("Melora-{version}-macos-universal.zip")
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 fn asset_name(version: &str) -> String {
-    format!("Rustify-{version}-linux-x86_64")
+    format!("Melora-{version}-linux-x86_64")
 }
 
 fn http_client(seconds: u64) -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::ClientBuilder::from(rustify_core::proxy::client_builder())
-        .user_agent(format!("Rustify/{CURRENT_VERSION}"))
+        .user_agent(format!("Melora/{CURRENT_VERSION}"))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(seconds))
         .build()
@@ -180,7 +180,7 @@ fn dir_writable(dir: &Path) -> bool {
     if fs::create_dir_all(dir).is_err() {
         return false;
     }
-    let probe = dir.join(format!(".rustify-write-{}", unique_suffix()));
+    let probe = dir.join(format!(".melora-write-{}", unique_suffix()));
     match fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -335,7 +335,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
         "{}.{}.update",
         exe.file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or("Rustify.exe"),
+            .unwrap_or("Melora.exe"),
         unique_suffix()
     ));
     if fs::rename(part, &stage).is_err() {
@@ -357,7 +357,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
     {
         (exe.clone(), false)
     } else {
-        (update_dir().join("Rustify"), true)
+        (update_dir().join("Melora"), true)
     };
     let parent = target
         .parent()
@@ -369,7 +369,7 @@ fn finalize_update(_r: &UpdateRelease, part: &Path) -> Result<(PathBuf, PathBuf,
         target
             .file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or("Rustify"),
+            .unwrap_or("Melora"),
         unique_suffix()
     ));
     if fs::rename(part, &stage).is_err() {
@@ -388,7 +388,7 @@ fn mac_app_bundle() -> Result<PathBuf, String> {
             return Ok(ancestor.to_path_buf());
         }
     }
-    Err("Rustify is not running from a .app bundle".into())
+    Err("Melora is not running from a .app bundle".into())
 }
 
 #[cfg(any(target_os = "macos", all(test, unix)))]
@@ -458,9 +458,9 @@ fn finalize_update(r: &UpdateRelease, part: &Path) -> Result<StagedInstall, Stri
     let Some(found) = app else {
         let _ = fs::remove_dir_all(&extract);
         let _ = fs::remove_file(part);
-        return Err(tr("Update archive has no Rustify.app").into());
+        return Err(tr("Update archive has no Melora.app").into());
     };
-    let new_app = work.join(format!("Rustify-{}.app", r.version));
+    let new_app = work.join(format!("Melora-{}.app", r.version));
     if new_app.exists() {
         let _ = fs::remove_dir_all(&new_app);
     }
@@ -474,7 +474,7 @@ fn finalize_update(r: &UpdateRelease, part: &Path) -> Result<StagedInstall, Stri
         current
     } else {
         let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
-        let fallback = PathBuf::from(home).join("Applications").join("Rustify.app");
+        let fallback = PathBuf::from(home).join("Applications").join("Melora.app");
         fs::create_dir_all(fallback.parent().unwrap_or(Path::new("/Applications")))
             .map_err(|e| format!("Applications folder: {e}"))?;
         fallback
@@ -569,9 +569,9 @@ fn write_user_desktop(exe: &Path) {
     }
     let exec = exe.to_string_lossy().replace('"', "\\\"");
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=Rustify\nComment=Independent Spotify client\nExec=\"{exec}\"\nIcon=rustify\nTerminal=false\nCategories=AudioVideo;Audio;Player;\n"
+        "[Desktop Entry]\nType=Application\nName=Melora\nComment=Independent Spotify client\nExec=\"{exec}\"\nIcon=melora\nTerminal=false\nCategories=AudioVideo;Audio;Player;\n"
     );
-    let _ = fs::write(dir.join("rustify.desktop"), text);
+    let _ = fs::write(dir.join("melora.desktop"), text);
 }
 
 fn prune_previous() {
@@ -617,7 +617,7 @@ impl StagedUpdate {
                     target
                         .file_name()
                         .and_then(|s| s.to_str())
-                        .unwrap_or("Rustify"),
+                        .unwrap_or("Melora"),
                     unique_suffix()
                 ));
                 if target.exists() {
@@ -785,7 +785,7 @@ impl Updater {
         if let Some(r) = &self.offer {
             if self.closing_at.is_none() {
                 return tf(
-                    "Update available: Rustify {version}",
+                    "Update available: Melora {version}",
                     &[("version", &r.version)],
                 );
             }
@@ -847,7 +847,7 @@ impl Updater {
                     match result {
                         Ok(Ok(Some(release))) => {
                             self.status = tf(
-                                "Update available: Rustify {version}",
+                                "Update available: Melora {version}",
                                 &[("version", &release.version)],
                             );
                             self.offer = Some(release);
@@ -857,9 +857,9 @@ impl Updater {
                             self.ready = None;
                         }
                         Ok(Ok(None)) => {
-                            self.status = tr("Rustify is up to date").into();
+                            self.status = tr("Melora is up to date").into();
                             if self.manual {
-                                ctx.toast(Some(Icon::Check), tr("Rustify is up to date"));
+                                ctx.toast(Some(Icon::Check), tr("Melora is up to date"));
                             }
                         }
                         Ok(Err(_)) | Err(_) => {
@@ -1007,14 +1007,14 @@ impl Updater {
                     )
                 } else if ready {
                     tf(
-                        "Rustify {version}  ·  Download complete",
+                        "Melora {version}  ·  Download complete",
                         &[("version", &release.version)],
                     )
                 } else if failed {
                     tr("Couldn’t download the update").to_string()
                 } else {
                     tf(
-                        "Rustify {version}  ·  {size} MB",
+                        "Melora {version}  ·  {size} MB",
                         &[
                             ("version", &release.version),
                             ("size", &format!("{:.1}", release.size as f64 / 1_000_000.)),
@@ -1244,10 +1244,12 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
 
 // Keep the short in-app list available offline, including for manual upgrades.
 fn highlights() -> impl Iterator<Item = &'static str> {
-    include_str!("../../../RELEASE_NOTES.md")
+    let notes = include_str!("../../../RELEASE_NOTES.md");
+    let section = notes
         .lines()
-        .skip_while(|line| *line != "## What’s new")
-        .skip(1)
+        .skip_while(|line| !line.starts_with("## "))
+        .skip(1);
+    section
         .take_while(|line| !line.starts_with('#'))
         .filter_map(|line| line.strip_prefix("- "))
         .filter(|line| cfg!(windows) || !line.starts_with("Windows:"))
@@ -1369,7 +1371,7 @@ impl News {
                 let a = ui.available();
                 welcome_header(
                     ui,
-                    tr("Rustify updated"),
+                    tr("Melora updated"),
                     &tf("What’s new in {version}", &[("version", CURRENT_VERSION)]),
                     t,
                     false,
@@ -1459,7 +1461,7 @@ mod tests {
 
     #[test]
     fn news_once_after_upgrade_only() {
-        let dir = std::env::temp_dir().join(format!("rustify-news-{}", unique_suffix()));
+        let dir = std::env::temp_dir().join(format!("melora-news-{}", unique_suffix()));
         assert!(!pending_news(&dir, "0.1.2"));
         assert!(pending_news(&dir, "0.1.3"));
         assert_eq!(
@@ -1477,8 +1479,15 @@ mod tests {
         assert!(!pending_news(&dir, CURRENT_VERSION));
         fs::remove_dir_all(dir).unwrap();
         assert!(include_str!("../../../RELEASE_NOTES.md")
-            .starts_with(&format!("# Rustify {CURRENT_VERSION}")));
-        assert!((1..=3).contains(&highlights().count()));
+            .starts_with(&format!("# Melora {CURRENT_VERSION}")));
+        assert_eq!(
+            highlights().collect::<Vec<_>>(),
+            vec![
+                "Нативное приложение для Windows, Linux и macOS.",
+                "Android-приложение с фоновым воспроизведением, MediaSession и системными медиакнопками.",
+                "Авторизация Spotify, поиск, библиотека, альбомы, исполнители, тексты песен и очередь.",
+            ]
+        );
     }
 
     #[test]
@@ -1494,11 +1503,11 @@ mod tests {
     fn parses_sha256sums() {
         let h = "a".repeat(64);
         let text = format!(
-            "{h}  Rustify-0.2.0-windows-x86_64.exe\n{}  *other.zip\n",
+            "{h}  Melora-0.2.0-windows-x86_64.exe\n{}  *other.zip\n",
             "b".repeat(64)
         );
         assert_eq!(
-            checksum_from_sums(&text, "Rustify-0.2.0-windows-x86_64.exe").as_deref(),
+            checksum_from_sums(&text, "Melora-0.2.0-windows-x86_64.exe").as_deref(),
             Some(h.as_str())
         );
         assert_eq!(checksum_from_sums(&text, "other.zip"), Some("b".repeat(64)));
@@ -1509,12 +1518,12 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn only_the_appimage_we_run_from_is_ours() {
-        let dir = std::env::temp_dir().join(format!("rustify-appimage-{}", unique_suffix()));
+        let dir = std::env::temp_dir().join(format!("melora-appimage-{}", unique_suffix()));
         let (mount, other) = (dir.join("mount"), dir.join("other"));
         fs::create_dir_all(&mount).unwrap();
         fs::create_dir_all(&other).unwrap();
-        let exe = mount.canonicalize().unwrap().join("usr/bin/Rustify");
-        let app = dir.join("Rustify.AppImage");
+        let exe = mount.canonicalize().unwrap().join("usr/bin/Melora");
+        let app = dir.join("Melora.AppImage");
         assert_eq!(appimage_of(&exe, app.clone(), &mount), Some(app.clone()));
         assert_eq!(appimage_of(&exe, app.clone(), &other), None);
         assert_eq!(appimage_of(&exe, app.clone(), Path::new("/")), None);
@@ -1524,10 +1533,10 @@ mod tests {
 
     #[test]
     fn backups_of_other_programs_stay() {
-        let dir = std::env::temp_dir().join(format!("rustify-backups-{}", unique_suffix()));
+        let dir = std::env::temp_dir().join(format!("melora-backups-{}", unique_suffix()));
         fs::create_dir_all(&dir).unwrap();
-        let app = dir.join("Rustify.AppImage");
-        let old = dir.join("Rustify.AppImage.123.previous");
+        let app = dir.join("Melora.AppImage");
+        let old = dir.join("Melora.AppImage.123.previous");
         let foreign = dir.join("Editor.AppImage.123.previous");
         for path in [&app, &old, &foreign] {
             fs::write(path, "x").unwrap();
@@ -1548,9 +1557,9 @@ mod tests {
     #[cfg(unix)]
     fn run_mac_helper(new: bool, old: bool, block_move: bool) -> (Option<String>, bool, usize) {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("rustify it's-{}", unique_suffix()));
-        let app = dir.join("Applications").join("Rustify.app");
-        let staged = dir.join("Rustify-9.app");
+        let dir = std::env::temp_dir().join(format!("melora it's-{}", unique_suffix()));
+        let app = dir.join("Applications").join("Melora.app");
+        let staged = dir.join("Melora-9.app");
         let helper = dir.join("helper");
         let bin = dir.join("bin");
         for d in [&helper, &bin] {
@@ -1574,7 +1583,7 @@ mod tests {
             // Moving the new app into place fails, everything else works.
             tool(
                 "mv",
-                "#!/bin/sh\ncase \"$1\" in *Rustify-9.app) exit 1;; esac\nexec /bin/mv \"$@\"\n"
+                "#!/bin/sh\ncase \"$1\" in *Melora-9.app) exit 1;; esac\nexec /bin/mv \"$@\"\n"
                     .into(),
             );
         }

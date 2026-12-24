@@ -26,7 +26,7 @@
 <p align="center">
   <a href="#скачать"><strong>Скачать</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://buymeacoffee.com/Davidonchik"><strong>Угостить кофе</strong></a>
+  <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>Угостить кофе</strong></a>
   &nbsp;·&nbsp;
   <a href="https://t.me/melora_official">Telegram</a>
   &nbsp;·&nbsp;
@@ -102,8 +102,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
   &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/download/v0.1.8/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
 </p>
 
-<details>
-<summary><strong>Команды терминала для Linux</strong> · Скачивание и установка по дистрибутивам</summary>
+После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, macOS, Linux, Android APK/AAB, Flatpak и Snap — после успешной проверки соответствующих платформ.
 
 Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
 
