@@ -81,6 +81,7 @@ parts:
       install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg \
         "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/melora.svg"
       install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
+      install -Dm644 ATTRIBUTION.md "$CRAFT_PART_INSTALL/usr/share/doc/melora/ATTRIBUTION.md"
       if [ -f crates/rustify-playplay/src/data/NOTICE.md ]; then
         install -Dm644 crates/rustify-playplay/src/data/NOTICE.md \
           "$CRAFT_PART_INSTALL/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
