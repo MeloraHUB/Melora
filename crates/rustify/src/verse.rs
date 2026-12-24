@@ -305,41 +305,38 @@ impl Desk {
                                 tint.fade((0.43 - distance * 0.78).clamp(0.16, 0.43)).lerp(WHITE, h * 0.24)
                             }
                         };
-                        let at = vec2(x, r.center().y - layout.size.y * 0.5);
-                        let scale = if self.extra.reduce {
-                            1.
-                        } else {
-                            1. + lit * if big { 0.12 } else { 0.065 }
-                        };
-                        let sweep = on && !self.extra.no_sweep && !self.extra.reduce;
-                        let shade = if l.sync_type == "UNSYNCED" {
-                            WHITE
-                        } else {
-                            let dim = (0.43 - distance * 0.78).clamp(0.16, 0.43);
-                            let tint = song
-                                .color
-                                .map(Color::hex)
-                                .unwrap_or(accent_color())
-                                .lerp(WHITE, 0.80);
-                            tint.fade(dim).lerp(WHITE, h * 0.24)
-                        };
-                        if sweep {
-                            let length = interval(l, i, song.duration_ms);
-                            ui.painter().text_scaled_fill(
-                                at,
-                                &layout,
-                                [shade, Color::WHITE],
-                                scale,
-                                origin,
-                                fill_at(line, now, length),
-                            );
-                            if !old
-                                && self.audio.is_playing()
-                                && now.saturating_sub(line.start_ms) < length
-                            {
-                                ui.ctx.request_repaint_after(Duration::from_millis(
-                                    if self.extra.eco { 33 } else { 16 },
-                                ))
+                        let origin = vec2(origin.x, vr.center().y);
+                        let left = |x: &TextLayout| origin.x - x.size.x * if centered { 0.5 } else if l.is_rtl { 1. } else { 0. };
+                        let at = vec2(left(&main), vr.center().y - height * 0.5);
+                        let scale = 1. + if self.extra.reduce { 0. } else { lit * if flat { 0.07 } else if big { 0.12 } else { 0.065 } };
+                        let dim = shade(active.is_some_and(|x| n < x), h);
+                        let bright = dim.lerp(WHITE, if on { 1. } else { lit.max(if flat { 0. } else { h * 0.5 }) });
+                        // The last letters settle while the next line begins.
+                        if synced && mode != LyricMode::Line && (on || lit > 0.01) {
+                            let mut looks = if mode == LyricMode::Word {
+                                lit_by_word(vwords, &main, now)
+                            } else {
+                                lit_by_letter(vwords, &main, now, l.is_rtl, edge_em)
+                            };
+                            if !on {
+                                for l in &mut looks {
+                                    (l.1.lift, l.1.grow) = (l.1.lift * lit, l.1.grow * lit)
+                                }
+                            }
+                            ui.painter().text_sung(at, &main, [dim, bright], scale, origin, |byte| look_of(&looks, byte));
+                            for (start, end, to, kana) in &ruby {
+                                // Kana go with the kanji they stand over.
+                                let word = &text[*start..*end];
+                                let count = word.chars().count();
+                                let below = |byte: usize| {
+                                    let x = kana.span(byte, byte + 1).map_or(0., |s| (s.0 + s.1) * 0.5 / kana.size.x.max(1.));
+                                    let n = ((x * count as f32) as usize).min(count - 1);
+                                    start + word.char_indices().nth(n).map_or(0, |c| c.0)
+                                };
+                                ui.painter().text_sung(at + *to, kana, [dim, bright], scale, origin, |byte| look_of(&looks, below(byte)).beside(to.x, RUBY))
+                            }
+                            if let Some(ms) = rest(vwords, now).filter(|_| on) {
+                                wake(ms)
                             }
                         } else {
                             ui.painter().text_scaled(at, &main, bright, scale, origin);
