@@ -27,7 +27,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 COMMON="$WORK/common"
 mkdir -p "$COMMON/usr/bin" "$COMMON/usr/share/applications" \
-         "$COMMON/usr/share/icons/hicolor/scalable/apps" \
+         "$COMMON/usr/share/icons/hicolor/scalable/apps" "$COMMON/usr/share/icons/hicolor/64x64/apps" \
          "$COMMON/usr/share/metainfo" \
          "$COMMON/usr/share/doc/melora"
 
@@ -36,6 +36,7 @@ install -m 755 "$CLI" "$COMMON/usr/bin/melora-cli"
 strip --strip-unneeded "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" 2>/dev/null || true
 install -m 755 "$COMMON/usr/bin/melora" "$OUT/Melora-${VERSION}-linux-x86_64"
 install -m 644 "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$COMMON/usr/share/icons/hicolor/scalable/apps/melora.svg"
+install -m 644 "$ROOT/assets/melora-brand-icon-64.png" "$COMMON/usr/share/icons/hicolor/64x64/apps/io.github.melorahub.Melora.png"
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.desktop" "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop"
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.metainfo.xml" "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml"
 install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/melora/README.md"
@@ -170,7 +171,7 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/i
 cp -a "$COMMON/." "$APPDIR/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$APPDIR/io.github.melorahub.Melora.desktop"
 cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/melora.svg"
-cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/.DirIcon"
+cp "$ROOT/assets/melora-brand-icon-64.png" "$APPDIR/.DirIcon"
 printf '#!/bin/sh\nset -e\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/melora" "$@"\n' > "$APPDIR/AppRun"
 chmod 755 "$APPDIR/AppRun"
 TOOLS="${TOOLS:-$ROOT/dist/.cache-tools}"
