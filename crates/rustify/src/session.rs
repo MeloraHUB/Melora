@@ -1380,8 +1380,8 @@ impl Desk {
                     .as_millis() as i64
                     - position as i64
             };
-            if self.v.last_presence.as_ref().is_some_and(|(u, paused, s)| {
-                *u == t.uri && *paused == a.paused && (s - stamp).abs() < 1100
+            if self.v.last_presence.as_ref().is_some_and(|(u, s)| {
+                *u == t.uri && (*s - stamp).abs() < 1100
             }) {
                 return;
             }
@@ -1392,12 +1392,8 @@ impl Desk {
                 t.duration_ms
             };
             let activity =
-                discord::DiscordActivity::for_track(t, position, real(duration), a.paused);
-            if a.paused {
-                p.set_paused(activity)
-            } else {
-                p.set(activity)
-            }
+                discord::DiscordActivity::for_track(t, position, real(duration));
+            p.set(activity)
         } else if self.v.last_presence.take().is_some() {
             p.clear()
         }
