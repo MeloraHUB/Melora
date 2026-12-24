@@ -3,7 +3,37 @@ use super::*;
 use menus::Menu;
 use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
 use std::hash::Hash;
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
+
+thread_local! {
+    static SETTINGS_FOUND: Cell<usize> = const { Cell::new(0) };
+}
+
+fn settings_hit_any(query: &str, labels: &[&str]) -> bool {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() { return true; }
+    let mut haystack = String::new();
+    for label in labels {
+        for text in [*label, tr(label)] {
+            haystack.push_str(text);
+            haystack.push(' ');
+            for key in crate::i18n::keys_for(text) {
+                haystack.push_str(key);
+                haystack.push(' ');
+            }
+        }
+    }
+    let haystack = haystack.to_lowercase();
+    query.split_whitespace().all(|word| haystack.contains(word))
+}
+
+fn settings_hit(query: &str, label: &str) -> bool {
+    settings_hit_any(query, &[label])
+}
+
+fn settings_mark() {
+    SETTINGS_FOUND.set(SETTINGS_FOUND.get() + 1);
+}
 
 /// Library filters. At most four choices; none selected means everything.
 pub const KINDS: [&str; 6] = ["Playlists", "Albums", "Artists", "Podcasts", "Audiobooks", "Folders"];
@@ -1739,6 +1769,18 @@ impl Desk {
     }
     pub fn settings(&mut self, ui: &mut Ui) {
         page_title(ui, tr("Settings"));
+        let search = row(ui, 44.);
+        let r = ui.in_rect("settings-search", sub(search, 0., 2., search.width(), 38.), |ui| {
+            let a = ui.available();
+            ui.add(TextEdit::new(&mut self.v.settings_query).search().hint(tr("Search settings")).width(a.width()))
+        });
+        ui.ctx.access_label(r.id, tr("Search settings"));
+        self.v.editing |= r.focused;
+        let q = self.v.settings_query.trim().to_lowercase();
+        let searching = !q.is_empty();
+        SETTINGS_FOUND.set(0);
+        self.color_settings(ui, &q);
+        ui.space(4.);
         let b = self.setting(ui, tr("Language"));
         let current = self.extra.language.unwrap_or_else(i18n::current);
         let mut selected = current.index();
@@ -2501,16 +2543,79 @@ fn shortcuts(ui: &mut Ui) {
     }
     /// A line with a control of width `size` at its end. A label without enough room wraps.
     fn setting_with(&self, ui: &mut Ui, label: &str, size: f32) -> Rect {
-        let w = ui.available_width();
-        let l = ui.layout_text(label, &TextStyle::new(15.).weight(Weight::Medium).wrap(w - size - 35.));
-        let a = row(ui, (l.size.y + 24.).max(48.).round());
-        let mut p = ui.painter();
-        let theme = css::active();
-        let bg = theme.surface_bg.unwrap_or_else(|| Color::white(0.044));
-        let fg = theme.text.unwrap_or(WHITE);
-        p.fill(a, 13., bg.fade(theme.surface_opacity.unwrap_or(1.0)));
-        p.text(vec2(a.left() + 15., (a.center().y - l.size.y * 0.5).round()), &l, fg);
-        sub(a, w - size - 14., (a.height() * 0.5 - 17.).round(), size, 34.)
+        let query = self.v.settings_query.trim();
+        if !query.is_empty() {
+            if settings_hit(query, label) {
+                settings_mark();
+            } else {
+                return rect(-100_000. - size, -100_000., size, 34.);
+            }
+        }
+        setting_row(ui, label, size)
+    }
+    fn color_settings(&mut self, ui: &mut Ui, query: &str) {
+        let searching = !query.trim().is_empty();
+        let base = css::base_active();
+        let spotify = css::spotify();
+        let text = base.text.unwrap_or(WHITE);
+        let muted = base.muted.unwrap_or(MUTED);
+        let ink = base.ink.unwrap_or(INK);
+        let accent = base.accent.unwrap_or(ACCENT);
+        let icons = base.icon_color.unwrap_or(muted);
+        let background = base.bg_top.unwrap_or(if spotify { Color::BLACK } else { Color::hex(0x211c38) });
+        let panels = base.surface_bg.unwrap_or(if spotify { Color::hex(0x1f1f1f) } else { Color::hex(0x3c3650) });
+        let buttons = base.button_bg.unwrap_or(if spotify { Color::hex(0x2a2a2a) } else { Color::hex(0x4a4163) });
+        let button_text = base.button_color.unwrap_or(text);
+        let active_buttons = base.button_active_bg.unwrap_or(WHITE);
+        let active_button_text = base.button_active_color.unwrap_or(ink);
+        let play_button = base.play_bg.unwrap_or(if spotify { Color::hex(0x1ed760) } else { text });
+        let play_icon = base.play_color.unwrap_or(ink);
+        let names = ["Accent", "Text", "Muted text", "Icons", "Background", "Panels and cards", "Buttons", "Button text", "Active buttons", "Active button text", "Play button", "Play icon"];
+        let all = !searching || settings_hit_any(query, &["Element colors", "colors", "color", "palette"]);
+        let any = all || names.iter().any(|name| settings_hit(query, tr(name)));
+        if searching && !any { return; }
+        let mut changed = false;
+        let mut draw_rows = |ui: &mut Ui, colors: &mut crate::css::ThemeColors, all: bool, changed: &mut bool| {
+            macro_rules! row {
+                ($key:expr, $field:ident, $fallback:expr) => {
+                    if all || settings_hit(query, tr($key)) {
+                        *changed |= color_row(ui, $key, tr($key), &mut colors.$field, $fallback);
+                    }
+                };
+            }
+            row!("Accent", accent, accent);
+            row!("Text", text, text);
+            row!("Muted text", muted, muted);
+            row!("Icons", icons, icons);
+            row!("Background", background, background);
+            row!("Panels and cards", panels, panels);
+            row!("Buttons", buttons, buttons);
+            row!("Button text", button_text, button_text);
+            row!("Active buttons", active_buttons, active_buttons);
+            row!("Active button text", active_button_text, active_button_text);
+            row!("Play button", play_button, play_button);
+            row!("Play icon", play_icon, play_icon);
+            if !colors.is_empty() && action(ui, tr("Reset colors"), Icon::Undo, false) {
+                *colors = Default::default();
+                *changed = true;
+            }
+        };
+        if searching {
+            settings_mark();
+            group(ui, tr("Element colors"));
+            draw_rows(ui, &mut self.extra.colors, all, &mut changed);
+        } else {
+            ui.space(10.);
+            Collapsing::new(tr("Element colors")).show(ui, |ui| {
+                para(ui, tr("Pick colors for interface elements. They apply to Spotify and Liquid Glass; reset a color to return to the current version's default."));
+                draw_rows(ui, &mut self.extra.colors, true, &mut changed);
+            });
+        }
+        if changed {
+            css::set_colors(self.extra.colors);
+            self.save();
+            ui.ctx.request_repaint();
+        }
     }
     fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
         let a = self.setting_with(ui, label, 52.);
@@ -2519,6 +2624,42 @@ fn shortcuts(ui: &mut Ui) {
         r.changed()
     }
 }
+/// A settings line with a control of `size` points at its end.
+fn setting_row(ui: &mut Ui, label: &str, size: f32) -> Rect {
+    let w = ui.available_width();
+    let l = ui.layout_text(label, &TextStyle::new(15.).weight(Weight::Medium).wrap(w - size - 35.));
+    let a = row(ui, (l.size.y + 24.).max(48.).round());
+    let mut p = ui.painter();
+    let theme = css::active();
+    let bg = theme.surface_bg.unwrap_or_else(|| Color::white(0.044));
+    let fg = theme.text.unwrap_or(WHITE);
+    p.fill(a, 13., bg.fade(theme.surface_opacity.unwrap_or(1.0)));
+    p.text(vec2(a.left() + 15., (a.center().y - l.size.y * 0.5).round()), &l, fg);
+    drop(p);
+    sub(a, w - size - 14., (a.height() * 0.5 - 17.).round(), size, 34.)
+}
+
+/// A settings row with a hex label, color swatch and per-color reset.
+fn color_row(ui: &mut Ui, key: &'static str, label: &str, value: &mut Option<u32>, fallback: Color) -> bool {
+    let control = setting_row(ui, label, 168.);
+    let mut swatch = value.map(Color::hex).unwrap_or(fallback);
+    let before = *value;
+    let hex = value.map(|v| format!("#{v:06X}")).unwrap_or_else(|| tr("Default").to_string());
+    let l = ui.layout_text(&hex, &TextStyle::new(12.).weight(Weight::Medium));
+    ui.painter().text(vec2(control.left(), (control.center().y - l.size.y * 0.5).round()), &l, muted_color());
+    let pick = rect(control.left() + 68., control.top() + 2., 46., 30.);
+    let changed = ui.in_rect(("color-pick", key), pick, |ui| ui.add(ColorPicker::new(&mut swatch))).changed();
+    if changed { *value = Some(swatch.to_hex() & 0xffffff); }
+    if value.is_some() {
+        let reset = rect(control.right() - 28., control.top() + 3., 28., 28.);
+        if icon(ui, ("color-reset", key), reset, Icon::Undo, tr("Reset"), false) {
+            *value = None;
+            return true;
+        }
+    }
+    *value != before || changed
+}
+
 /// One of several choices. Returns how far it is pointed at, and how far it is chosen.
 fn choice(ui: &mut Ui, key: impl std::hash::Hash, a: Rect, label: &str, on: bool) -> (Response, f32, f32) {
     let id = ui.make_id(key);
