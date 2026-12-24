@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test:
@@ -30,6 +30,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Regenerate workspace lockfile
         run: cargo generate-lockfile
+      - name: Commit refreshed lockfile for the Android import
+        if: runner.os == 'Linux' && github.event_name == 'pull_request' && github.head_ref == 'android-port/pr-114'
+        run: |
+          if ! git diff --quiet -- Cargo.lock; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add Cargo.lock
+            git commit -m "chore: sync Cargo.lock with Melora workspace"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
+          fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux dependencies
