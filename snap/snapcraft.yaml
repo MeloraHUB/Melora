@@ -1,7 +1,7 @@
 name: melora
 title: Melora
 base: core24
-version: '0.1.8'
+version: '0.0.1'
 summary: Independent native music player with a modern interface
 description: |
   Melora is an independent native Spotify client written in Rust with its
