@@ -329,7 +329,7 @@ impl Rustify {
                 w,
                 H,
             );
-            let (tapped, down) = tap(ui, ("browse", i), b, &card.title);
+            let (tapped, down) = tap_raw(ui, ("browse", i), b, &card.title);
             let color = Color::hex(card.color);
             let b = b.shrink(2.0 * down);
             ui.painter()
@@ -345,7 +345,7 @@ impl Rustify {
                     Color::WHITE,
                 );
             }
-            text(
+            text_raw(
                 ui,
                 sub(b, 14.0, 10.0, b.width() - 24.0, 24.0),
                 &card.title,
