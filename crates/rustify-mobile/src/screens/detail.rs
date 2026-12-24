@@ -190,7 +190,7 @@ impl Rustify {
         } else {
             format!("{} \u{b7} {}", page.artist_names, page.year)
         };
-        text(ui, by_at, &by, 15.0, Weight::Semibold, WHITE);
+        text_raw(ui, by_at, &by, 15.0, Weight::Semibold, WHITE);
 
         let a = actions;
         let minutes = (page.total_ms as f32 / 60000.0).ceil() as u32;
@@ -246,14 +246,14 @@ impl Rustify {
             ui.painter().fill(art_rect, 18.0, c);
         }
 
-        text(ui, name_at, &page.title, 26.0, Weight::Bold, WHITE);
+        text_raw(ui, name_at, &page.title, 26.0, Weight::Bold, WHITE);
         text_raw(ui, by_at, &page.owner, 15.0, Weight::Semibold, WHITE);
 
         let a = actions;
         let minutes = (page.total_ms as f32 / 60000.0).ceil() as u32;
         let count = songs(page.tracks.len());
         let facts = format!("Playlist \u{b7} {count} \u{b7} {minutes} min");
-        text(ui, sub(a, 0.0, 0.0, a.width() - 130.0, 64.0), &facts, 13.5, Weight::Regular, MUTED);
+        text_raw(ui, sub(a, 0.0, 0.0, a.width() - 130.0, 64.0), &facts, 13.5, Weight::Regular, MUTED);
 
         if play_button(ui, "sp-play", sub(a, a.width() - 60.0, 2.0, 60.0, 60.0), false) {
             let tracks = self.detail_tracks_with_covers(&page.tracks);
