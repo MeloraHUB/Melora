@@ -27,7 +27,7 @@ modules:
     build-commands:
       - cargo --offline fetch --locked --manifest-path Cargo.toml --verbose
       - cargo --offline build --locked --release --workspace --verbose
-      - install -Dm755 target/release/melora /app/bin/melora
+      - install -Dm755 target/release/Melora /app/bin/melora
       - install -Dm755 target/release/melora-cli /app/bin/melora-cli
       - install -Dm644 io.github.melorahub.Melora.desktop /app/share/applications/io.github.melorahub.Melora.desktop
       - install -Dm644 io.github.melorahub.Melora.metainfo.xml /app/share/metainfo/io.github.melorahub.Melora.metainfo.xml
@@ -38,7 +38,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/MeloraHUB/Melora.git
-        tag: v0.0.1
+        tag: v0.0.2
       - cargo-sources.json
       - type: file
         path: io.github.melorahub.Melora.desktop
