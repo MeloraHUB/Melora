@@ -994,3 +994,12 @@ mod tests {
         }
     }
 }
+
+
+impl StreamDecoder {
+    /// Linear gain applied by the streaming producer. Until a source exposes
+    /// ReplayGain metadata, unity gain preserves the decoded signal unchanged.
+    pub(crate) fn gain(&self) -> f32 {
+        1.0
+    }
+}
