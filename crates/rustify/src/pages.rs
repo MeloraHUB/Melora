@@ -2021,7 +2021,7 @@ impl Desk {
         }
         let c = if on { PINK.fade(0.86 + 0.14 * h) } else { muted_color().lerp(WHITE, h).fade(shown.max(h)) };
         let d = press(ui, &r);
-        ui.painter().icon(a.center(), 17. + h - d * 2., Icon::Heart, c);
+        ui.painter().icon(a.center(), 17. - d * 2., Icon::Heart, c);
         if r.clicked() {
             self.like(ui.ctx, t)
         }
@@ -2229,7 +2229,7 @@ impl Desk {
             if autoplay {
                 self.play_route(ctx, Route::item(rustify_core::dj::URI));
             } else {
-                self.open_dj_checked(ctx);
+                self.toggle_dj(ctx);
             }
             return;
         }
