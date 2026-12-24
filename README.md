@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/melora_logo.webp" width="104" alt="Melora logo">
+  <img src="assets/melora-brand-icon-64.png" width="104" alt="Melora logo">
 </p>
 
 <h1 align="center">Melora</h1>
