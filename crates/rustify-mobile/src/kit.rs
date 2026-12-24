@@ -187,11 +187,19 @@ pub fn chip(ui: &mut Ui, key: impl Hash, a: Rect, label: &str, on: bool) -> bool
 
 /// A row of chips that starts at the margin. Returns the one tapped.
 pub fn chips(ui: &mut Ui, labels: &[&str], on: usize) -> Option<usize> {
-    let a = padded_row(ui, TOUCH);
+    // Wrap choices instead of letting the last ones disappear beyond a narrow phone.
+    // The row height is allocated once per line, so every chip remains a real hit target.
+    let width = (ui.available_width() - PAD * 2.0).max(1.0);
+    let mut a = padded_row(ui, TOUCH);
     let mut x = 0.0;
     let mut tapped = None;
     for (i, label) in labels.iter().enumerate() {
-        let w = ui.ctx.measure(label, 14.0, Weight::Semibold).x + 30.0;
+        let w = (ui.ctx.measure(label, 14.0, Weight::Semibold).x + 30.0).min(width);
+        if x > 0.0 && x + w > width {
+            ui.space(4.0);
+            a = padded_row(ui, TOUCH);
+            x = 0.0;
+        }
         if chip(ui, ("chips", i), sub(a, x, 0.0, w, TOUCH), label, i == on) {
             tapped = Some(i);
         }
