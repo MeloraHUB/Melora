@@ -68,6 +68,10 @@
               $out/share/applications/io.github.melorahub.Melora.desktop
             install -Dm644 packaging/linux/io.github.melorahub.Melora.metainfo.xml \
               $out/share/metainfo/io.github.melorahub.Melora.metainfo.xml
+            install -Dm644 LICENSE $out/share/licenses/melora/LICENSE
+            install -Dm644 ATTRIBUTION.md $out/share/doc/melora/ATTRIBUTION.md
+            install -Dm644 crates/rustify-playplay/src/data/NOTICE.md \
+              $out/share/licenses/melora/PLAYPLAY_NOTICE.md
 
             wrapProgram $out/bin/melora \
               --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
