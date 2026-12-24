@@ -35,6 +35,6 @@ See [ATTRIBUTION.md](ATTRIBUTION.md) for author credits, license links and the c
 
 The Rustify/Melora project code is distributed under the [MIT License](LICENSE), with original copyright and license notices retained.
 
-The separately identified PlayPlay resources are subject to **CC BY-NC-SA 4.0**. Their attribution and terms are documented in [the PlayPlay notice](crates/rustify-playplay/src/data/NOTICE.md) and [ATTRIBUTION.md](ATTRIBUTION.md). Those resources and adaptations of them must be attributed, used non-commercially and shared under the same license. The CC license does not replace the MIT license for the rest of the codebase.
+The separately identified **PlayPlay crate (its implementation and resource files)** is subject to **CC BY-NC-SA 4.0**. Their attribution and terms are documented in [the PlayPlay notice](crates/rustify-playplay/src/data/NOTICE.md) and [ATTRIBUTION.md](ATTRIBUTION.md). The PlayPlay code and resources, and adaptations of them, must be attributed, used non-commercially and shared under the same license. The CC license does not replace the MIT license for the rest of the codebase.
 
 Third-party components in `vendor/` retain their own license files and notices.

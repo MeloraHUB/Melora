@@ -11,16 +11,16 @@ Melora is an independent adaptation. The upstream authors have not reviewed, spo
 
 The original MIT copyright and permission notice must remain with copies or substantial portions of the MIT-licensed code.
 
-## PlayPlay resources — CC BY-NC-SA 4.0
+## PlayPlay implementation and resources — CC BY-NC-SA 4.0
 
-The PlayPlay resources are separately identified in [crates/rustify-playplay/src/data/NOTICE.md](crates/rustify-playplay/src/data/NOTICE.md) as originating from **SpotiRip-Lossless**, by **mcbabel**:
+The PlayPlay implementation and its resource files are separately identified in [crates/rustify-playplay/src/data/NOTICE.md](crates/rustify-playplay/src/data/NOTICE.md) as originating from **SpotiRip-Lossless**, by **mcbabel**:
 
 - Source: https://github.com/mcbabel/SpotiRip-Lossless
 - License: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 Attribution: “SpotiRip-Lossless” by mcbabel, linked above, licensed under CC BY-NC-SA 4.0.
 
-Changes: Melora incorporates these separately identified resources as part of the imported project. The resource payloads were carried over from the upstream Android-port branch; the Melora integration changes the surrounding application, Android identity and documentation. No endorsement by mcbabel or the upstream Rustify authors is implied.
+Changes: Melora incorporates the PlayPlay implementation and its resource files as part of the imported project. The crate source files and resource payloads were carried over from the upstream Android-port branch; the Melora integration changes the surrounding application, Android identity and documentation. No endorsement by mcbabel or the upstream Rustify authors is implied.
 
 These resources, and adaptations of those resources, must be attributed, used only for non-commercial purposes, and distributed under CC BY-NC-SA 4.0 with the license link provided. Do not apply additional legal or technological restrictions that prevent recipients from exercising the license rights.
 
