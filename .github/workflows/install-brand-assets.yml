@@ -1,4 +1,4 @@
-name: Install original Melora brand assets
+name: Extract original Melora brand assets
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 jobs:
-  install-assets:
+  extract-assets:
     if: github.ref == 'refs/heads/feature/melora-all-updates'
     runs-on: ubuntu-latest
     steps:
@@ -22,66 +22,30 @@ jobs:
           ref: feature/melora-all-updates
           fetch-depth: 0
 
-      - name: Extract and validate original assets
-        id: assets
+      - name: Extract archive without changing its contents
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE="melora_icons_pack (1).zip"
           test -s "$ARCHIVE"
-          mkdir -p /tmp/melora-brand
-          unzip -q "$ARCHIVE" -d /tmp/melora-brand
-          echo "Archive entries (first 60):"
-          find /tmp/melora-brand -maxdepth 5 -type f | sort | head -60
-          ICON="$(find /tmp/melora-brand -type f -path '*/windows/melora.ico' -print -quit)"
-          test -n "$ICON"
-          ROOT="${ICON%/windows/melora.ico}"
-          for required in \
-            "macos/Melora.iconset/icon_512x512.png" \
-            "android/mipmap-xxxhdpi/ic_launcher.png" \
-            "linux/hicolor/512x512/apps/melora.png" \
-            "github/readme_logo_256x256.png"; do
-            if [[ ! -f "$ROOT/$required" ]]; then
-              echo "::error::Required asset missing: $ROOT/$required"
-              exit 1
-            fi
-          done
-          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          mkdir -p assets/brand-source
+          unzip -oq "$ARCHIVE" -d assets/brand-source
+          echo "Extracted files:"
+          find assets/brand-source -type f -printf '%P (%s bytes)\n' | sort
+          test -s assets/brand-source/README.md
+          test -s assets/brand-source/windows/melora.ico
+          test -s assets/brand-source/android/mipmap-xxxhdpi/ic_launcher.png
+          test -s assets/brand-source/linux/hicolor/512x512/apps/melora.png
+          test -s assets/brand-source/github/readme_logo_256x256.png
+          rm "$ARCHIVE"
 
-      - name: Install original platform assets
-        shell: bash
-        env:
-          BRAND_ROOT: ${{ steps.assets.outputs.root }}
-        run: |
-          set -euo pipefail
-          mkdir -p assets/brand assets/github assets/macos
-          cp -a "$BRAND_ROOT/in_app" assets/brand/
-          cp -a "$BRAND_ROOT/github/." assets/github/
-          install -D -m 644 "$BRAND_ROOT/windows/melora.ico" assets/melora.ico
-          install -D -m 644 "$BRAND_ROOT/macos/melora_1024x1024.png" assets/macos/melora_1024x1024.png
-          rm -rf assets/Melora.iconset
-          cp -a "$BRAND_ROOT/macos/Melora.iconset" assets/Melora.iconset
-          mkdir -p packaging/linux/hicolor
-          cp -a "$BRAND_ROOT/linux/hicolor/." packaging/linux/hicolor/
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            mkdir -p "android/app/src/main/res/mipmap-${density}"
-            cp -a "$BRAND_ROOT/android/mipmap-${density}/." "android/app/src/main/res/mipmap-${density}/"
-          done
-          mkdir -p android/app/src/main/res/playstore
-          cp -a "$BRAND_ROOT/android/playstore/." android/app/src/main/res/playstore/
-          rm -f "melora_icons_pack (1).zip"
-
-      - name: Commit installed assets to integration branch
+      - name: Commit extracted source assets
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets packaging/linux/hicolor android/app/src/main/res
+          git add assets/brand-source
           git add -u -- "melora_icons_pack (1).zip"
-          if git diff --cached --quiet; then
-            echo "No asset changes to commit."
-            exit 0
-          fi
-          git commit -m "chore(branding): install original Melora icon assets"
+          git commit -m "chore(branding): extract original Melora icon pack"
           git push origin HEAD:feature/melora-all-updates
