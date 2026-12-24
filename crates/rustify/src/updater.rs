@@ -1252,7 +1252,7 @@ fn highlights() -> impl Iterator<Item = &'static str> {
     section
         .take_while(|line| !line.starts_with('#'))
         .filter_map(|line| line.strip_prefix("- "))
-        .filter(|line| cfg!(windows) || !line.starts_with("Windows:"))
+        .filter(|line| cfg!(windows) || !line.starts_with("Windows"))
         .take(3)
 }
 
@@ -1480,14 +1480,24 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
         assert!(include_str!("../../../RELEASE_NOTES.md")
             .starts_with(&format!("# Melora {CURRENT_VERSION}")));
-        assert_eq!(
-            highlights().collect::<Vec<_>>(),
-            vec![
-                "Нативное приложение для Windows, Linux и macOS.",
-                "Android-приложение с фоновым воспроизведением, MediaSession и системными медиакнопками.",
-                "Авторизация Spotify, поиск, библиотека, альбомы, исполнители, тексты песен и очередь.",
-            ]
-        );
+        let highlights: Vec<_> = highlights().collect();
+        assert_eq!(highlights.len(), 3);
+        if cfg!(windows) {
+            assert_eq!(highlights[0], "Windows x64 — установщик и portable.");
+        } else {
+            assert!(!highlights.iter().any(|line| line.starts_with("Windows")));
+            assert_eq!(highlights[0], "Linux x86_64 — DEB, RPM, Arch, AppImage, tar.gz, Flatpak, Snap и Nix.");
+        }
+        let platform_notes = include_str!("../../../RELEASE_NOTES.md")
+            .split("## Платформы")
+            .nth(1)
+            .unwrap()
+            .split("## ")
+            .next()
+            .unwrap();
+        for line in &highlights {
+            assert!(platform_notes.lines().any(|note| note.strip_prefix("- ") == Some(*line)));
+        }
     }
 
     #[test]
