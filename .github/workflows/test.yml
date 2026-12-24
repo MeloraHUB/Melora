@@ -236,6 +236,6 @@ jobs:
             mkdir -p "$HOME/.cache/makepkg/melora/src"
             ln -s "$GITHUB_WORKSPACE" "$HOME/.cache/makepkg/melora/src/Melora-0.0.2"
             cd packaging/aur
-            BUILDDIR="$HOME/.cache/makepkg" makepkg --noextract --nodeps --skipinteg --force
-            test -s "$HOME/.cache/makepkg/melora/melora-0.0.2-1-x86_64.pkg.tar.zst" || find "$HOME/.cache/makepkg" -name "*.pkg.tar.zst" -size +0c -print -quit | grep .
+            BUILDDIR="$HOME/.cache/makepkg" SRCDEST="$HOME/.cache/makepkg/src" makepkg --noextract --nodeps --skipinteg --force
+            find "$GITHUB_WORKSPACE" -name "melora-0.0.2-1-x86_64.pkg.tar.zst" -size +0c -print -quit | grep .
           '
