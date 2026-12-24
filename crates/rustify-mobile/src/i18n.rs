@@ -143,10 +143,59 @@ fn russian_catalog() -> &'static HashMap<String, String> {
 
 /// Translate only exact UI resource keys. Track titles and artist names remain unchanged.
 pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
-    if ACTIVE.load(Ordering::Relaxed) == Language::Russian as u8 {
-        if let Some(value) = russian_catalog().get(key) {
-            return Cow::Borrowed(value.as_str());
+    if ACTIVE.load(Ordering::Relaxed) != Language::Russian as u8 {
+        return Cow::Borrowed(key);
+    }
+    let catalog = russian_catalog();
+    if let Some(value) = catalog.get(key) {
+        return Cow::Borrowed(value.as_str());
+    }
+
+    // Keep dynamic Spotify metadata intact while translating the UI prefix.
+    if let Some((prefix, suffix)) = key.split_once(" · ") {
+        if let Some(label) = catalog.get(prefix) {
+            let suffix = catalog.get(suffix).map_or(suffix, String::as_str);
+            return Cow::Owned(format!("{label} · {suffix}"));
         }
+    }
+
+    if let Some(rest) = key.strip_prefix("Playlist … ") {
+        if let Some(label) = catalog.get("Playlist") {
+            return Cow::Owned(format!("{label} … {rest}"));
+        }
+    }
+    if let Some(rest) = key.strip_prefix("Copy audio files into ") {
+        return Cow::Owned(format!("Скопируйте аудиофайлы в {rest}"));
+    }
+    if let Some(rest) = key.strip_prefix("Without it, ") {
+        if let Some(folder) = rest.strip_suffix(" cannot be read.") {
+            return Cow::Owned(format!("Без этого нельзя прочитать {folder}."));
+        }
+    }
+    if let Some(rest) = key.strip_prefix("Melora plays the audio files in ") {
+        if let Some(folder) = rest.strip_suffix('.') {
+            return Cow::Owned(format!("Melora воспроизводит аудиофайлы из {folder}."));
+        }
+    }
+    if let Some(number) = key.strip_suffix(" songs").and_then(|s| s.parse::<u64>().ok()) {
+        let last_two = number % 100;
+        let last = number % 10;
+        let noun = if (11..=14).contains(&last_two) {
+            "песен"
+        } else {
+            match last {
+                1 => "песня",
+                2..=4 => "песни",
+                _ => "песен",
+            }
+        };
+        return Cow::Owned(format!("{number} {noun}"));
+    }
+    if let Some(number) = key
+        .strip_suffix(" monthly listeners")
+        .and_then(|s| s.parse::<u64>().ok())
+    {
+        return Cow::Owned(format!("{number} слушателей в месяц"));
     }
     Cow::Borrowed(key)
 }
