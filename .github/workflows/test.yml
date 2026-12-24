@@ -59,7 +59,7 @@ jobs:
       - name: Sync release metadata from workspace version
         if: runner.os == 'Linux'
         run: |
-          VERSION="$(sed -n 's/^version = "\\([^"]*\\)"/\\1/p' Cargo.toml | head -1)"
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
           test -n "$VERSION"
           python3 scripts/update-linux-packaging.py --version "$VERSION" --date "$(date -u +%F)"
       - name: Validate release packaging metadata
@@ -68,9 +68,9 @@ jobs:
           python3 -m py_compile scripts/update-linux-packaging.py scripts/generate-flatpak-sources.py
           grep -q '^name: melora$' snap/snapcraft.yaml
           grep -q '^app-id: io.github.melorahub.Melora$' packaging/flatpak/io.github.melorahub.Melora.yml
-          VERSION="$(sed -n "s/^version: '\\([^']*\\)'$/\\1/p" snap/snapcraft.yaml)"
+          VERSION="$(sed -n "s/^version: '\([^']*\)'$/\1/p" snap/snapcraft.yaml)"
           grep -q "tag: v$VERSION" packaging/flatpak/io.github.melorahub.Melora.yml
-          ! grep -R -n 'github.com/Davidonchik/rustify/releases\\|github.com/Davidonchik/rustify/archive' scripts packaging snap
+          ! grep -R -n -E 'github.com/Davidonchik/rustify/releases|github.com/Davidonchik/rustify/archive' scripts packaging snap
       - name: Test
         run: cargo test --locked --workspace
       - name: Build release
