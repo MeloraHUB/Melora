@@ -181,8 +181,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Import Apple Developer ID certificate
         env:
-          MACOS_CERTIFICATE_P12: \${{ secrets.MACOS_CERTIFICATE_P12 }}
-          MACOS_CERTIFICATE_PASSWORD: \${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
         run: |
           if [[ -z "$MACOS_CERTIFICATE_P12" ]]; then
             echo "No Developer ID certificate configured; packaging an ad-hoc signed build."
@@ -216,9 +216,9 @@ jobs:
           lipo -info dist/mac/Melora
       - name: Package, sign and notarize app
         env:
-          APPLE_ID: \${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: \${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: \${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           chmod +x scripts/package-macos.sh
           ARCH=universal ./scripts/package-macos.sh dist/mac/Melora dist/mac/melora-cli
