@@ -932,6 +932,254 @@ impl Desk {
             }
         });
     }
+    pub fn companion(&mut self, ui: &mut Ui) {
+        let audio = self.audio.clone();
+        let Some(song) = &audio.now_playing else {
+            empty(
+                ui,
+                Icon::Music,
+                tr("Nothing playing"),
+                tr("Choose a song to begin."),
+            );
+            return;
+        };
+        let canvas_ready = self.movie.available == Some(true) && self.movie.uri == song.uri;
+        let video = self.extra.canvas
+            && canvas_ready
+            && song.uri.starts_with("spotify:track:")
+            && !ui.ctx.software_renderer();
+        let ar = song
+            .artists
+            .first()
+            .filter(|a| a.uri.starts_with("spotify:artist:"));
+        if let Some(ar) = ar {
+            self.ensure(&Route::item(&ar.uri))
+        }
+        ScrollArea::new().id("about").fade(8., 22.).show(ui, |ui| {
+            let w = ui.available_width();
+            let a = row(ui, w);
+            if video && !self.movie.frames.is_empty() {
+                let clip = Rect::from_center_size(a.center(), vec2(w * 9. / 16., w));
+                surface(ui, a, 24., 0.);
+                self.movie.draw(ui, clip, audio.is_playing())
+            } else {
+                self.cover(ui, a, &song.art, false, Icon::Music)
+            }
+            if hit(ui, "show", a, tr("Expand artwork")).0.clicked() {
+                self.v.expanded = true;
+                self.v.stage.reset = true;
+                self.v.stage.jump = false;
+                self.v.pane = Pane::None;
+                self.show_mode(0, ui.ctx.time)
+            }
+            let c_old = self.v.bar_old.clone();
+            let c_sign = self.v.bar_sign;
+            let c_ease = if c_old.is_some() && !self.extra.reduce {
+                stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
+            } else {
+                1.
+            };
+            if c_ease < 1. {
+                ui.ctx.request_repaint();
+                let clip = ui.clip;
+                let base = ui.opacity;
+                let title_rect = row(ui, 35.);
+                let artist_line = row(ui, 22.);
+                let dx_old = -c_sign * 24. * c_ease;
+                let dx_new = c_sign * 24. * (1. - c_ease);
+                if let Some(old) = &c_old {
+                    ui.opacity = base * (1. - c_ease);
+                    ui.clip = clip.intersect(title_rect);
+                    text(
+                        ui,
+                        title_rect.translate(vec2(dx_old, 0.)),
+                        &old.title,
+                        22.,
+                        Weight::Bold,
+                        WHITE,
+                    );
+                    ui.clip = clip.intersect(artist_line);
+                    text(
+                        ui,
+                        artist_line.translate(vec2(dx_old, 0.)),
+                        &old.artist_names,
+                        14.,
+                        Weight::Regular,
+                        MUTED,
+                    );
+                }
+                ui.opacity = base * c_ease;
+                ui.clip = clip.intersect(title_rect);
+                text(
+                    ui,
+                    title_rect.translate(vec2(dx_new, 0.)),
+                    &song.title,
+                    22.,
+                    Weight::Bold,
+                    WHITE,
+                );
+                ui.clip = clip.intersect(artist_line);
+                text(
+                    ui,
+                    artist_line.translate(vec2(dx_new, 0.)),
+                    &song.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                );
+                ui.opacity = base;
+                ui.clip = clip;
+            } else {
+                heading(ui, &song.title);
+                let artist_line = row(ui, 22.);
+                let mut targets = Vec::new();
+                let hit = artist_links(
+                    ui,
+                    ui.make_id(("companion-artists", &song.uri)),
+                    artist_line,
+                    &song.artists,
+                    &song.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                    &mut targets,
+                );
+                for (rect, artist) in targets {
+                    self.v.right_targets.push((rect, Menu::artist(artist)));
+                }
+                if let Some(hit) = hit {
+                    if hit.secondary {
+                        self.popup(ui.ctx, Menu::artist(hit.artist));
+                    } else {
+                        self.v.expanded = false;
+                        self.open(ui.ctx, &hit.artist.uri);
+                        self.v.pane = Pane::None;
+                    }
+                }
+            }
+            let b = row(ui, 40.);
+            if pill(ui, "text", b, tr("Lyrics"), Some(Icon::Mic), false) {
+                self.v.pane = Pane::Lyrics
+            }
+            if let Some(ar) = ar {
+                if let Some(page) = self.pages.get(&Route::item(&ar.uri)).cloned() {
+                    if let Page::Artist(p) = page.as_ref() {
+                        heading(ui, tr("About the artist"));
+                        let b = row(ui, 64.);
+                        let pic = sub(b, 0., 0., 60., 60.);
+                        self.cover(ui, pic, &p.art, true, Icon::User);
+                        if hit(ui, "about-artist-img", pic, tr("Open artist details"))
+                            .0
+                            .clicked()
+                        {
+                            self.open_artist_modal(&p.uri, ui.ctx.time);
+                        }
+                        let name_rect = sub(b, 72., 0., w - 76., 32.);
+                        let name_w = ui
+                            .ctx
+                            .measure(&p.name, 18., Weight::Bold)
+                            .x
+                            .min(name_rect.width());
+                        let link_w = name_w.min(name_rect.width());
+                        self.v.right_targets.push((
+                            rect(
+                                name_rect.left(),
+                                name_rect.top(),
+                                link_w,
+                                name_rect.height(),
+                            ),
+                            Menu::artist(ArtistRef {
+                                uri: p.uri.clone(),
+                                name: p.name.clone(),
+                            }),
+                        ));
+                        let (clicked, secondary) = link_text_ex(
+                            ui,
+                            "artist",
+                            name_rect,
+                            &p.name,
+                            18.,
+                            Weight::Bold,
+                            WHITE,
+                        );
+                        if secondary {
+                            self.popup(
+                                ui.ctx,
+                                Menu::artist(ArtistRef {
+                                    uri: p.uri.clone(),
+                                    name: p.name.clone(),
+                                }),
+                            );
+                        } else if clicked {
+                            self.v.expanded = false;
+                            self.open(ui.ctx, &p.uri);
+                            self.v.pane = Pane::None
+                        }
+                        if p.verified && name_w + 24. <= name_rect.width() {
+                            verified_badge(
+                                ui,
+                                vec2(name_rect.left() + name_w + 12., name_rect.center().y),
+                                17.,
+                            );
+                        }
+                        text(
+                            ui,
+                            sub(b, 72., 30., w - 76., 26.),
+                            &tf(
+                                "{count} monthly listeners",
+                                &[("count", &format_count(p.monthly_listeners))],
+                            ),
+                            13.,
+                            Weight::Medium,
+                            MUTED,
+                        );
+                        let bio = strip_html(&p.bio);
+                        if !bio.is_empty() {
+                            let preview = if bio.chars().count() > 170 {
+                                ellipsize(&bio, 170)
+                            } else {
+                                bio
+                            };
+                            para(ui, &preview);
+                        }
+                        if action(ui, tr("Read more"), Icon::Info, false) {
+                            self.open_artist_modal(&p.uri, ui.ctx.time);
+                        }
+                        if action(ui, tr("Artist & credits"), Icon::User, false) {
+                            self.v.expanded = true;
+                            self.show_mode(0, ui.ctx.time);
+                            self.v.stage.jump = true;
+                            self.v.pane = Pane::None
+                        }
+                    }
+                }
+            }
+            if let Some(item) = audio.upcoming.first() {
+                heading(ui, tr("Up next"));
+                let b = row(ui, 55.);
+                self.cover(
+                    ui,
+                    sub(b, 0., 0., 52., 52.),
+                    &item.track.art,
+                    false,
+                    Icon::Music,
+                );
+                text(
+                    ui,
+                    sub(b, 64., 0., w - 68., 52.),
+                    &item.track.title,
+                    16.,
+                    Weight::Semibold,
+                    WHITE,
+                );
+                if hit(ui, "next", b, &item.track.title).0.clicked() {
+                    self.player.play_upcoming(0)
+                }
+            }
+        })
+    }
+}
+
     pub fn recent_drawer(&mut self, ui: &mut Ui) {
         let key = Route::Recents(0);
         self.ensure(&key);
