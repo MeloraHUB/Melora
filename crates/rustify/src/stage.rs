@@ -3,8 +3,25 @@ use super::*;
 use changes::Change;
 use menus::Menu;
 use std::sync::atomic::Ordering;
+use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
 /// Height of the title and controls next to the big cover.
 const DECK: f32 = 256.;
+fn empty(ui: &mut Ui, icon: Icon, title: &str, subtitle: &str) {
+    let area = ui.available();
+    let center_y = area.center().y;
+    ui.painter().icon(vec2(area.center().x, center_y - 36.), 28., icon, MUTED);
+    center(ui, sub(area, 12., center_y - 5. - area.top(), area.width() - 24., 30.), title, 18., Weight::Semibold, WHITE);
+    center(ui, sub(area, 12., center_y + 25. - area.top(), area.width() - 24., 40.), subtitle, 13., Weight::Regular, MUTED);
+}
+
+fn card_bg(ui: &mut Ui, area: Rect) {
+    let radius = if css::spotify() { 8. } else { 14. };
+    ui.painter().fill(area, radius, Color::white(if css::spotify() { 0.055 } else { 0.045 }));
+    if !css::spotify() {
+        ui.painter().stroke(area, radius, 1., Color::white(0.075));
+    }
+}
+
 #[derive(Default)]
 pub struct Stage {
     /// 1 shows the lyrics next to the cover.
