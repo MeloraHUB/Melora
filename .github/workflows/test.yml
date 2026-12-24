@@ -28,6 +28,8 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux dependencies
@@ -52,6 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Regenerate workspace lockfile
+        run: cargo generate-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
