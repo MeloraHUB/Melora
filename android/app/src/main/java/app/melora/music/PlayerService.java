@@ -343,7 +343,7 @@ public final class PlayerService extends Service {
                 .addAction(button(android.R.drawable.ic_media_previous, getString(R.string.previous), PREVIOUS))
                 .addAction(button(now.playing ? android.R.drawable.ic_media_pause
                         : android.R.drawable.ic_media_play,
-                        now.playing ? "Pause" : "Play", TOGGLE))
+                        getString(now.playing ? R.string.pause : R.string.play), TOGGLE))
                 .addAction(button(android.R.drawable.ic_media_next, getString(R.string.next), NEXT))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
