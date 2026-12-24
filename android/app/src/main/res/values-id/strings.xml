@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">Pemutaran</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="play">Putar</string>
+    <string name="pause">Jeda</string>
+    <string name="next">Berikutnya</string>
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_up_to_date">Melora sudah versi terbaru</string>
+    <string name="update_downloading">Mengunduh pembaruan Melora…</string>
+    <string name="update_allow_install">Izinkan Melora memasang pembaruan, lalu ketuk Periksa pembaruan lagi.</string>
+    <string name="update_ready">Pembaruan terverifikasi siap. Android akan meminta Anda memasangnya.</string>
+    <string name="update_error">Tidak dapat memeriksa atau memasang pembaruan: %1$s</string>
+    <string name="update_install_error">Pemasangan pembaruan gagal: %1$s</string>
+    <string name="update_installed">Pembaruan Melora terpasang.</string>
+</resources>
