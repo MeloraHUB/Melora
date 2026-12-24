@@ -363,12 +363,10 @@ impl Desk {
     }
 
     pub fn is_track_downloading(&self, uri: &str) -> bool {
-        self.v.export.as_ref().is_some_and(|export| {
-            export
-                .track_uris
-                .get(export.done)
-                .is_some_and(|current| current == uri)
-        })
+        self.download.as_ref().is_some_and(|download| download.uri == uri)
+            || self.v.export.as_ref().is_some_and(|export| {
+                export.track_uris.get(export.done).is_some_and(|current| current == uri)
+            })
     }
 
     pub fn start_download(&mut self, ctx: &mut Context, uri: &str) {
