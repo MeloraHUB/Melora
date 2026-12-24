@@ -1833,8 +1833,8 @@ fn clear_track_selection(&mut self) {
             )
         }
         if cfg!(windows) {
-            if self.setting_switch(ui, tr("Shortcuts in other windows"), self.extra.hotkeys) {
-                self.extra.hotkeys ^= true;
+            if self.setting_switch(ui, tr("Shortcuts in other windows"), !self.extra.no_keys) {
+                self.extra.no_keys ^= true;
                 self.save()
             }
             if self.extra.hotkeys {
