@@ -32,13 +32,13 @@ install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.metainfo.xml" "
 install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/melora/README.md"
 install -m 644 "$ROOT/LINUX.md" "$COMMON/usr/share/doc/melora/LINUX.md"
 install -m 644 "$ROOT/LICENSE" "$COMMON/usr/share/doc/melora/LICENSE"
-if [ -f "$ROOT/crates/melora-playplay/src/data/NOTICE.md" ]; then
-    install -m 644 "$ROOT/crates/melora-playplay/src/data/NOTICE.md" "$COMMON/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
+if [ -f "$ROOT/crates/rustify-playplay/src/data/NOTICE.md" ]; then
+    install -m 644 "$ROOT/crates/rustify-playplay/src/data/NOTICE.md" "$COMMON/usr/share/doc/melora/PLAYPLAY_NOTICE.md"
 fi
 
 cat > "$COMMON/usr/share/doc/melora/copyright" <<EOF
-melora ${VERSION}
-Copyright (c) 2026 melora contributors
+Melora ${VERSION}
+Copyright (c) 2026 Rustify contributors; Melora contributors
 
 MIT License (full text in /usr/share/doc/melora/LICENSE)
 
@@ -59,12 +59,12 @@ Version: ${VERSION}
 Section: sound
 Priority: optional
 Architecture: amd64
-Maintainer: melora <melora@localhost>
+Maintainer: Melora <melora@localhost>
 Installed-Size: ${SIZE}
 Depends: libc6 (>= ${GLIBC_MIN}), libasound2t64, libssl3t64, libgcc-s1, libzstd1, zlib1g, libxkbcommon0, libx11-6, libwayland-client0, libvulkan1
 Recommends: xdg-utils, zenity | kdialog, mesa-vulkan-drivers
 Description: Independent Spotify client with Liquid Glass UI
- melora is a native Spotify client built in Rust with its own playback engine.
+ Melora is a native Spotify client built in Rust with its own playback engine.
  It supports browsing, search, library, playlists, queue/autoplay, lyrics,
  equalizer with effects, local files and Discord Rich Presence.
 EOF
@@ -107,8 +107,8 @@ cp -a usr/share/doc/melora/. %{buildroot}/usr/share/doc/melora/
 /usr/share/icons/hicolor/scalable/apps/melora.svg
 /usr/share/doc/melora
 %changelog
-* Sun Dec 20 2026 melora <melora@localhost> - ${VERSION}-1
-- melora ${VERSION}
+* Sun Dec 20 2026 Melora <melora@localhost> - ${VERSION}-1
+- Melora ${VERSION}
 EOF
 rpmbuild --define "_topdir $WORK/rpmbuild" -bb "$WORK/rpmbuild/SPECS/melora.spec" > "$WORK/rpmbuild.log" 2>&1 || { tail -60 "$WORK/rpmbuild.log"; exit 1; }
 cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/melora-${VERSION}-1.x86_64.rpm"
@@ -132,7 +132,7 @@ DATA="${XDG_DATA_HOME:-$PREFIX/share}"
 mkdir -p "$BIN" "$DATA/applications" "$DATA/metainfo" "$DATA/icons/hicolor/scalable/apps"
 install -m 755 "$DIR/melora" "$BIN/melora"
 install -m 755 "$DIR/melora-cli" "$BIN/melora-cli"
-install -m 644 "$DIR/melora_logo.png" "$DATA/icons/hicolor/scalable/apps/melora.svg"
+install -m 644 "$DIR/melora.svg" "$DATA/icons/hicolor/scalable/apps/melora.svg"
 install -m 644 "$DIR/io.github.melorahub.Melora.metainfo.xml" "$DATA/metainfo/io.github.melorahub.Melora.metainfo.xml"
 cat > "$DATA/applications/io.github.melorahub.Melora.desktop" <<DESKTOP
 [Desktop Entry]
@@ -141,7 +141,7 @@ Name=melora
 GenericName=Music Player
 Comment=Independent Spotify client
 Exec="$BIN/melora"
-Icon=io.github.davidonchik.melora
+Icon=io.github.melorahub.Melora
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 Keywords=music;spotify;player;streaming;
@@ -159,7 +159,7 @@ APPDIR="$WORK/AppDir"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$APPDIR/usr/share/metainfo" "$APPDIR/usr/share/doc/melora"
 cp -a "$COMMON/." "$APPDIR/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$APPDIR/io.github.melorahub.Melora.desktop"
-cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/io.github.melorahub.Melora.png"
+cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/melora.svg"
 cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/.DirIcon"
 printf '#!/bin/sh\nset -e\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/melora" "$@"\n' > "$APPDIR/AppRun"
 chmod 755 "$APPDIR/AppRun"
@@ -190,7 +190,7 @@ pkgbase = melora
 pkgver = ${VERSION}-1
 pkgdesc = Independent Spotify client with Liquid Glass UI
 builddate = ${BUILDDATE}
-packager = melora <melora@localhost>
+packager = Melora <melora@localhost>
 size = ${SIZE}
 arch = x86_64
 license = MIT
@@ -216,7 +216,7 @@ pkgname = melora
 pkgbase = melora
 pkgver = ${VERSION}-1
 pkgarch = x86_64
-packager = melora <melora@localhost>
+packager = Melora <melora@localhost>
 builddate = ${BUILDDATE}
 builddir = /build
 EOF
