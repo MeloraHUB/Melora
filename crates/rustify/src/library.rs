@@ -1974,25 +1974,31 @@ impl Desk {
         if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
             self.extra.plain ^= true
         }
-        self.zoom_level(ui);
-        if !css::spotify() && self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
-            self.extra.plain ^= true;
-            self.save()
+        if !self.extra.plain {
+            let b = self.setting(ui, tr("Background"));
+            let mut mode = match self.extra.backdrop {
+                Backdrop::Cover => 0,
+                Backdrop::Gradient => 1,
+                Backdrop::Canvas => 2,
+            };
+            if ui
+                .in_rect("backdrop", b, |ui| {
+                    ui.add(
+                        Segmented::new(&mut mode, &[tr("Cover"), tr("Gradient"), tr("Canvas")])
+                            .width(b.width()),
+                    )
+                })
+                .changed()
+            {
+                self.extra.backdrop =
+                    [Backdrop::Cover, Backdrop::Gradient, Backdrop::Canvas][mode];
+                self.save();
+            }
+            para(
+                ui,
+                tr("Canvas falls back to the gradient when a track has none."),
+            );
         }
-        let b = self.setting(ui, tr("Artwork quality"));
-        let mut quality = self.extra.artwork as usize;
-        let labels = ArtworkQuality::ALL.map(|q| tr(q.label()));
-        if ui.in_rect("artwork-quality", b, |ui| ui.add(Segmented::new(&mut quality, &labels).width(b.width()))).changed() {
-            self.set_artwork(ui.ctx, ArtworkQuality::ALL[quality])
-        }
-        para(
-            ui,
-            match self.extra.artwork {
-                ArtworkQuality::Low => tr("Loads the smallest covers. Saves traffic and memory, but looks soft."),
-                ArtworkQuality::Default => tr("Loads covers as large as they are shown."),
-                ArtworkQuality::Highest => tr("Loads the original of large covers, up to 700 KB each."),
-            },
-        );
         let b = self.setting(ui, tr("Frame rate limit"));
         let mut limit = match self.extra.fps_limit {
             FpsLimit::Fps60 => 0,

@@ -285,7 +285,12 @@ impl Desk {
             wall.filter(|_| !self.extra.plain),
             g,
             hint.or(color).unwrap_or(0x9a60ac),
-            self.look.light,
+            backdrop::Scene {
+                mode: self.extra.backdrop,
+                playing: self.audio.is_playing(),
+                eco: self.extra.eco,
+            },
+            &mut self.movie,
         );
     }
     pub fn shell(&mut self, ctx: &mut Context, g: ImageId) {

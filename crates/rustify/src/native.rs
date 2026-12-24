@@ -71,20 +71,26 @@ pub fn pick_folder() -> Option<String> {
 #[cfg(not(windows))]
 pub fn decode_canvas(bytes: Vec<u8>) -> Option<Vec<Arc<Vec<u8>>>> {
     use super::worker::{FPS, VH, VW};
-    super::canvas_codec::decode(&bytes, VW as usize, VH as usize, FPS)
+    let frames = super::canvas_codec::decode(&bytes, VW as usize, VH as usize, FPS);
+    drop(bytes);
+    release_free_memory();
+    frames
 }
 
-/// IANA name of the time zone set in Windows.
-#[cfg(windows)]
-pub fn time_zone() -> Option<String> {
-    use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
-    // `load_home` runs on a worker thread, which WinRT needs initialized.
-    unsafe {
-        let _ = RoInitialize(RO_INIT_MULTITHREADED);
+/// Decoding frees well over 100 MB across several threads. glibc keeps it in
+/// per-thread arenas, so the process would grow with every track.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn release_free_memory() {
+    extern "C" {
+        fn malloc_trim(pad: usize) -> i32;
     }
-    let calendar = windows::Globalization::Calendar::new().ok()?;
-    Some(calendar.GetTimeZone().ok()?.to_string())
+    unsafe {
+        malloc_trim(0);
+    }
 }
+
+#[cfg(not(any(windows, all(target_os = "linux", target_env = "gnu"))))]
+fn release_free_memory() {}
 
 #[cfg(windows)]
 struct Apartment;

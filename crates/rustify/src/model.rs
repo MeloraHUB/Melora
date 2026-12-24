@@ -323,42 +323,13 @@ pub enum CloseBehavior {
     MinimizeToTray,
     Quit,
 }
-/// How the library column shows what is saved.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum LibraryView {
-    CompactList,
+/// What moves behind the app. Canvas falls back to the gradient.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Backdrop {
+    Cover,
+    Gradient,
     #[default]
-    List,
-    CompactGrid,
-    Grid,
-}
-impl LibraryView {
-    pub const ALL: [(Self, &'static str, Icon); 4] = [
-        (Self::CompactList, "Compact list", Icon::ListCompact),
-        (Self::List, "Default list", Icon::List),
-        (Self::CompactGrid, "Compact grid", Icon::GridSmall),
-        (Self::Grid, "Default grid", Icon::Grid),
-    ];
-}
-/// Order of the library. Pinned entries stay on top in all of them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum LibrarySort {
-    #[default]
-    Recents,
-    Added,
-    Name,
-    Creator,
-}
-impl LibrarySort {
-    pub const ALL: [(Self, &'static str); 4] = [(Self::Recents, "Recents"), (Self::Added, "Recently added"), (Self::Name, "Alphabetical"), (Self::Creator, "Creator")];
-}
-/// Sizes of the interface, the same steps as in Spotify. The usual one is in the middle.
-const ZOOM: [f32; 7] = [0.7, 0.8, 0.9, 1., 1.1, 1.2, 1.3];
-/// Steps there are in either direction.
-pub const ZOOM_STEPS: i8 = 3;
-/// The factor `steps` away from the usual size.
-pub fn zoom(steps: i8) -> f32 {
-    ZOOM[(ZOOM_STEPS + steps.clamp(-ZOOM_STEPS, ZOOM_STEPS)) as usize]
+    Canvas,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -500,6 +471,7 @@ pub struct Extras {
     pub fps_limit: FpsLimit,
     pub close_behavior: CloseBehavior,
     pub plain: bool,
+    pub backdrop: Backdrop,
     pub output: Option<String>,
     pub audio_quality: AudioQuality,
     pub download_quality: AudioQuality,
@@ -1297,12 +1269,15 @@ mod tests {
         assert_eq!(FpsLimit::Adaptive.interval(), None);
     }
     #[test]
-    fn podcast_order_defaults_to_oldest_and_persists_per_show() {
-        let extras: Extras = serde_json::from_str(r#"{"show_sort":{"spotify:show:x":"newest"}}"#).unwrap();
-        assert_eq!(extras.show_sort.get("spotify:show:x"), Some(&EpisodeSort::Newest));
-        let None = extras.show_sort.get("spotify:show:other") else { panic!("unexpected order") };
-        assert_eq!(EpisodeSort::default(), EpisodeSort::Oldest);
-        assert_eq!(EpisodeSort::ALL.map(EpisodeSort::label), ["Oldest first", "Newest first"]);
+    fn backdrop_defaults_to_canvas_in_old_files() {
+        let old = r#"{"canvas":false,"plain":true,"eco":true,"history":[]}"#;
+        let mut extras: Extras = serde_json::from_str(old).unwrap();
+        assert_eq!(extras.backdrop, Backdrop::Canvas);
+        assert!(extras.plain && extras.eco && !extras.canvas);
+        extras.backdrop = Backdrop::Gradient;
+        let saved = serde_json::to_vec(&extras).unwrap();
+        let extras: Extras = serde_json::from_slice(&saved).unwrap();
+        assert_eq!(extras.backdrop, Backdrop::Gradient);
     }
     #[test]
     fn history() {
