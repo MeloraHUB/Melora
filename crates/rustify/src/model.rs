@@ -529,6 +529,9 @@ pub struct Extras {
     pub uneven: bool,
     pub no_connect: bool,
     pub custom_css: bool,
+    /// Element color overrides shared by both interface versions.
+    #[serde(default)]
+    pub colors: crate::css::ThemeColors,
     /// Id of a built-in color theme, see `themes::THEMES`.
     pub theme: Option<String>,
     /// Id of an app icon color, see `icons::ICONS`.
