@@ -100,7 +100,7 @@ fn write(key: &str, exe: &Path, mode: Mode) -> io::Result<()> {
     }
     // An installed copy and a portable copy may coexist. Remove only entries
     // that point to this executable, under both the current and legacy names.
-    let key_handle = match CURRENT_USER.options().write().open(key) {
+    let key_handle = match CURRENT_USER.options().read().write().open(key) {
         Ok(key) => key,
         Err(error) => {
             let error = io::Error::from(error);
@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(read(&key, installed)?, Mode::Minimized);
         write(&key, installed, Mode::Normal)?;
         let values = CURRENT_USER.open(&key)?;
-        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap());
+        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal)?.unwrap());
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();

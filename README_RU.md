@@ -19,14 +19,13 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="Лицензия MIT"></a>
-  <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
   <a href="https://t.me/melora_official"><img src="https://img.shields.io/badge/Telegram-@melora__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram: @melora_official"></a>
 </p>
 
 <p align="center">
   <a href="#скачать"><strong>Скачать</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>Угостить кофе</strong></a>
+  <a href="https://github.com/MeloraHUB/Melora"><strong>Репозиторий GitHub</strong></a>
   &nbsp;·&nbsp;
   <a href="https://t.me/melora_official">Telegram</a>
   &nbsp;·&nbsp;
@@ -253,7 +252,7 @@ cargo test --offline --workspace
 
 ## Поддержка
 
-Melora — бесплатный независимый проект. Если он вам полезен, поддержите разработку на [Buy Me a Coffee](https://buymeacoffee.com/Davidonchik).
+Melora — бесплатный независимый проект. Если он вам полезен, поддержать его развитие можно, участвуя в работе над [репозиторием Melora на GitHub](https://github.com/MeloraHUB/Melora).
 
 ## Сообщество
 

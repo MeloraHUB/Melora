@@ -816,5 +816,10 @@
     "unsupported entity type": "Неподдерживаемый тип объекта",
     "12-band Pro equalizer": "12-полосный профессиональный эквалайзер",
     "Toggle Pro equalizer": "Переключить профессиональный эквалайзер",
-    "Updates": "Обновления"
+    "Updates": "Обновления",
+    "Playback restricted. This title may require Premium or a separate purchase.": "Воспроизведение ограничено. Для этого материала может потребоваться Premium или отдельная покупка.",
+    "Progressive highlight": "Постепенная подсветка",
+    "Remove these files from the list": "Удалить эти файлы из списка",
+    "Separate files: {count}": "Отдельные файлы: {count}",
+    "This file type can’t be played": "Этот тип файла нельзя воспроизвести"
 }

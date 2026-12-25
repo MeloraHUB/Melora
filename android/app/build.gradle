@@ -53,5 +53,15 @@ android {
         }
     }
 
+    // The Play Store listing icon is kept under res/playstore for release tooling,
+    // but that folder is not an Android resource type and must not enter aapt2.
+    sourceSets {
+        main {
+            res {
+                exclude 'playstore/**'
+            }
+        }
+    }
+
     // src/main/jniLibs is filled by scripts/android.ps1.
 }

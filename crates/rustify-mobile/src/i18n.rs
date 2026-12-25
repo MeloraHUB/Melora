@@ -143,7 +143,12 @@ fn russian_catalog() -> &'static HashMap<String, String> {
 
 /// Translate only exact UI resource keys. Track titles and artist names remain unchanged.
 pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
-    if ACTIVE.load(Ordering::Relaxed) != Language::Russian as u8 {
+    let language = if ACTIVE.load(Ordering::Relaxed) == Language::Russian as u8 { Language::Russian } else { Language::English };
+    translate_for_language(key, language)
+}
+
+fn translate_for_language<'a>(key: &'a str, language: Language) -> Cow<'a, str> {
+    if language != Language::Russian {
         return Cow::Borrowed(key);
     }
     let catalog = russian_catalog();
@@ -214,39 +219,23 @@ mod tests {
 
     #[test]
     fn required_android_labels_and_errors_are_present_in_the_russian_catalog() {
-        SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
-        apply(Choice::Russian);
         for key in [
-            "Account",
-            "Enabled",
-            "Disabled",
-            "Stream from Spotify",
-            "Search results",
-            "Searching…",
-            "Look again",
+            "Account", "Enabled", "Disabled", "Stream from Spotify", "Search results",
+            "Searching…", "Look again",
             "Auto picks the best quality available. Lossless prefers FLAC and falls back to 320 kbps.",
-            "Could not play this track",
-            "Playback failed",
-            "Audio output is unavailable",
-            "Network request failed",
-            "not logged in",
-            "unsupported entity type",
-            "Check for updates",
+            "Could not play this track", "Playback failed", "Audio output is unavailable",
+            "Network request failed", "not logged in", "unsupported entity type", "Check for updates",
         ] {
-            assert_ne!(tr(key).as_ref(), key, "missing Russian translation: {key}");
+            assert_ne!(translate_for_language(key, Language::Russian).as_ref(), key, "missing Russian translation: {key}");
         }
-        apply(Choice::English);
     }
 
     #[test]
     fn catalog_translates_ui_but_leaves_metadata_alone() {
-        SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
-        apply(Choice::Russian);
-        assert_eq!(tr("Settings"), "Настройки");
-        assert_eq!(tr("Album · The Wall"), "Альбом · The Wall");
-        assert_eq!(tr("13 songs"), "13 песен");
-        assert_eq!(tr("A track title not in the catalog"), "A track title not in the catalog");
-        apply(Choice::English);
-        assert_eq!(tr("Settings"), "Settings");
+        assert_eq!(translate_for_language("Settings", Language::Russian), "Настройки");
+        assert_eq!(translate_for_language("Album · The Wall", Language::Russian), "Альбом · The Wall");
+        assert_eq!(translate_for_language("13 songs", Language::Russian), "13 песен");
+        assert_eq!(translate_for_language("A track title not in the catalog", Language::Russian), "A track title not in the catalog");
+        assert_eq!(translate_for_language("Settings", Language::English), "Settings");
     }
 }
