@@ -97,8 +97,8 @@ parts:
         "$CRAFT_PART_INSTALL/usr/share/applications/io.github.melorahub.Melora.desktop"
       install -Dm644 packaging/linux/io.github.melorahub.Melora.metainfo.xml \
         "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml"
-      install -Dm644 packaging/linux/hicolor/scalable/apps/melora.svg \
-        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/melora.svg"
+      install -Dm644 packaging/linux/hicolor/512x512/apps/melora.png \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/melora.png"
       install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/melora/LICENSE"
       install -Dm644 ATTRIBUTION.md "$CRAFT_PART_INSTALL/usr/share/doc/melora/ATTRIBUTION.md"
       if [ -f crates/rustify-playplay/src/data/NOTICE.md ]; then
