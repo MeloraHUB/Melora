@@ -90,8 +90,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           chmod +x scripts/package-linux.sh
-          VERSION="$(sed -n 's/^version = "\\([^"]*\\)"/\\1/p' Cargo.toml | head -1)"
-          GLIBC_MIN=2.39 ./scripts/package-linux.sh
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
+            GLIBC_MIN=2.39 ./scripts/package-linux.sh
           test -s "dist/linux/melora_${VERSION}_amd64.deb"
           test -s "dist/linux/melora-${VERSION}-1.x86_64.rpm"
           test -s "dist/linux/melora-${VERSION}-1-x86_64.pkg.tar.zst"
