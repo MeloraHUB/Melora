@@ -334,6 +334,7 @@ impl Desk {
             } else {
                 cached_access
             },
+            friends: Default::default(),
             connect: connect::Receiver::spawn(
                 s,
                 jobs.clone(),
@@ -1685,6 +1686,7 @@ impl Desk {
         self.touch_library();
         self.remember_played();
         self.dj_tick(ctx);
+        self.friends_tick(ctx);
         self.sleep_poll(Some(ctx));
         ctx.quality = if self.extra.eco {
             Quality::Low
@@ -1708,6 +1710,7 @@ impl Desk {
                         self.set_dj_access(allowed);
                     }
                 }
+                Event::Friends(request, result) => self.friends_loaded(request, result),
                 Event::Saved(u, rev, value) => {
                     if rev == self.v.revision {
                         self.v.membership.insert(u, value);
