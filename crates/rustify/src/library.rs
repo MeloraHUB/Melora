@@ -199,7 +199,7 @@ pub fn item_line(i: &LibraryItem) -> String {
         }
     });
     let more = count.as_deref().unwrap_or(&i.subtitle);
-    // Spotify repeats the kind for artists, in English whichever language Rustify speaks.
+    // Spotify repeats the kind for artists, in English whichever language Melora speaks.
     let more = if more == kind || more == raw_kind || !readable(more) { "" } else { i18n::label(more) };
     [kind, more].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(if css::spotify() { " • " } else { ", " })
 }
@@ -734,7 +734,8 @@ impl Desk {
                 self.visit(route)
             }
         }
-        y += 180.;
+        // Six navigation destinations occupy six 36-point slots. Keep DJ below the final destination.
+        y += 36. * 6.;
         self.dj_button(sub(a, a.width() * 0.5 - 17., y + 2., 34., 34.));
         if self.dj_access == Some(true) {
             y += 40.
@@ -1861,7 +1862,7 @@ fn clear_track_selection(&mut self) {
             para(ui, tr(&self.connect.status()));
             para(
                 ui,
-                tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
+                tr("Connect uses a private Spotify session, so Discord shows only Melora."),
             );
         }
         heading(ui, tr("Appearance"));
@@ -1999,16 +2000,16 @@ fn clear_track_selection(&mut self) {
         #[cfg(not(windows))]
         group(ui, tr("Window"));
         let minimize = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
-        if self.setting_switch(ui, tr("Close button should minimize the Rustify window"), minimize) {
+        if self.setting_switch(ui, tr("Close button should minimize the Melora window"), minimize) {
             self.extra.close_behavior = if minimize { CloseBehavior::Quit } else { CloseBehavior::MinimizeToTray };
             self.save();
         }
         para(
             ui,
             match (tray::enabled(), minimize) {
-                (false, _) => tr("This desktop has no tray, so closing the window quits Rustify."),
-                (true, true) => tr("Rustify keeps playing and waits in the tray."),
-                (true, false) => tr("Closing the window quits Rustify."),
+                (false, _) => tr("This desktop has no tray, so closing the window quits Melora."),
+                (true, true) => tr("Melora keeps playing and waits in the tray."),
+                (true, false) => tr("Closing the window quits Melora."),
             },
         );
         group(ui, tr("Lyrics"));
@@ -2103,7 +2104,7 @@ fn clear_track_selection(&mut self) {
         );
         para(
             ui,
-            tr("Uses the Rustify Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile."),
+            tr("Uses the Melora Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile."),
         );
         group(ui, tr("Storage"));
         let a = self.setting(ui, tr("Cache limit after restart"));
@@ -2158,9 +2159,9 @@ fn clear_track_selection(&mut self) {
                 text(ui, sub(a, x + 102., 0., half - 110., 26.), tr(what), 14., Weight::Regular, MUTED);
             }
         }
-        group(ui, tr("About Rustify"));
+        group(ui, tr("About Melora"));
         let about = tf(
-            "Rustify {version} is independent of Spotify AB.",
+            "Melora {version} is independent of Spotify AB.",
             &[("version", updater::CURRENT_VERSION)],
         );
         para(ui, &about);
@@ -2283,7 +2284,7 @@ impl Desk {
         use crate::autostart::Mode;
         let modes = [Mode::Off, Mode::Normal, Mode::Minimized];
         let labels = [tr("No"), tr("Yes"), tr("Minimized")];
-        let b = self.setting_with(ui, tr("Launch Rustify on Windows startup"), 158.);
+        let b = self.setting_with(ui, tr("Launch Melora on Windows startup"), 158.);
         // Refresh external changes without querying the registry every frame.
         let current = match self.startup {
             Some((at, mode)) if at.elapsed() < Duration::from_secs(1) => mode,
