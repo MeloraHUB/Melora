@@ -256,7 +256,7 @@ fn fitted_text(ui: &mut Ui, s: &str, size: f32, weight: Weight, w: f32) -> Strin
 }
 
 /// Three green bars beside someone listening now, moving like the bars that mark
-/// the playing song elsewhere in Rustify (ui_kit bars): same pace, same repaint rate.
+/// the playing song elsewhere in Melora (ui_kit bars): same pace, same repaint rate.
 /// They stand on one baseline. Still when motion is reduced or the window saves energy.
 /// Only drawn rows ask for the next frame, so a closed panel or a list with nobody
 /// listening draws nothing more.
