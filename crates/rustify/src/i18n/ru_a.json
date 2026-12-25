@@ -483,5 +483,6 @@
  "Episode / Chapter": "Эпизод / глава",
  "Version {version}  ·  {status}": "Версия {version}  ·  {status}",
  "Clear cache  ·  {size} MB": "Очистить кэш  ·  {size} МБ",
- "Source: {sources}": "Источник: {sources}"
+ "Source: {sources}": "Источник: {sources}",
+ "Enabled": "Включено"
 }
