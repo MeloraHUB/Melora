@@ -106,12 +106,12 @@ equalizer with effects, local files and Discord Rich Presence.
 %setup -q -n melora-${VERSION}
 %build
 %install
-mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/metainfo %{buildroot}/usr/share/icons/hicolor/scalable/apps %{buildroot}/usr/share/doc/melora
+mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/metainfo %{buildroot}/usr/share/icons/hicolor/512x512/apps %{buildroot}/usr/share/doc/melora
 install -m 0755 usr/bin/melora %{buildroot}/usr/bin/melora
 install -m 0755 usr/bin/melora-cli %{buildroot}/usr/bin/melora-cli
 install -m 0644 usr/share/applications/io.github.melorahub.Melora.desktop %{buildroot}/usr/share/applications/io.github.melorahub.Melora.desktop
 install -m 0644 usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml %{buildroot}/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml
-install -m 0644 usr/share/icons/hicolor/512x512/apps/melora.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/melora.png
+install -D -m 0644 usr/share/icons/hicolor/512x512/apps/melora.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/melora.png
 cp -a usr/share/doc/melora/. %{buildroot}/usr/share/doc/melora/
 %files
 /usr/bin/melora
@@ -189,7 +189,7 @@ ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --no-appstream "$APPDIR" 
 
 # Arch Linux
 AROOT="$WORK/arch"
-mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/metainfo" "$AROOT/usr/share/icons/hicolor/scalable/apps" "$AROOT/usr/share/doc/melora"
+mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/metainfo" "$AROOT/usr/share/icons/hicolor/512x512/apps" "$AROOT/usr/share/doc/melora"
 cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$AROOT/usr/bin/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$AROOT/usr/share/applications/"
 cp "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml" "$AROOT/usr/share/metainfo/"
