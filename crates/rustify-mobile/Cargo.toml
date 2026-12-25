@@ -21,7 +21,7 @@ rustify-audio = { path = "../rustify-audio" }
 rustify-core = { path = "../rustify-core" }
 rustify-playplay = { path = "../rustify-playplay" }
 reqwest.workspace = true
-winit = { path = "../../vendor/winit", features = ["android-game-activity"] }
+winit = { path = "../../vendor/winit", features = ["android-native-activity"] }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
