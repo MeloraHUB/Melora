@@ -100,7 +100,7 @@ fn write(key: &str, exe: &Path, mode: Mode) -> io::Result<()> {
     }
     // An installed copy and a portable copy may coexist. Remove only entries
     // that point to this executable, under both the current and legacy names.
-    let key_handle = match CURRENT_USER.options().write().open(key) {
+    let key_handle = match CURRENT_USER.options().read().write().open(key) {
         Ok(key) => key,
         Err(error) => {
             let error = io::Error::from(error);
@@ -139,26 +139,26 @@ mod tests {
 
     #[test]
     fn parses_and_formats_the_run_command() {
-        let value = r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#;
+        let value = r#""D:\Музыка и видео\Melora portable.exe" --autostart-minimized"#;
         let (path, arg) = parse(value).unwrap();
         assert_eq!(
             Path::new(path),
-            Path::new(r"D:\Музыка и видео\Rustify portable.exe")
+            Path::new(r"D:\Музыка и видео\Melora portable.exe")
         );
         assert_eq!(Mode::from_arg(Some(arg)), Mode::Minimized);
-        assert_eq!(parse(r"C:\Rustify.exe --autostart"), None);
-        assert_eq!(parse(r#""C:\Rustify.exe""#), None);
+        assert_eq!(parse(r"C:\Melora.exe --autostart"), None);
+        assert_eq!(parse(r#""C:\Melora.exe""#), None);
         assert_eq!(
-            command(Path::new(r"C:\Rustify.exe"), Mode::Off).unwrap(),
+            command(Path::new(r"C:\Melora.exe"), Mode::Off).unwrap(),
             None
         );
         assert_eq!(
-            command(Path::new(r"C:\Rustify\Rustify.exe"), Mode::Normal)
+            command(Path::new(r"C:\Melora\Melora.exe"), Mode::Normal)
                 .unwrap()
                 .as_deref(),
-            Some(r#""C:\Rustify\Rustify.exe" --autostart"#)
+            Some(r#""C:\Melora\Melora.exe" --autostart"#)
         );
-        let long = format!(r"C:\{}\Rustify.exe", "a".repeat(260));
+        let long = format!(r"C:\{}\Melora.exe", "a".repeat(260));
         assert!(command(Path::new(&long), Mode::Normal).is_err());
     }
 
@@ -170,15 +170,15 @@ mod tests {
         let legacy = command(installed, Mode::Minimized)?.unwrap();
         CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, legacy.clone())?;
 
-        assert_eq!(read(&key, installed)?, Mode::Minimized);
-        write(&key, installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Minimized);
+        write(&key, &installed, Mode::Normal)?;
         let values = CURRENT_USER.open(&key)?;
-        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap());
+        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal)?.unwrap());
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();
         CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, other.clone())?;
-        write(&key, installed, Mode::Off)?;
+        write(&key, &installed, Mode::Off)?;
         assert_eq!(CURRENT_USER.open(&key)?.get_string(LEGACY_NAME)?, other);
         CURRENT_USER.remove_tree(key)?;
         Ok(())
@@ -186,25 +186,31 @@ mod tests {
 
     #[test]
     fn startup_round_trip() -> io::Result<()> {
-        let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
-        let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
-        let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        write(&key, installed, Mode::Normal)?;
-        assert_eq!(read(&key, installed)?, Mode::Normal);
-        write(&key, portable, Mode::Minimized)?;
-        write(&key, installed, Mode::Off)?;
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        assert_eq!(read(&key, portable)?, Mode::Minimized);
+        let key = format!(r"Software\MeloraAutostartTest-{}", uuid::Uuid::new_v4());
+        let root = std::env::temp_dir().join(format!("melora-autostart-{}", uuid::Uuid::new_v4()));
+        let installed_dir = root.join("installed");
+        let portable_dir = root.join("portable");
+        std::fs::create_dir_all(&installed_dir)?;
+        std::fs::create_dir_all(&portable_dir)?;
+        let installed = installed_dir.join("Melora.exe");
+        let portable = portable_dir.join("Melora portable.exe");
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        write(&key, &installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Normal);
+        write(&key, &portable, Mode::Minimized)?;
+        write(&key, &installed, Mode::Off)?;
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
+            format!(r#""{}" --autostart-minimized"#, portable.display())
         );
-        write(&key, portable, Mode::Off)?;
-        write(&key, portable, Mode::Off)?;
-        assert_eq!(read(&key, portable)?, Mode::Off);
+        write(&key, &portable, Mode::Off)?;
+        write(&key, &portable, Mode::Off)?;
+        assert_eq!(read(&key, &portable)?, Mode::Off);
         assert!(CURRENT_USER.open(&key)?.get_string(NAME).is_err());
         CURRENT_USER.remove_tree(key)?;
+        std::fs::remove_dir_all(root)?;
         Ok(())
     }
 }

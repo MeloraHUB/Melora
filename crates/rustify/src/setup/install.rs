@@ -56,18 +56,26 @@ pub fn registered() -> Option<PathBuf> {
 // Shell links expand DOS short names. The target itself may already have
 // been moved aside during uninstall, so resolve only the directory.
 pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
-    if a == b {
-        return true;
-    }
-    let (Some(left), Some(right)) = (a.file_name(), b.file_name()) else {
-        return false;
+    // Canonicalize the parent when possible (shell links can contain DOS
+    // short paths), then compare the complete path case-insensitively.
+    let normalize = |path: &Path| {
+        let resolved = path.canonicalize().unwrap_or_else(|_| {
+            match (path.parent(), path.file_name()) {
+                (Some(parent), Some(name)) => parent
+                    .canonicalize()
+                    .unwrap_or_else(|_| parent.to_path_buf())
+                    .join(name),
+                _ => path.to_path_buf(),
+            }
+        });
+        resolved
+            .to_string_lossy()
+            .replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_ascii_lowercase()
     };
-    left.eq_ignore_ascii_case(right)
-        && a.parent()
-            .and_then(|p| p.canonicalize().ok())
-            .is_some_and(|p| b.parent().and_then(|d| d.canonicalize().ok()) == Some(p))
+    normalize(a) == normalize(b)
 }
-
 pub fn installed(exe: &Path) -> bool {
     registered().is_some_and(|target| same_target(&target, exe))
 }
