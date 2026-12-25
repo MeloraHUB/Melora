@@ -423,9 +423,10 @@ jobs:
               --title "Melora ${VERSION}" --notes-file RELEASE_NOTES.md
             gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
           else
+            # The release tag is created and pushed by prepare-release; do not pass
+            # the tag name as target_commitish (GitHub expects a branch or commit SHA).
             gh release create "$TAG" release-final/* \
               --repo "$GITHUB_REPOSITORY" \
-              --target "$TAG" \
               --title "Melora ${VERSION}" \
               --notes-file RELEASE_NOTES.md
           fi
