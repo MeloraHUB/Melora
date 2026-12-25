@@ -153,10 +153,10 @@ mod tests {
             None
         );
         assert_eq!(
-            command(Path::new(r"C:\Rustify\Melora.exe"), Mode::Normal)
+            command(Path::new(r"C:\Melora\Melora.exe"), Mode::Normal)
                 .unwrap()
                 .as_deref(),
-            Some(r#""C:\Rustify\Melora.exe" --autostart"#)
+            Some(r#""C:\Melora\Melora.exe" --autostart"#)
         );
         let long = format!(r"C:\{}\Melora.exe", "a".repeat(260));
         assert!(command(Path::new(&long), Mode::Normal).is_err());
