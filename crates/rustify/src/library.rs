@@ -385,7 +385,7 @@ impl Desk {
             let (r, h) = hit(ui, label, c, tr(label));
             let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SNAP);
             let color = muted_color().lerp(WHITE, h.max(t));
-            ui.painter().fill(c, 14., Color::white(0.13 * t + 0.07 * h * (1. - t)));
+            ui.painter().fill(c, 12., Color::white(0.13 * t + 0.07 * h * (1. - t)));
             ui.painter().icon(vec2(c.center().x, c.top() + 17.), 18., i, color);
             center(ui, sub(c, 0., 27., cell, 16.), tr(label), 12., Weight::Medium, color);
             if r.clicked() {
