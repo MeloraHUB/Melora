@@ -20,7 +20,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 install -m 755 "$BIN" "$APP/Contents/MacOS/melora"
 install -m 755 "$CLI" "$APP/Contents/MacOS/melora-cli"
-install -m 644 "$ROOT/assets/rustify.icns" "$APP/Contents/Resources/melora.icns"
+iconutil -c icns "$ROOT/assets/Melora.iconset" -o "$OUT/melora.icns"
+install -m 644 "$OUT/melora.icns" "$APP/Contents/Resources/melora.icns"
 install -m 644 "$ROOT/MACOS.md" "$APP/Contents/Resources/README.md" 2>/dev/null || true
 install -m 644 "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE"
 install -m 644 "$ROOT/ATTRIBUTION.md" "$APP/Contents/Resources/ATTRIBUTION.md"
@@ -63,13 +64,25 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-if command -v codesign >/dev/null 2>&1; then
-    # Ad-hoc signature so Apple Silicon can run the app locally without a
-    # Developer ID. For public distribution without Gatekeeper warnings,
-    # sign with a Developer ID and notarize the DMG.
-    codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/melora-cli" >/dev/null 2>&1 || true
-    codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1 || true
+# Never hide signing failures: a broken bundle must fail the packaging job.
+# Developer ID signing is used whenever the release runner has a certificate;
+# otherwise this is an ad-hoc development build and Gatekeeper may require approval.
+if ! command -v codesign >/dev/null 2>&1; then
+    echo "error: codesign is required to package a macOS application" >&2
+    exit 1
 fi
+
+if [[ -n "${MACOS_SIGNING_IDENTITY:-}" ]]; then
+    codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP/Contents/MacOS/melora-cli"
+    codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP/Contents/MacOS/melora"
+    codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "$APP"
+else
+    echo "::warning::No Developer ID certificate configured; producing an ad-hoc signed build. Gatekeeper may block first launch."
+    codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/melora-cli"
+    codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/melora"
+    codesign --force --sign - --timestamp=none "$APP"
+fi
+codesign --verify --deep --strict --verbose=2 "$APP"
 
 DMG="$OUT/Melora-${VERSION}-macos-${ARCH}.dmg"
 ZIP="$OUT/Melora-${VERSION}-macos-${ARCH}.zip"
@@ -80,5 +93,17 @@ ln -s /Applications "$OUT/dmg-stage/Applications"
 hdiutil create -fs HFS+ -volname "Melora ${VERSION}" -srcfolder "$OUT/dmg-stage" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$OUT/dmg-stage"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
+
+# Notarization lets a quarantined download pass Gatekeeper without a manual
+# first-launch override. Require all Apple credentials together.
+if [[ -n "${MACOS_SIGNING_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
+    xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" \
+        --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+    xcrun stapler staple "$DMG"
+    xcrun stapler validate "$DMG"
+else
+    echo "::warning::DMG is not notarized. Configure MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, and APPLE_TEAM_ID secrets for Gatekeeper-ready distribution."
+fi
+
 echo "Created:"
 ls -lh "$DMG" "$ZIP"

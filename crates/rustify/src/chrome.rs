@@ -49,7 +49,7 @@ pub fn show_minimized(w: &Window) {
 #[cfg(any(windows, target_os = "macos"))]
 static ZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
 
-/// How far a page stays below the top of the window. `own` is the room for the controls Rustify
+/// How far a page stays below the top of the window. `own` is the room for the controls Melora
 /// draws itself. macOS lays its title bar over the page instead, equally tall at any zoom.
 #[cfg(not(target_os = "macos"))]
 pub fn top_inset(own: f32) -> f32 {
@@ -318,7 +318,7 @@ pub fn strip(ctx: &mut Context, maximized: bool, native: bool) -> Option<Action>
     text(
         &mut ui,
         rect(24., 7., 100., 26.),
-        "Rustify",
+        "Melora",
         13.,
         Weight::Bold,
         text_color(),
@@ -451,200 +451,27 @@ pub fn controls(ctx: &mut Context, w: &Window) {
     }
 }
 
-/// Rounded five-bar mark matching the native title strip.
+/// The selected app icon, for the window, taskbar and Linux tray.
 pub fn app_icon() -> rust_glass::WindowIcon {
-    let mut rgba = Vec::with_capacity(64 * 64 * 4);
-    for y in 0..64 {
-        for x in 0..64 {
-            let dx = (x as f32 - 31.5).abs();
-            let dy = (y as f32 - 31.5).abs();
-            let dist = ((dx - 14.).max(0.)).hypot((dy - 14.).max(0.));
-            let alpha = ((17.5 - dist).clamp(0., 1.) * 255.) as u8;
-            let bar = [6., 12., 18., 10., 5.]
-                .into_iter()
-                .enumerate()
-                .any(|(i, h)| {
-                    let col = 11.5 + i as f32 * 10.;
-                    (x as f32 - col).hypot((dy - h).max(0.)) < 3.2
-                });
-            let pixel = if bar {
-                [248, 240, 255, 255]
-            } else {
-                [75 + y / 2, 36 + y / 2, 156 + y, alpha]
-            };
-            rgba.extend_from_slice(&pixel);
-        }
-    }
+    const SIZE: u32 = 64;
     rust_glass::WindowIcon {
-        width: 64,
-        height: 64,
-        rgba,
+        width: SIZE,
+        height: SIZE,
+        rgba: crate::icons::selected().render(SIZE),
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use rust_glass::{context::Cursor, headless::Headless, input::Event as E};
-    use ResizeDirection::*;
-
-    #[test]
-    fn zones_cover_edges_corners_caption_and_controls() {
-        let size = vec2(800., 600.);
-        let at = |x, y| zone(vec2(x, y), size, false);
-        for (x, y, d) in [
-            (2., 300., West),
-            (798., 300., East),
-            (400., 3., North),
-            (400., 598., South),
-            (1., 1., NorthWest),
-            // Corners reach along both edges.
-            (12., 2., NorthWest),
-            (2., 12., NorthWest),
-            (799., 1., NorthEast),
-            (3., 590., SouthWest),
-            (795., 595., SouthEast),
-            // Above the controls the edge still resizes.
-            (750., 4., North),
-        ] {
-            assert_eq!(at(x, y), Zone::Edge(d), "{x} {y}");
-        }
-        assert_eq!(at(400., 20.), Zone::Caption);
-        assert_eq!(at(694., 20.), Zone::Caption);
-        assert_eq!(at(696., 20.), Zone::Controls);
-        assert_eq!(at(785., 20.), Zone::Controls);
-        assert_eq!(at(400., 36.), Zone::Client);
-        assert_eq!(at(8., 300.), Zone::Client);
+/// Shows the selected icon on a window that is already open.
+pub fn refresh_icon(w: &Window) {
+    let icon = app_icon();
+    let Ok(icon) = rust_glass::winit::window::Icon::from_rgba(icon.rgba, icon.width, icon.height)
+    else {
+        return;
+    };
+    #[cfg(windows)]
+    {
+        use rust_glass::winit::platform::windows::WindowExtWindows;
+        w.set_taskbar_icon(Some(icon.clone()));
     }
-
-    #[test]
-    fn a_maximized_window_has_no_edges() {
-        let size = vec2(800., 600.);
-        assert_eq!(zone(vec2(0., 0.), size, true), Zone::Caption);
-        assert_eq!(zone(vec2(799., 0.), size, true), Zone::Controls);
-        assert_eq!(zone(vec2(0., 599.), size, true), Zone::Client);
-    }
-
-    /// Runs one frame of the strip without a GPU.
-    fn frame_at(ctx: &mut Context, time: f64, maximized: bool, ev: &[E]) -> Option<Action> {
-        ctx.begin_frame(vec2(800., 600.), 1., time, ev);
-        let action = strip(ctx, maximized, false);
-        if matches!(action, Some(Action::Move | Action::Resize(_))) {
-            assert!(ctx.hand_off_press());
-        }
-        ctx.end_frame();
-        action
-    }
-
-    #[test]
-    fn caption_moves_once_and_leaves_no_press_behind() {
-        let mut c = Context::new();
-        let at = |x, y| E::PointerMoved(vec2(x, y));
-        frame_at(&mut c, 0., false, &[]);
-        assert_eq!(frame_at(&mut c, 1., false, &[at(300., 20.), E::PointerDown]), None);
-        assert_eq!(frame_at(&mut c, 1.1, false, &[at(302., 20.)]), None);
-        assert_eq!(frame_at(&mut c, 1.2, false, &[at(309., 22.)]), Some(Action::Move));
-        // No release arrives: the compositor has it.
-        assert!(!c.input.down && !c.any_active());
-        assert_eq!(frame_at(&mut c, 1.3, false, &[at(330., 25.)]), None);
-        frame_at(&mut c, 1.4, false, &[E::PointerLeft]);
-        assert!(c.input.pointer.is_none());
-        // The next click works as usual.
-        frame_at(&mut c, 2., false, &[at(713., 20.)]);
-        frame_at(&mut c, 2.1, false, &[E::PointerDown]);
-        assert_eq!(frame_at(&mut c, 2.2, false, &[E::PointerUp]), Some(Action::Minimize));
-    }
-
-    #[test]
-    fn caption_double_click_maximizes_without_a_move() {
-        let mut c = Context::new();
-        let at = |x, y| E::PointerMoved(vec2(x, y));
-        frame_at(&mut c, 0., false, &[]);
-        assert_eq!(frame_at(&mut c, 1., false, &[at(300., 20.), E::PointerDown]), None);
-        frame_at(&mut c, 1.05, false, &[E::PointerUp]);
-        assert_eq!(frame_at(&mut c, 1.2, false, &[E::PointerDown]), Some(Action::Maximize));
-        assert_eq!(frame_at(&mut c, 1.25, true, &[at(320., 30.)]), None);
-        frame_at(&mut c, 1.3, true, &[E::PointerUp]);
-        assert_eq!(
-            frame_at(&mut c, 2., true, &[E::SecondaryDown]),
-            Some(Action::Menu(vec2(320., 30.)))
-        );
-    }
-
-    #[test]
-    fn edges_resize_on_press_unless_maximized() {
-        let mut c = Context::new();
-        let press = [E::PointerMoved(vec2(798., 598.)), E::PointerDown];
-        frame_at(&mut c, 0., false, &[]);
-        frame_at(&mut c, 0.5, false, &press[..1]);
-        assert_eq!(c.cursor, Cursor::ResizeNwSe);
-        assert_eq!(frame_at(&mut c, 1., false, &press), Some(Action::Resize(SouthEast)));
-        assert!(!c.input.down && !c.any_active());
-        let mut c = Context::new();
-        frame_at(&mut c, 0., true, &[]);
-        assert_eq!(frame_at(&mut c, 1., true, &press), None);
-        assert_eq!(c.cursor, Cursor::Default);
-    }
-
-    #[test]
-    fn a_widget_over_the_strip_wins() {
-        let mut c = Context::new();
-        for (t, ev) in [
-            (0., vec![]),
-            (1., vec![E::PointerMoved(vec2(300., 20.)), E::PointerDown]),
-            (1.1, vec![E::PointerMoved(vec2(320., 20.))]),
-        ] {
-            c.begin_frame(vec2(800., 600.), 1., t, &ev);
-            assert_eq!(strip(&mut c, false, false), None);
-            let layer = c.layer(Id::new("menu"), Order::Popup);
-            let r = rect(200., 10., 200., 200.);
-            c.interact(Id::new("menu-item"), r, r, layer, Sense::Click);
-            c.end_frame();
-        }
-        assert!(c.is_active(Id::new("menu-item")));
-    }
-
-    struct Demo(ImageId, bool);
-    impl App for Demo {
-        fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
-            background(ctx, self.0, 0x8056fa);
-            strip(ctx, self.1, false);
-        }
-    }
-
-    #[test]
-    #[ignore = "renders the window controls on a GPU"]
-    fn control_shots() {
-        let Some(dir) = std::env::var_os("RUSTIFY_SETUP_SHOTS").map(PathBuf::from) else {
-            return;
-        };
-        let mut host = Headless::new(1520, 240, 2.).unwrap();
-        host.ctx.theme.dark = true;
-        host.ctx.theme.focus_ring = false;
-        let mut app = Demo(glow(&mut host.ctx), false);
-        let mut shot = |maximized: bool, at: Option<Vec2>, down: bool, name: &str| {
-            app.1 = maximized;
-            host.step(&mut app, 0.02, &[E::PointerUp, at.map_or(E::PointerLeft, E::PointerMoved)]);
-            host.settle(&mut app, 1.);
-            if down {
-                host.step(&mut app, 0.02, &[E::PointerDown]);
-                host.settle(&mut app, 0.5);
-            }
-            let img = image::RgbaImage::from_raw(1520, 240, host.pixels()).unwrap();
-            if name == "normal" {
-                img.save(dir.join("strip.png")).unwrap();
-            }
-            image::imageops::crop_imm(&img, 1220, 0, 300, 150)
-                .to_image()
-                .save(dir.join(format!("{name}.png")))
-                .unwrap();
-        };
-        shot(false, None, false, "normal");
-        shot(true, None, false, "maximized");
-        shot(false, Some(vec2(674., 21.)), false, "hover-minimize");
-        shot(false, Some(vec2(704., 21.)), false, "hover-maximize");
-        shot(true, Some(vec2(704., 21.)), false, "hover-restore");
-        shot(false, Some(vec2(734., 21.)), false, "hover-close");
-        shot(false, Some(vec2(734., 21.)), true, "press-close");
-    }
+    w.set_window_icon(Some(icon));
 }

@@ -292,7 +292,7 @@ pub fn mix_play(ui: &mut Ui, a: Rect, playing: bool, loading: bool) -> bool {
             ui.add(Spinner::new().size(28.).color(WHITE));
         });
     } else {
-        p.icon(b.center(), b.width() * 0.45, if playing { Icon::Pause } else { Icon::Play }, WHITE);
+        p.icon(a.center(), a.width().min(a.height()) * 0.45, if playing { Icon::Pause } else { Icon::Play }, WHITE);
     }
     r.clicked()
 }
@@ -489,7 +489,7 @@ impl Desk {
         if !css::spotify() {
             let a = self.v.head_actions;
             let w = ui.ctx.measure(tr("Mix"), 14., Weight::Semibold).x + 51.;
-            if pill(ui, "mix", sub(a, a.width() - w, 1., w, 36.), tr("Mix"), Some(Icon::Sliders), on) {
+            if pill(ui, "mix", sub(a, a.width() - w, 2., w, 36.), tr("Mix"), Some(Icon::Sliders), on) {
                 self.toggle_mix(&l.uri)
             }
             return;

@@ -11,16 +11,16 @@
 </p>
 
 <p align="center">
-  <strong>Независимый нативный клиент Spotify на Rust — с собственным движком воспроизведения, каталогом и интерфейсом Liquid Glass.</strong>
+  <strong>Кроссплатформенный музыкальный плеер на Rust с нативными приложениями для Windows, Linux, macOS и Android.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Последний релиз"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Платформы: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="Лицензия MIT"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+  <a href="https://t.me/melora_official"><img src="https://img.shields.io/badge/Telegram-@melora__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram: @melora_official"></a>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>Угостить кофе</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/MeloraHUB/Melora/discussions">Community</a>
+  <a href="https://t.me/melora_official">Telegram</a>
   &nbsp;·&nbsp;
   <a href="LINUX.md">Заметки для Linux</a>
   &nbsp;·&nbsp;
@@ -60,11 +60,120 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 
 ## Скачать
 
-Готовится первый официальный релиз Melora. Сборки Rustify или оригинального проекта не выдаются за релизы Melora.
+<!-- downloads:start -->
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/windows.svg" width="60" alt=""><br>
+      <strong>Windows</strong><br>
+      <sub>x64 · Установщик</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Windows"></a>
+      <br><br>
+      <a href="#установка-в-windows">Как установить</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/macos.svg" width="60" alt=""><br>
+      <strong>macOS</strong><br>
+      <sub>Universal · Intel + Apple Silicon</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для macOS"></a><br><br>
+      <a href="MACOS.md#running-on-a-mac">Инструкция по установке</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/android.svg" width="60" alt=""><br>
+      <strong>Android</strong><br>
+      <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Скачать Melora для Android"></a>
+      <br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Android App Bundle (AAB)</a>
+    </td>
+    <td align="center" valign="top" width="40%">
+      <br>
+      <img src="docs/downloads/linux.svg" width="60" alt=""><br>
+      <strong>Linux</strong><br>
+      <sub>x86_64 · glibc 2.39+</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Другие дистрибутивы</b> · AppImage</a>
+    </td>
+  </tr>
+</table>
 
-После публикации проверенные установщики и пакеты будут доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). В релиз войдут сборки для Windows, macOS, Linux, Android APK/AAB, Flatpak и Snap — после успешной проверки соответствующих платформ.
+<p align="center">
+  <a href="https://github.com/MeloraHUB/Melora/releases/latest">Latest Melora release</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Портативная версия для Windows</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">ZIP для macOS</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">tar.gz для Linux</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Контрольные суммы SHA-256</a>
+</p>
 
-Ссылки на установку из Flathub и Snap Store добавим после официальной публикации пакетов.
+Проверенные установщики и пакеты доступны на [официальной странице релизов Melora](https://github.com/MeloraHUB/Melora/releases). Релиз включает Windows, Linux, универсальную сборку macOS для Intel и Apple Silicon, а также Android APK/AAB. Все опубликованные файлы сопровождаются контрольными суммами SHA-256.
+
+Выберите один из блоков. Пакеты добавят Melora в меню приложений. AppImage запускается из папки, в которую вы его сохранили.
+
+**Ubuntu 24.04+ / Debian 13+**
+
+Откройте [последний релиз Melora](https://github.com/MeloraHUB/Melora/releases/latest), скачайте DEB-файл и установите его:
+
+```sh
+sudo apt install ./melora_<версия>_amd64.deb
+```
+
+**Fedora**
+
+Скачайте RPM из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем выполните:
+
+```sh
+sudo dnf install ./melora-<версия>-1.x86_64.rpm
+```
+
+**Arch Linux / Manjaro**
+
+Скачайте пакет Arch из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем выполните:
+
+```sh
+sudo pacman -U ./melora-<версия>-1-x86_64.pkg.tar.zst
+```
+
+**AppImage** · Права root не нужны
+
+Скачайте AppImage из [последнего релиза](https://github.com/MeloraHUB/Melora/releases/latest), затем запустите:
+
+```sh
+chmod +x Melora-<версия>-x86_64.AppImage
+./Melora-<версия>-x86_64.AppImage
+```
+</details>
+<!-- downloads:end -->
+
+### NixOS / Nix (flake)
+
+Пользователи NixOS и Nix могут собрать или запустить Melora напрямую из ветки `main` при включённых flakes:
+
+```sh
+nix run github:MeloraHUB/Melora
+```
+
+Установить в свой профиль:
+
+```sh
+nix profile install github:MeloraHUB/Melora
+```
+
+Или добавить как flake input:
+
+```nix
+inputs.melora.url = "github:MeloraHUB/Melora";
+# ...
+environment.systemPackages = [ inputs.melora.packages.${pkgs.system}.default ];
+```
+
+Пакеты `.deb`, `.rpm`, Arch, AppImage и `.tar.gz` остаются стандартными вариантами загрузки для остальных дистрибутивов Linux.
+
+Melora также подготовлен для публикации в Linux-репозиториях и магазинах: AUR (`melora`), Flatpak/Flathub (`io.github.melorahub.Melora`), Snap Store (`melora`) и Nix/NixOS flake. Пакеты `.flatpak` и `.snap` прикладываются к релизам на GitHub; автоматическая публикация в AUR и Snap Store включается секретами `AUR_SSH_PRIVATE_KEY` и `SNAPCRAFT_STORE_CREDENTIALS`, а первичная отправка в Flathub выполняется вручную. Подробности, команды установки и настройка — в [LINUX.md](LINUX.md#package-repositories-and-stores).
 
 ## Возможности
 
@@ -76,7 +185,7 @@ Melora не связан со Spotify AB. Воспроизведение, вхо
 - эквалайзер Basic/Pro (6/12 полос), пресеты, автопредусиление, лимитер, анализатор спектра и эффекты: Underwater, Underwater Wave, Lo-Fi, Telephone, Echo, Chorus, Reverb;
 - две версии интерфейса, Spotify и Liquid Glass: выбор при первом запуске и в настройках;
 - микс: песни плейлиста переходят друг в друга в такт, с темпом, тональностью и редактором каждого перехода;
-- тексты песен из Spotify и LRCLIB с подсветкой по словам, по строкам или заливкой;
+- тексты песен из Spotify, LyricsPlus, lrc.red, AMLL и LRCLIB с подсветкой по словам, по строкам или заливкой;
 - Canvas и Discord Rich Presence со встроенным приложением;
 - системные мультимедийные клавиши и управление с гарнитуры: SMTC в Windows, MPRIS2 в Linux, Now Playing в macOS;
 - Spotify DJ для подходящих аккаунтов Premium: откройте DJ рядом с ползунком громкости, затем введите запрос, выберите подсказку или позвольте DJ выбрать самому. Голосовые вставки DJ идут в обход музыкального эквалайзера. Используйте **Skip speech**, чтобы пропустить одну вставку, или **Auto-skip voice**, чтобы пропускать их все автоматически;
@@ -144,11 +253,11 @@ cargo test --offline --workspace
 
 ## Поддержка
 
-Melora — бесплатный независимый проект. Если он вам полезен, поддержите разработку на [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
+Melora — бесплатный независимый проект. Если он вам полезен, поддержите разработку на [Buy Me a Coffee](https://buymeacoffee.com/Davidonchik).
 
 ## Сообщество
 
-Обновления и обсуждение: [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
+Обновления и обсуждение: [Telegram — @melora_official](https://t.me/melora_official).
 
 ## Данные и конфиденциальность
 
@@ -160,7 +269,7 @@ Spotify Connect включён по умолчанию. Он регистрир�
 
 Токены и настройки хранятся локально:
 
-- Windows: `%LOCALAPPDATA%\rustify`
+- Windows: `%LOCALAPPDATA%\melora`
 - Linux: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`)
 - macOS: `~/Library/Application Support/melora`
 
@@ -175,9 +284,4 @@ Spotify Connect включён по умолчанию. Он регистрир�
 
 ## Лицензия и сторонние ресурсы
 
-Код проекта распространяется по лицензии [MIT](LICENSE). Бинарник содержит clean-room PlayPlay-ресурсы из [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless) под лицензией CC BY-NC-SA 4.0; подробности — в `crates/rustify-playplay/src/data/NOTICE.md`.
-
-
-## Происхождение и авторство
-
-Melora — независимый форк и адаптация проекта [Rustify](https://github.com/Davidonchik/rustify). Android-порт основан на работе [Bourdon94m и участников](https://github.com/Davidonchik/rustify/pull/114). Указание авторства не означает одобрения со стороны первоначальных авторов. Лицензионные условия и изменения описаны в [ATTRIBUTION.md](ATTRIBUTION.md).
+Код проекта распространяется по лицензии [MIT](LICENSE). Бинарник содержит clean-room PlayPlay-ресурсы из [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless) под лицензией CC BY-NC-SA 4.0; подробности — в `crates/melora-core/src/playplay/data/NOTICE.md`.

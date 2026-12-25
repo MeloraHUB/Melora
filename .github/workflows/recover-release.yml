@@ -4,7 +4,6 @@ on:
   workflow_run:
     workflows: ["Release"]
     types: [completed]
-    branches: [main]
 
 permissions:
   actions: read
@@ -32,7 +31,7 @@ jobs:
               per_page: 100
             });
             const jobs = data.jobs;
-            const required = ['windows', 'linux', 'flatpak', 'snap', 'android'];
+            const required = ['windows', 'linux', 'macos', 'flatpak', 'snap', 'android'];
             const missing = required.filter(name => !jobs.some(job => job.name === name));
             const failedPlatforms = jobs.filter(job =>
               required.some(name => job.name === name) && job.conclusion !== 'success'
@@ -84,8 +83,10 @@ jobs:
           copy_matches 'release-assets/linux/*.AppImage'
           copy_matches 'release-assets/linux/*.tar.gz'
           copy_matches 'release-assets/linux/Melora-*-linux-x86_64'
-          copy_matches 'release-assets/android/apk/release/*.apk'
-          copy_matches 'release-assets/android/bundle/release/*.aab'
+          copy_matches 'release-assets/macos/*.dmg'
+          copy_matches 'release-assets/macos/*.zip'
+          copy_matches 'release-assets/android/*.apk'
+          copy_matches 'release-assets/android/*.aab'
 
           shopt -s nullglob
           optional=(release-assets/flatpak/*.flatpak release-assets/snap/*.snap)

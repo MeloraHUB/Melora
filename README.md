@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/melora_logo.webp" width="104" alt="Melora logo">
+  <img src="assets/github/readme_logo_256x256.png" width="104" alt="Melora logo">
 </p>
 
 <h1 align="center">Melora</h1>
@@ -11,16 +11,16 @@
 </p>
 
 <p align="center">
-  <strong>An independent native Spotify client written in Rust — its own playback engine, catalog, and Liquid Glass UI.</strong>
+  <strong>A cross-platform music player built with Rust, with native apps for Windows, Linux, macOS, and Android.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="https://img.shields.io/github/v/release/MeloraHUB/Melora?style=flat-square&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Discussions-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
-  <a href="https://github.com/MeloraHUB/Melora/discussions"><img src="https://img.shields.io/badge/Community-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub Discussions"></a>
+  <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+  <a href="https://t.me/melora_official"><img src="https://img.shields.io/badge/Telegram-@melora__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram: @melora_official"></a>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/MeloraHUB/Melora/discussions"><strong>GitHub Discussions</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/MeloraHUB/Melora/discussions">Community</a>
+  <a href="https://t.me/melora_official">Telegram</a>
   &nbsp;·&nbsp;
   <a href="LINUX.md">Linux notes</a>
   &nbsp;·&nbsp;
@@ -60,11 +60,130 @@ Melora is not affiliated with Spotify AB. Playback, login, catalog, caching, and
 
 ## Download
 
-The first official Melora release is being prepared. No Rustify or upstream build is distributed as a Melora release.
+<!-- downloads:start -->
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/windows.svg" width="60" alt=""><br>
+      <strong>Windows</strong><br>
+      <sub>x64 · Setup</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Windows"></a>
+      <br><br>
+      <a href="#windows-installation">How to install</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/macos.svg" width="60" alt=""><br>
+      <strong>macOS</strong><br>
+      <sub>Universal · Intel + Apple Silicon</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for macOS"></a><br><br>
+      <a href="MACOS.md#running-on-a-mac">Installation notes</a>
+    </td>
+    <td align="center" valign="top" width="30%">
+      <br>
+      <img src="docs/downloads/android.svg" width="60" alt=""><br>
+      <strong>Android</strong><br>
+      <sub>APK · ARM64 / ARMv7 / x86 / x86_64</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><img src="docs/downloads/download.svg" width="154" alt="Download Melora for Android"></a>
+      <br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest">Android App Bundle (AAB)</a>
+    </td>
+    <td align="center" valign="top" width="40%">
+      <br>
+      <img src="docs/downloads/linux.svg" width="60" alt=""><br>
+      <strong>Linux</strong><br>
+      <sub>x86_64 · glibc 2.39+</sub><br><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/MeloraHUB/Melora/releases/latest"><b>Other distros</b> · AppImage</a>
+    </td>
+  </tr>
+</table>
 
-When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release will include Windows, macOS, Linux packages, Android APK/AAB, Flatpak and Snap artifacts where their platform checks pass.
+<p align="center">
+  <a href="https://github.com/MeloraHUB/Melora/releases/latest">Latest Melora release</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Windows portable</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">macOS ZIP</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">Linux tar.gz</a>
+  &nbsp;·&nbsp; <a href="https://github.com/MeloraHUB/Melora/releases/latest">SHA-256 checksums</a>
+</p>
 
-For Linux repository installs, the Flatpak and Snap store listings will be linked here after their first-party publication is complete.
+<details>
+<summary><strong>Linux terminal commands</strong> · Download and install by distribution</summary>
+
+Choose one block. The packages add Melora to your application menu. AppImage runs from the folder where you save it.
+
+**Ubuntu 24.04+ / Debian 13+**
+
+Open the [latest Melora release](https://github.com/MeloraHUB/Melora/releases/latest), download the DEB asset, then install it:
+
+```sh
+sudo apt install ./melora_<version>_amd64.deb
+```
+
+**Fedora**
+
+Download the RPM asset from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
+```sh
+sudo dnf install ./melora-<version>-1.x86_64.rpm
+```
+
+**Arch Linux / Manjaro**
+
+Download the Arch package from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
+```sh
+sudo pacman -U ./melora-<version>-1-x86_64.pkg.tar.zst
+```
+
+**AppImage** · No root access required
+
+Download the AppImage asset from the [latest release](https://github.com/MeloraHUB/Melora/releases/latest), then run:
+
+```sh
+chmod +x Melora-<version>-x86_64.AppImage
+./Melora-<version>-x86_64.AppImage
+```
+</details>
+<!-- downloads:end -->
+
+When the release is published, verified installers and packages will be available from the [official Melora Releases page](https://github.com/MeloraHUB/Melora/releases). The release includes Windows, Linux packages, a universal macOS build, and Android APK/AAB. All published assets include SHA-256 checksums.
+
+NixOS and other Nix users can build or run Melora directly from `main` with flakes enabled:
+
+```sh
+nix run github:MeloraHUB/Melora
+```
+
+Install it into your profile:
+
+```sh
+nix profile install github:MeloraHUB/Melora
+```
+
+Or add it as a flake input:
+
+```nix
+inputs.melora.url = "github:MeloraHUB/Melora";
+# ...
+environment.systemPackages = [ inputs.melora.packages.${pkgs.system}.default ];
+```
+
+The `.deb`, `.rpm`, Arch, AppImage, and `.tar.gz` downloads remain the standard Linux packages for other distributions.
+
+### Linux package repositories
+
+Melora also includes packaging and release automation for Linux repositories and desktop stores:
+
+- **Arch Linux (AUR):** `melora` source package from `packaging/aur/PKGBUILD` (AUR push runs on release when `AUR_SSH_PRIVATE_KEY` is configured (otherwise only AUR publishing is skipped))
+- **Flatpak / Flathub:** `io.github.melorahub.Melora`, with a `.flatpak` bundle attached to each GitHub Release and a Flathub-ready manifest in `packaging/flatpak/`
+- **Snap Store:** `melora` from `snap/snapcraft.yaml`, with a `.snap` bundle attached to each release and stable upload when `SNAPCRAFT_STORE_CREDENTIALS` is configured
+- **Nix / NixOS:** `nix run github:MeloraHUB/Melora`
+
+The packages share the desktop entry, icon, and AppStream metainfo for `io.github.melorahub.Melora`. See [LINUX.md](LINUX.md#package-repositories-and-stores) for package names, installation commands, required secrets, and the one-time Flathub/Snap/AUR setup steps.
 
 ## Features
 
@@ -75,7 +194,7 @@ For Linux repository installs, the Flatpak and Snap store listings will be linke
 - Basic/Pro equalizer (6/12 bands), presets, auto preamp, limiter, spectrum, and effects: Underwater, Underwater Wave, Lo-Fi, Telephone, Echo, Chorus, Reverb;
 - Two versions of the interface, Spotify and Liquid Glass, chosen on the first start and in Settings;
 - Mix: songs of a playlist blend into each other on the beat, with tempo, key and an editor for every transition;
-- Lyrics from Spotify and LRCLIB, highlighted by word, by line, or as a fill;
+- Lyrics from Spotify, LyricsPlus, lrc.red, AMLL, and LRCLIB, highlighted by word, by line, or as a fill;
 - Furigana above kanji, and Japanese, Korean and Chinese lyrics in Latin letters, worked out offline;
 - Canvas and Discord Rich Presence with a built-in application;
 - system media keys and headphone controls: SMTC on Windows, MPRIS2 on Linux, Now Playing on macOS;
@@ -144,11 +263,11 @@ cargo test --offline --workspace
 
 ## Support
 
-Melora is a free, independent project. If you find it useful, you can support development on [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
+Melora is a free, independent project. If you find it useful, you can support development on [Buy Me a Coffee](https://buymeacoffee.com/Davidonchik).
 
 ## Community
 
-Updates and discussion: [GitHub Discussions](https://github.com/MeloraHUB/Melora/discussions).
+Updates and discussion: [Telegram — @melora_official](https://t.me/melora_official).
 
 ## Data and privacy
 
@@ -160,11 +279,16 @@ Melora keeps a local `connect.log` in its data directory for troubleshooting. It
 
 Tokens and settings are stored locally:
 
-- Windows: `%LOCALAPPDATA%\rustify`
+- Windows: `%LOCALAPPDATA%\melora`
 - Linux: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`)
 - macOS: `~/Library/Application Support/melora`
 
 Tokens, keys, and `session.json` are never committed to the repository.
+
+Cached search history and removal markers are kept separately for each signed-in account.
+History is shown and synchronized only after the current account profile is verified.
+Older cached history without an account owner remains on disk for compatibility but is not displayed,
+assigned to an account, or synchronized. This does not migrate your server-side history.
 
 ## Limitations
 
@@ -175,11 +299,6 @@ Tokens, keys, and `session.json` are never committed to the repository.
 
 ## License and third-party resources
 
-The project code is licensed under [MIT](LICENSE). The binary embeds clean-room PlayPlay resources from [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless), licensed under CC BY-NC-SA 4.0; see `crates/rustify-playplay/src/data/NOTICE.md` for details.
+The project code is licensed under [MIT](LICENSE). The binary embeds clean-room PlayPlay resources from [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless), licensed under CC BY-NC-SA 4.0; see `crates/melora-core/src/playplay/data/NOTICE.md` for details.
 
-Readings of lyrics come from IPADIC (Nara Institute of Science and Technology) and the Unihan database (Unicode, Inc.); their terms are in `crates/rustify-core/src/readings/data/NOTICE.md`.
-
-
-## Origin and attribution
-
-Melora is an independent fork and adaptation of [Rustify](https://github.com/Davidonchik/rustify). The Android port is based on work by [Bourdon94m and contributors](https://github.com/Davidonchik/rustify/pull/114). This attribution does not imply endorsement by the original authors. See [ATTRIBUTION.md](ATTRIBUTION.md) for license terms and a summary of changes.
+Readings of lyrics come from IPADIC (Nara Institute of Science and Technology) and the Unihan database (Unicode, Inc.); their terms are in `crates/melora-core/src/readings/data/NOTICE.md`.

@@ -91,7 +91,7 @@ impl Rustify {
 
             let x = PAD + 74.0;
             let w = a.width() - x - 36.0;
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 15.0, w, 23.0),
                 &item.name,
@@ -109,7 +109,7 @@ impl Rustify {
                 LibraryKind::Show => format!("Podcast · {}", item.subtitle),
                 _ => item.subtitle.clone(),
             };
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 40.0, w, 20.0),
                 &subtitle,

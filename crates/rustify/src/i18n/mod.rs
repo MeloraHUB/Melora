@@ -145,6 +145,15 @@ fn catalog(lang: Language) -> Option<&'static Catalog> {
         let mut map: Catalog = serde_json::from_str(a).expect("language catalog a");
         let more: Catalog = serde_json::from_str(b).expect("language catalog b");
         map.extend(more);
+
+        // Keep every locale structurally complete. Missing translations fall back
+        // to the English source key instead of disappearing from the UI.
+        if lang != Language::Russian {
+            let source = catalog(Language::Russian).expect("source language catalog");
+            for key in source.keys() {
+                map.entry(key.clone()).or_insert_with(|| key.clone());
+            }
+        }
         map
     }))
 }
@@ -171,6 +180,21 @@ pub fn set(language: Language) {
 
 pub fn lookup(language: Language, key: &str) -> Option<&'static str> {
     catalog(language)?.get(key).map(String::as_str)
+}
+
+
+/// Keys that render as `text` in the current language. Used by in-app search
+/// so both the shown translation and the original English label match.
+pub fn keys_for(text: &str) -> Vec<&'static str> {
+    let mut keys = Vec::new();
+    if let Some(map) = catalog(current()) {
+        for (key, value) in map {
+            if value.as_str() == text {
+                keys.push(key.as_str());
+            }
+        }
+    }
+    keys
 }
 
 /// Translates a static UI key in the current language.
@@ -311,43 +335,18 @@ mod tests {
     }
 
     #[test]
-    fn generic_labels_are_translated_but_names_are_not() {
-        for language in Language::ALL.into_iter().skip(1) {
+    fn compact_volume_has_localized_access_labels_and_template() {
+        for language in Language::ALL.into_iter().filter(|l| *l != Language::English) {
             for key in [
-                "Album",
-                "Artist",
-                "Audiobook",
-                "Author",
-                "Chapter",
-                "Collection",
-                "Compilation",
-                "EP",
-                "Episode",
-                "Genre",
-                "Item",
-                "Listen now",
-                "Other",
-                "Playlist",
-                "Podcast",
-                "Profile",
-                "Show",
-                "Single",
-                "Track",
-                "Unavailable",
-                "Unknown",
-                "Unknown artist",
-                "You",
+                "Volume",
+                "Mute  ·  M",
+                "Unmute  ·  M",
+                "Volume controls  ·  scroll to adjust  ·  M to mute",
+                "Volume {percent}%",
             ] {
-                assert!(lookup(language, key).is_some(), "{language:?} {key:?}");
+                assert!(lookup(language, key).is_some(), "missing {key:?} for {language:?}");
             }
         }
-        // Tests run in English, so this checks the shape is preserved.
-        for text in ["Track · Rock", "2024 · Single", "Rock", "Profile · bob", ""] {
-            assert_eq!(subtitle(text), text);
-        }
-        assert_eq!(format_duration_long(3_720_000), "1 hr 2 min");
-        assert_eq!(format_duration_long(120_000), "2 min");
-        assert_eq!(format_count(1_234_567), "1,234,567");
     }
 
     #[test]

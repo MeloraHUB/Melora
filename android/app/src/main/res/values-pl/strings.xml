@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">Odtwarzanie</string>
+    <string name="previous">Poprzedni</string>
+    <string name="play">Odtwórz</string>
+    <string name="pause">Wstrzymaj</string>
+    <string name="next">Następny</string>
+    <string name="update_checking">Sprawdzanie aktualizacji…</string>
+    <string name="update_up_to_date">Melora jest aktualna</string>
+    <string name="update_downloading">Pobieranie aktualizacji Melora…</string>
+    <string name="update_allow_install">Zezwól aplikacji Melora na instalowanie aktualizacji, a następnie ponownie wybierz Sprawdź aktualizacje.</string>
+    <string name="update_ready">Zweryfikowana aktualizacja jest gotowa. Android poprosi o jej instalację.</string>
+    <string name="update_error">Nie udało się sprawdzić lub zainstalować aktualizacji: %1$s</string>
+    <string name="update_install_error">Instalacja aktualizacji nie powiodła się: %1$s</string>
+    <string name="update_installed">Aktualizacja Melora została zainstalowana.</string>
+</resources>

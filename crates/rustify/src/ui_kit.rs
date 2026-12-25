@@ -1,6 +1,7 @@
 use super::*;
 use rust_glass::paint::Painter;
 use std::{borrow::Cow, hash::Hash};
+pub mod backdrop;
 pub const WHITE: Color = Color::hex(0xfaf9ff);
 pub const MUTED: Color = Color::hex(0xb9b7cb);
 pub const FAINT: Color = Color::hex(0x9896af);
@@ -11,6 +12,13 @@ pub const SPOTIFY_GREEN: Color = Color::hex(0x1ed760);
 pub const UV: Rect = rect(0., 0., 1., 1.);
 pub fn accent_color() -> Color {
     css::active().accent.unwrap_or(ACCENT)
+}
+/// Colors a player slider with the active theme's gradient.
+pub fn tint_slider(slider: Slider<'_>) -> Slider<'_> {
+    match css::active().gradient {
+        Some((from, to)) => slider.tint_gradient(from, to),
+        None => slider.tint(WHITE),
+    }
 }
 pub fn text_color() -> Color {
     css::active().text.unwrap_or(WHITE)
@@ -51,7 +59,7 @@ pub struct Look {
 }
 impl Default for Look {
     fn default() -> Self {
-        Self { blur: 28., tint: 0.22, light: 54., radius: 26., gap: 12., side: 304., row: 48., card: 168., space: 18. }
+        Self { blur: 10., tint: 0.22, light: 54., radius: 26., gap: 12., side: 304., row: 48., card: 168., space: 18. }
     }
 }
 impl Look {
@@ -62,8 +70,30 @@ impl Look {
         }
     }
     pub fn apply(&self, ctx: &mut Context) {
-        ctx.theme.thick.blur = self.blur;
-        ctx.theme.regular.blur = self.blur * 0.75;
+        // Liquid Glass: a clear body, and a wide edge that bends and splits the light.
+        ctx.theme.thick = Material {
+            refraction: 62.,
+            depth: 30.,
+            dispersion: 0.22,
+            blur: self.blur,
+            dark_range: (0.08, 0.38),
+            saturation: 1.8,
+            rim: 1.,
+            rim_width: 1.1,
+            rim_base: 0.3,
+            inner_glow: 0.24,
+            ..Material::THICK
+        };
+        ctx.theme.regular = Material {
+            refraction: 28.,
+            depth: 16.,
+            dispersion: 0.2,
+            blur: self.blur * 0.75,
+            rim: 1.,
+            rim_width: 1.,
+            inner_glow: 0.24,
+            ..Material::REGULAR
+        };
         ctx.theme.glass_tint = self.tint;
         ctx.theme.flat = css::spotify().then_some(Color::hex(0x282828));
     }
@@ -100,6 +130,51 @@ pub fn background_bleed(ctx: &mut Context, g: ImageId, color: u32, bleed: f32) {
             UV,
             glow_col,
         );
+    }
+    if let (Some(motif), Some((from, to))) = (theme.motif, theme.gradient) {
+        motif_pattern(&mut p, s, motif, from, to);
+    }
+}
+/// Scatters shapes over the page. They keep their places between frames, so
+/// the page stays still and costs no extra redraws.
+fn motif_pattern(p: &mut rust_glass::Painter, s: Rect, motif: &[Icon], from: Color, to: Color) {
+    const CELL: f32 = 132.;
+    let (columns, rows) = ((s.width() / CELL) as u32 + 1, (s.height() / CELL) as u32 + 1);
+    for y in 0..rows {
+        for x in 0..columns {
+            let mut n = (x * 0x9e37 + y * 0x79b9 + 0x5bd1).wrapping_mul(0x85eb_ca6b);
+            n ^= n >> 15;
+            n = n.wrapping_mul(0xc2b2_ae35);
+            n ^= n >> 13;
+            let part = |shift: u32| ((n >> shift) & 255) as f32 / 255.;
+            let at = vec2(
+                s.left() + (x as f32 + 0.2 + 0.6 * part(0)) * CELL,
+                s.top() + (y as f32 + 0.2 + 0.6 * part(8)) * CELL,
+            );
+            // A few fixed sizes share their rasterized shapes.
+            let size = [22., 30., 40., 54.][(n >> 16) as usize & 3];
+            let color = from.lerp(to, part(24)).lerp(Color::WHITE, 0.4);
+            p.icon(
+                at,
+                size,
+                motif[(x + y * 2) as usize % motif.len()],
+                color.fade(themes::MOTIF_ALPHA),
+            );
+        }
+    }
+}
+pub fn logo(ui: &mut Ui, a: Rect) {
+    let (top, bottom) = css::active()
+        .gradient
+        .unwrap_or((Color::hex(0xffdbff), Color::hex(0x9670ff)));
+    let mut p = ui.painter();
+    let z = a.width();
+    for (i, h) in [0.35, 0.73, 1., 0.62, 0.34].iter().enumerate() {
+        let b = Rect::from_center_size(
+            a.center() + vec2((i as f32 - 2.) * z * 0.185, 0.),
+            vec2(z * 0.13, z * h),
+        );
+        p.gradient(b, Corner::Capsule, top, bottom, vec2(0.2, 1.))
     }
 }
 pub fn welcome_panel(id: impl Hash, screen: Rect, t: f32, offset: f32) -> Panel {
@@ -253,9 +328,7 @@ pub fn link_text_ex(
     }
     let b = rect(a.left(), a.top(), w, a.height());
     let (r, h) = hit(ui, key, b, label);
-    let base = themed_text_color(base);
-    let accent = accent_color();
-    let c = base.lerp(accent, h);
+    let c = base.lerp(accent_color(), h);
     draw_text(ui, b, label, size, weight, c, false);
     if h > 0.01 {
         let y = a.center().y + size * 0.52 + 1.;
@@ -263,7 +336,7 @@ pub fn link_text_ex(
             vec2(b.left(), y),
             vec2(b.right(), y),
             1.25,
-            accent.fade(h.min(1.)),
+            accent_color().fade(h.min(1.)),
         );
     }
     (r.clicked(), r.secondary_clicked)
@@ -541,7 +614,7 @@ pub fn draw_bio(
                 layout.line_h,
             );
             let (r, h) = hit(ui, id.with(("bio-link", i)), a, &w.text);
-            let c = text_color().lerp(accent_color(), h);
+            let c = WHITE.lerp(accent_color(), h);
             ui.painter().text(pos, &l, c);
             if h > 0.01 {
                 let y = origin.y + w.y + size * 1.16;
@@ -651,7 +724,7 @@ pub fn download_ring(p: &mut Painter<'_>, center: Vec2, radius: f32, width: f32,
         (spin, tau * 0.24)
     };
     if sweep > 0.002 {
-        let color = SPOTIFY_GREEN.fade(if canceling { 0.45 } else { 1. });
+        let color = accent_color().fade(if canceling { 0.45 } else { 1. });
         p.arc(center, radius, width, start, sweep, color.lerp(Color::WHITE, 0.12), color);
     }
 }
@@ -701,7 +774,7 @@ pub fn download_button(ui: &mut Ui, key: impl Hash, a: Rect, state: DownloadButt
         ui.ctx.request_repaint_after(Duration::from_millis(33));
     }
     let side = a.width().min(a.height());
-    let scale = 1. + 0.04 * h - 0.08 * d;
+    let scale = 1. - 0.08 * d;
     let mid = a.center();
     let spin = ui.ctx.time as f32 * 2.4;
     let ink = text_color();
@@ -717,7 +790,7 @@ pub fn download_button(ui: &mut Ui, key: impl Hash, a: Rect, state: DownloadButt
         }
         DownloadButton::Done => {
             let radius = side * 0.30 * scale;
-            download_glyph(&mut p, mid, radius, SPOTIFY_GREEN.lerp(Color::WHITE, 0.12 * h), ink);
+            download_glyph(&mut p, mid, radius, accent_color().lerp(Color::WHITE, 0.12 * h), ink_color());
         }
     }
     r.clicked()
@@ -814,11 +887,12 @@ pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, pl
     p.shadow(b, Corner::Capsule, 12., Color::black(0.28 * op));
     p.gradient(b, Corner::Capsule, top, bottom, vec2(0.25, 1.));
     if !loading {
+        let icon = a.width().min(a.height()) * 0.55;
         for (i, k) in [(Icon::Pause, t), (Icon::Play, 1. - t)] {
             if k > 0.01 {
                 p.icon(
                     a.center(),
-                    b.width() * 0.55 * (0.6 + k * 0.4),
+                    icon * (0.6 + k * 0.4),
                     i,
                     fg.fade(k.min(1.)),
                 )
@@ -922,7 +996,7 @@ pub fn bars(ui: &mut Ui, mid: Vec2, size: f32, playing: bool) {
     // Low quality is the energy saver.
     let moving = playing && !ui.ctx.theme.reduce_motion && ui.ctx.quality != Quality::Low;
     if moving {
-        ui.ctx.request_repaint_after(Duration::from_millis(66));
+        ui.ctx.request_repaint_after(Duration::from_millis(100));
     }
     let time = (ui.ctx.time % 3600.) as f32;
     let mut p = ui.painter();
@@ -1113,9 +1187,11 @@ struct ImageEntry {
     seen: u64,
     aspect: f32,
     blur: ImageId,
+    /// Brightest backdrop luminance, used to keep text readable over artwork.
     light: f32,
-    /// Loaded for another artwork quality, and not asked for since.
+    /// Marked on frame start and cleared when the cover is used.
     old: bool,
+    palette: backdrop::Palette,
 }
 // Base RGBA surfaces, before GPU mipmaps, which add a third. Keep the memory
 // cache small; older covers reload quickly from the on-disk cover cache.
@@ -1141,6 +1217,7 @@ pub struct Art {
     wall: Option<ImageId>,
     previous: Option<ImageId>,
     since: f64,
+    flow: backdrop::Flow,
 }
 fn url_hash(url: &str) -> u64 {
     let mut hash = 0xcbf29ce484222325u64;
@@ -1318,6 +1395,7 @@ impl Art {
             ctx.time
         };
         let light = brightest(&backdrop);
+        let palette = backdrop::palette(&backdrop);
         let edge = (backdrop.len() as f32 / 4.).sqrt() as u32;
         self.bytes += size;
         self.images.insert(
@@ -1332,25 +1410,35 @@ impl Art {
                 aspect: w as f32 / h as f32,
                 light,
                 old: false,
+                palette,
             },
         );
         self.trim(ctx);
         ctx.request_repaint()
     }
     /// `light` is the brightest the picture may get behind text, from 0 to 255.
-    pub fn wallpaper(&mut self, ctx: &mut Context, art: Option<&ImageSet>, g: ImageId, color: u32, light: f32) {
-        let id = art.and_then(|art| {
-            urls(art).find_map(|u| {
-                self.images.get_mut(&*u).map(|e| {
+    pub fn wallpaper(
+        &mut self,
+        ctx: &mut Context,
+        art: Option<&ImageSet>,
+        g: ImageId,
+        color: u32,
+        light: f32,
+        scene: backdrop::Scene,
+        movie: &mut playback::Movie,
+    ) {
+        let found = art.and_then(|art| {
+            art.sources.iter().find_map(|s| {
+                self.images.get_mut(&s.url).map(|e| {
                     e.seen = ctx.frame;
-                    e.blur
+                    (e.blur, e.palette)
                 })
             })
         });
         let next = if art.is_none() {
             None
         } else {
-            id.or(self.wall)
+            found.map(|f| f.0).or(self.wall)
         };
         if next != self.wall {
             self.previous = self.wall;
@@ -1368,14 +1456,20 @@ impl Art {
             self.previous = None
         }
         let theme = css::active();
-        let solid_custom_bg = theme.has_custom_bg()
-            && theme.bg_top.map_or(true, |c| c.a >= 0.99)
-            && theme.bg_bottom.map_or(true, |c| c.a >= 0.99);
-        let wall_alpha = match theme.wallpaper_opacity {
-            Some(op) => op.clamp(0., 1.),
-            None if solid_custom_bg => 0.,
-            None => 1.,
-        };
+        let wall_alpha = backdrop::wall_alpha(&theme);
+        let moving = wall_alpha > 0.001 && art.is_some();
+        let film = moving && scene.mode == Backdrop::Canvas && !ctx.theme.reduce_motion;
+        let clips = movie.backdrop(ctx, film, scene.playing, scene.eco);
+        // The gradient rests while a clip covers it, so only the clip sets the pace.
+        let covered = clips[1].is_some_and(|c| c.1 >= 1.);
+        let flow = self.flow.step(
+            ctx,
+            found.map(|f| f.1),
+            backdrop::Scene {
+                playing: scene.playing && moving && !covered,
+                ..scene
+            },
+        );
         if theme.has_custom_bg()
             || self.wall.is_none()
             || (self.previous.is_none() && t < 1.)
@@ -1387,7 +1481,7 @@ impl Art {
         let mut p = ctx.background();
         let uv = rect(0.03, 0.06, 0.94, 0.88);
         if wall_alpha > 0.001 {
-            if let Some(old) = self.previous {
+            if let Some(old) = self.previous.filter(|_| flow < 1.) {
                 p.image(
                     s,
                     0.,
@@ -1396,7 +1490,7 @@ impl Art {
                     Color::white((if self.wall.is_none() { 1. - t } else { 1. }) * wall_alpha),
                 )
             }
-            if let Some(new) = self.wall {
+            if let Some(new) = self.wall.filter(|_| flow < 1.) {
                 p.image(
                     s,
                     0.,
@@ -1405,13 +1499,25 @@ impl Art {
                     Color::white(t * t * (3. - 2. * t) * wall_alpha),
                 )
             }
+            let shown = match (self.wall, self.previous) {
+                (None, None) => 0.,
+                (None, _) => 1. - t,
+                (_, None) => t * t * (3. - 2. * t),
+                _ => 1.,
+            } * wall_alpha;
+            let overlay = theme.bg_overlay_opacity.unwrap_or(1.);
+            if !covered {
+                self.flow.draw(&mut p, s, g, scene, flow * shown)
+            }
+            for (id, alpha) in clips.into_iter().flatten() {
+                backdrop::clip(&mut p, s, id, alpha * shown, 0.3 * overlay)
+            }
             if self.wall.is_some() || self.previous.is_some() {
-                let ov = theme.bg_overlay_opacity.unwrap_or(1.);
                 p.gradient(
                     s,
                     0.,
-                    Color::hex(0x080714).fade(0.48 * wall_alpha * ov),
-                    Color::hex(0x080714).fade(0.75 * wall_alpha * ov),
+                    Color::hex(0x080714).fade(0.48 * wall_alpha * overlay),
+                    Color::hex(0x080714).fade(0.75 * wall_alpha * overlay),
                     vec2(-0.14, 1.),
                 );
                 drop(p);
@@ -1420,7 +1526,7 @@ impl Art {
                 let bright = ctx.animate(Id::new("wall-light"), bright, Tuning::SMOOTH);
                 let veil = |kept: f32| {
                     Color::hex(0x080714)
-                        .fade((1. - light / (bright * kept).max(1.)).clamp(0., 1.) * wall_alpha * ov)
+                        .fade((1. - light / (bright * kept).max(1.)).clamp(0., 1.) * wall_alpha * overlay)
                 };
                 ctx.background().gradient(s, 0., veil(0.52), veil(0.25), vec2(-0.14, 1.))
             }
@@ -1448,6 +1554,14 @@ impl Art {
         };
         ui.painter().image(a, 0., entry.id, uv, WHITE);
         true
+    }
+    /// Blurred backdrop of a cover already in the cache, for the mini player's glass.
+    pub(crate) fn mini_backdrop(&mut self, ctx: &Context, art: &ImageSet) -> Option<ImageId> {
+        let source = art.sources.iter().filter(|s| self.images.contains_key(&s.url))
+            .max_by_key(|s| s.width.or(s.height).unwrap_or(0))?;
+        let entry = self.images.get_mut(&source.url)?;
+        entry.seen = ctx.frame;
+        Some(entry.blur)
     }
     pub fn color(&self, art: &ImageSet) -> Option<u32> {
         urls(art).find_map(|u| self.images.get(&*u).map(|i| i.avg))

@@ -242,6 +242,15 @@ async fn main() {
         }
     }
 
+    // Local registry and ordinary-file decoding do not require a stored account.
+    if matches!(args[0].as_str(), "local-scan" | "local-list" | "decode-any") {
+        if let Err(err) = run_local_command(&args) {
+            eprintln!("error: {err}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     let session = match AuthSession::from_default().await {
         Ok(s) => s,
         Err(e) => {
@@ -312,7 +321,8 @@ async fn main() {
         "lyrics" => {
             let uri = args.get(1).map(String::as_str).unwrap_or_else(|| usage());
             let result: Result<(), rustify_core::SpotifyError> = async {
-                let l = rustify_core::lyrics::load_lyrics(&api, uri).await?;
+                let mut l = rustify_core::lyrics::Lyrics::default();
+                rustify_core::lyrics::load_lyrics(&api, uri, |found| l = found).await?;
                 println!(
                     "lyrics: sync_type={} lines={} provider={:?} language={:?} rtl={}",
                     l.sync_type,
@@ -437,65 +447,6 @@ async fn main() {
                 Ok(())
             }
             .await;
-            result
-        }
-        "local-scan" => {
-            let folders: Vec<std::path::PathBuf> = args[1..].iter().map(std::path::PathBuf::from).collect();
-            if folders.is_empty() {
-                usage();
-            }
-            let result: Result<(), rustify_core::SpotifyError> = (|| {
-                let files = rustify_core::local_files::scan_and_register(&folders)?;
-                let mut prefs = rustify_core::user_data::load_preferences();
-                for f in &folders {
-                    let s = f.to_string_lossy().to_string();
-                    if !prefs.local_folders.contains(&s) {
-                        prefs.local_folders.push(s);
-                    }
-                }
-                rustify_core::user_data::save_preferences(&prefs);
-                println!("local-scan: registered {} file(s) total", files.len());
-                for f in files.iter().take(5) {
-                    println!(
-                        "  {} — {} ({} ms) [{}]",
-                        f.artist,
-                        f.title,
-                        f.duration_ms,
-                        f.uri
-                    );
-                }
-                Ok(())
-            })();
-            result
-        }
-        "local-list" => {
-            let files = rustify_core::local_files::load_registry();
-            println!("local files: {}", files.len());
-            for f in files.iter().take(20) {
-                println!(
-                    "  {} — {} ({} ms) [{}]",
-                    f.artist,
-                    f.title,
-                    f.duration_ms,
-                    f.uri
-                );
-            }
-            return;
-        }
-        "decode-any" => {
-            let path = args.get(1).map(String::as_str).unwrap_or_else(|| usage());
-            let result: Result<(), rustify_core::SpotifyError> = (|| {
-                let audio = rustify_audio::decode_file(std::path::Path::new(path))
-                    .map_err(std::io::Error::other)?;
-                println!(
-                    "decoded sample_rate={} channels={} frames={} duration_ms={}",
-                    audio.sample_rate,
-                    audio.channels,
-                    audio.frames(),
-                    audio.duration_ms()
-                );
-                Ok(())
-            })();
             result
         }
         "stream-test" => {
@@ -1158,5 +1109,70 @@ async fn main() {
     if let Err(e) = result {
         eprintln!("error: {e}");
         std::process::exit(1);
+    }
+}
+
+fn run_local_command(args: &[String]) -> Result<(), rustify_core::SpotifyError> {
+    match args[0].as_str() {
+        "local-scan" => {
+            let folders: Vec<std::path::PathBuf> = args[1..].iter().map(std::path::PathBuf::from).collect();
+            if folders.is_empty() {
+                usage();
+            }
+            let result: Result<(), rustify_core::SpotifyError> = (|| {
+                let files = rustify_core::local_files::scan_and_register(&folders)?;
+                let mut prefs = rustify_core::user_data::load_preferences();
+                for f in &folders {
+                    let s = f.to_string_lossy().to_string();
+                    if !prefs.local_folders.contains(&s) {
+                        prefs.local_folders.push(s);
+                    }
+                }
+                rustify_core::user_data::save_preferences(&prefs);
+                println!("local-scan: registered {} file(s) total", files.len());
+                for f in files.iter().take(5) {
+                    println!(
+                        "  {} — {} ({} ms) [{}]",
+                        f.artist,
+                        f.title,
+                        f.duration_ms,
+                        f.uri
+                    );
+                }
+                Ok(())
+            })();
+            result
+        }
+        "local-list" => {
+            let files = rustify_core::local_files::load_registry();
+            println!("local files: {}", files.len());
+            for f in files.iter().take(20) {
+                println!(
+                    "  {} — {} ({} ms) [{}]",
+                    f.artist,
+                    f.title,
+                    f.duration_ms,
+                    f.uri
+                );
+            }
+            Ok(())
+        }
+        "decode-any" => {
+            let path = args.get(1).map(String::as_str).unwrap_or_else(|| usage());
+            let result: Result<(), rustify_core::SpotifyError> = (|| {
+                let audio = rustify_audio::decode_file(std::path::Path::new(path))
+                    .map_err(std::io::Error::other)?;
+                println!(
+                    "decoded sample_rate={} channels={} frames={} duration_ms={}",
+                    audio.sample_rate,
+                    audio.channels,
+                    audio.frames(),
+                    audio.duration_ms()
+                );
+                Ok(())
+            })();
+            result
+        }
+        _ => unreachable!("only local commands are dispatched here"),
     }
 }

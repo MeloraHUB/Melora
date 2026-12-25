@@ -121,7 +121,7 @@ impl Desk {
         }
         if ctx.input.take_key(Key::F11) {
             ctx.close_popups();
-            self.full_screen()
+            self.full_screen(ctx.time)
         }
         // Where words are the step, a text field keeps these.
         let editing = self.v.editing;
@@ -191,7 +191,7 @@ impl Desk {
         };
         if plain(ctx, Key::Char('l')) {
             if self.v.expanded {
-                self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 })
+                self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ctx.time)
             } else {
                 self.flip(Pane::Lyrics)
             }
@@ -286,6 +286,12 @@ impl Desk {
             g,
             hint.or(color).unwrap_or(0x9a60ac),
             self.look.light,
+            backdrop::Scene {
+                mode: self.extra.backdrop,
+                playing: self.audio.is_playing(),
+                eco: self.extra.eco,
+            },
+            &mut self.movie,
         );
     }
     pub fn shell(&mut self, ctx: &mut Context, g: ImageId) {
@@ -356,7 +362,15 @@ impl Desk {
         self.library_edge(ctx, shelf, edge, room);
         let finder = fold > 0.5 && matches!(self.route, Route::Search(_)) && expand < 0.5;
         let field = rect(page.center().x - page.width().min(560.) * 0.5, top, page.width().min(560.), 44.);
-        let inset = if finder { field.bottom() + 16. } else { top + GUTTER };
+        let plain_inset = top + GUTTER;
+        let finder_inset = field.bottom() + 16.;
+        let inset = if finder { finder_inset } else { plain_inset };
+        // A search page keeps its own top gap while it slides out, so its
+        // content does not jump when the search field goes away.
+        let old_finder = fold > 0.5
+            && self.v.prev_route.as_ref().is_some_and(|r| matches!(r, Route::Search(_)))
+            && expand < 0.5;
+        let old_inset = if old_finder { finder_inset } else { plain_inset };
         if finder {
             Panel::new("finder", field).padding(4.).corner(Corner::Capsule).show(ctx, |ui| {
                 let opacity = ui.opacity;
@@ -370,7 +384,7 @@ impl Desk {
         let bar_w = page.width().min(PLAYER);
         let bar = rect(page.center().x - bar_w * 0.5, s.bottom() - gap - bar_h, bar_w, bar_h);
         self.v.floating = [if expand < 0.5 { bar } else { Rect::default() }, if finder { field } else { Rect::default() }];
-        self.content(ctx, page, (1. - expand * 2.).max(0.), (inset, bar_h + gap + 20.), (28., 72.), lang_alpha, lang_slide);
+        self.content(ctx, page, (1. - expand * 2.).max(0.), (inset, bar_h + gap + 20.), (old_inset, bar_h + gap + 20.), (28., 72.), lang_alpha, lang_slide);
         self.v.page_targets = self.v.right_targets.len();
         if expand < 0.999 {
             // Denser than other glass: bright covers scroll right below the times.
@@ -510,6 +524,7 @@ impl Desk {
         body: Rect,
         chrome: f32,
         insets: (f32, f32),
+        old_insets: (f32, f32),
         fade: (f32, f32),
         lang_alpha: f32,
         lang_slide: f32,
@@ -652,7 +667,7 @@ impl Desk {
                                     &old_route,
                                     old_page.as_deref(),
                                     body.translate(vec2(old_dx, old_dy)),
-                                    insets,
+                                    old_insets,
                                     fade,
                                 );
                                 self.v.rendering_old = false;

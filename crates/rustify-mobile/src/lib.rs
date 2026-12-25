@@ -8,6 +8,8 @@ mod bars;
 mod deck;
 mod device;
 mod kit;
+mod i18n;
+mod settings_store;
 pub mod library;
 #[cfg(target_os = "android")]
 mod platform;
@@ -179,6 +181,8 @@ pub struct Rustify {
     pub(crate) cache_limit_mb: u32,
     pub(crate) eq_enabled: bool,
     pub(crate) eq_gains: [f32; 6],
+    pub(crate) eq_pro: bool,
+    pub(crate) eq_detail: [f32; 6],
     pub(crate) eq_preset: usize,
     pub(crate) eq_effect: usize,
 }
@@ -191,7 +195,15 @@ impl Default for Rustify {
 
 impl Rustify {
     fn with(playback: Playback, device: Option<device::Device>) -> Self {
-        Self {
+        i18n::init();
+        let saved_settings = settings_store::load();
+        let audio_quality = saved_settings
+            .audio_quality
+            .unwrap_or_else(|| rustify_core::spclient::audio_quality().index());
+        rustify_core::spclient::set_audio_quality(
+            rustify_core::spclient::AudioQuality::from_index(audio_quality),
+        );
+        let mut app = Self {
             nav: Nav::default(),
             playback,
             query: String::new(),
@@ -266,13 +278,17 @@ impl Rustify {
             lyrics_uri: String::new(),
             lyrics_loading: false,
             lyrics_receiver: None,
-            audio_quality: rustify_core::spclient::audio_quality().index(),
-            cache_limit_mb: 512,
-            eq_enabled: false,
-            eq_gains: [0.0; 6],
-            eq_preset: 0,
-            eq_effect: 0,
-        }
+            audio_quality,
+            cache_limit_mb: saved_settings.cache_limit_mb.unwrap_or(512),
+            eq_enabled: saved_settings.eq_enabled.unwrap_or(false),
+            eq_gains: saved_settings.eq_gains.unwrap_or([0.0; 6]),
+            eq_pro: saved_settings.eq_pro.unwrap_or(false),
+            eq_detail: saved_settings.eq_detail.unwrap_or([0.0; 6]),
+            eq_preset: saved_settings.eq_preset.unwrap_or(0),
+            eq_effect: saved_settings.eq_effect.unwrap_or(0),
+        };
+        app.apply_eq();
+        app
     }
 
     /// The made-up music, on Home, with a song loaded and paused.
@@ -306,14 +322,87 @@ impl Rustify {
         g
     }
 
+    /// Drop every account-scoped result and in-flight receiver after sign-out.
+    /// Keep local-device playback and the Streaming handle (it now has no credentials).
+    pub(crate) fn clear_account_data(&mut self) {
+        self.query.clear();
+        self.nav = Nav::default();
+        self.facet = 0;
+        self.filter = 0;
+        self.online_query.clear();
+        self.online_results.clear();
+        self.online_searching = false;
+        self.online_receiver = None;
+        self.online_changed = None;
+        self.search_thumbs.clear();
+        self.thumb_receiver = None;
+        self.online_cover_bytes.clear();
+        self.spotify_home = None;
+        self.home_receiver = None;
+        self.home_loading = false;
+        self.home_loaded_once = false;
+        self.home_thumbs.clear();
+        self.home_thumb_receiver = None;
+        self.spotify_detail = None;
+        self.spotify_detail_receiver = None;
+        self.spotify_detail_cover = None;
+        self.spotify_detail_cover_bytes = None;
+        self.spotify_detail_cover_receiver = None;
+        self.artist_shelf_thumbs.clear();
+        self.artist_shelf_thumb_receiver = None;
+        self.detail_track_thumbs.clear();
+        self.detail_track_bytes.clear();
+        self.detail_track_thumb_receiver = None;
+        self.spotify_library = None;
+        self.library_loading = false;
+        self.library_loaded_once = false;
+        self.library_receiver = None;
+        self.library_thumbs.clear();
+        self.library_thumb_receiver = None;
+        self.library_filter = 0;
+        self.browse_cards = None;
+        self.browse_loading = false;
+        self.browse_loaded_once = false;
+        self.browse_receiver = None;
+        self.browse_thumbs.clear();
+        self.browse_thumb_receiver = None;
+        self.recent_items = None;
+        self.recents_loading = false;
+        self.recents_loaded_once = false;
+        self.recents_receiver = None;
+        self.recents_thumbs.clear();
+        self.recents_thumb_receiver = None;
+        self.restored_cover_receiver = None;
+        self.user_profile = None;
+        self.profile_avatar = None;
+        self.needs_image_refresh = false;
+        self.profile_loading = false;
+        self.profile_loaded = false;
+        self.profile_receiver = None;
+        self.profile_avatar_receiver = None;
+        self.lyrics = None;
+        self.lyrics_uri.clear();
+        self.lyrics_loading = false;
+        self.lyrics_receiver = None;
+        self.login_opened = false;
+        self.notice = None;
+        self.unsaid = false;
+        self.said = None;
+    }
+
     pub(crate) fn apply_eq(&self) {
         let mut cfg = rustify_audio::eq::EqConfig::basic(self.eq_enabled, self.eq_gains);
+        if self.eq_pro {
+            for (index, gain) in [0usize, 2, 4, 6, 9, 10].into_iter().zip(self.eq_detail) {
+                cfg.gains[index] = gain;
+            }
+        }
         cfg.effect = rustify_audio::eq::EqEffect::from_index(self.eq_effect);
         self.deck.eq().configure(cfg);
     }
 
     pub fn init_streaming(&mut self, data_dir: PathBuf) {
-        let s = Arc::new(Streaming::new(data_dir));
+        let s = Arc::new(Streaming::new(data_dir, self.cache_limit_mb));
         self.deck.streaming = Some(s.clone());
         self.streaming = Some(s);
     }
@@ -1902,5 +1991,34 @@ pub fn options() -> Options {
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub fn android_main(app: rust_glass::AndroidApp) {
+    i18n::set_system_locale(platform::system_locale(&app).as_deref());
     service::run(app);
+}
+
+#[cfg(test)]
+mod account_reset_tests {
+    use super::*;
+
+    #[test]
+    fn sign_out_clears_cached_account_pages_and_loaded_flags() {
+        let mut app = Rustify::new();
+        app.online_query = "old account query".into();
+        app.online_searching = true;
+        app.home_loaded_once = true;
+        app.library_loaded_once = true;
+        app.browse_loaded_once = true;
+        app.recents_loaded_once = true;
+        app.profile_loaded = true;
+        app.profile_loading = true;
+        app.lyrics_uri = "spotify:track:old".into();
+        app.clear_account_data();
+        assert!(app.online_query.is_empty() && !app.online_searching);
+        assert!(!app.home_loaded_once && !app.library_loaded_once);
+        assert!(!app.browse_loaded_once && !app.recents_loaded_once);
+        assert!(!app.profile_loaded && !app.profile_loading);
+        assert!(app.spotify_home.is_none() && app.spotify_library.is_none());
+        assert!(app.browse_cards.is_none() && app.recent_items.is_none());
+        assert!(app.user_profile.is_none());
+        assert!(app.lyrics.is_none() && app.lyrics_uri.is_empty());
+    }
 }

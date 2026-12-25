@@ -94,6 +94,12 @@ pub fn refresh_language() {
     imp::refresh_language();
 }
 
+/// Shows the selected app icon in the tray.
+pub fn refresh_icon() {
+    #[cfg(any(windows, target_os = "linux"))]
+    imp::refresh_icon();
+}
+
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 mod imp {
     use super::Command;
@@ -125,7 +131,7 @@ mod imp {
     use zbus::interface;
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Str, Value};
 
-    const BUS_NAME: &str = "org.kde.StatusNotifierItem.rustify";
+    const BUS_NAME: &str = "org.kde.StatusNotifierItem.melora";
     const ITEM_PATH: &str = "/StatusNotifierItem";
     const ITEM: &str = "org.kde.StatusNotifierItem";
     const WATCHER: &str = "org.kde.StatusNotifierWatcher";
@@ -140,7 +146,6 @@ mod imp {
     static VISIBLE: AtomicBool = AtomicBool::new(true);
     static TIP: Mutex<String> = Mutex::new(String::new());
     static QUEUE: Mutex<VecDeque<Command>> = Mutex::new(VecDeque::new());
-    static ICON: OnceLock<Vec<Pixmap>> = OnceLock::new();
     static CONN: OnceLock<zbus::blocking::Connection> = OnceLock::new();
     static REV: AtomicU32 = AtomicU32::new(1);
 
@@ -156,19 +161,16 @@ mod imp {
     fn tip() -> String {
         TIP.lock()
             .map(|s| s.clone())
-            .unwrap_or_else(|_| "Rustify".into())
+            .unwrap_or_else(|_| "Melora".into())
     }
 
     fn icon_pixmap() -> Vec<Pixmap> {
-        ICON.get_or_init(|| {
-            let icon = crate::chrome::app_icon();
-            let mut data = Vec::with_capacity(icon.rgba.len());
-            for px in icon.rgba.chunks_exact(4) {
-                data.extend_from_slice(&[px[3], px[0], px[1], px[2]]);
-            }
-            vec![(icon.width as i32, icon.height as i32, data)]
-        })
-        .clone()
+        let icon = crate::chrome::app_icon();
+        let mut data = Vec::with_capacity(icon.rgba.len());
+        for px in icon.rgba.chunks_exact(4) {
+            data.extend_from_slice(&[px[3], px[0], px[1], px[2]]);
+        }
+        vec![(icon.width as i32, icon.height as i32, data)]
     }
 
     fn sval(s: &str) -> OwnedValue {
@@ -187,11 +189,11 @@ mod imp {
         }
         #[zbus(property)]
         fn id(&self) -> String {
-            "rustify".into()
+            "melora".into()
         }
         #[zbus(property)]
         fn title(&self) -> String {
-            "Rustify".into()
+            "Melora".into()
         }
         #[zbus(property)]
         fn status(&self) -> String {
@@ -207,7 +209,7 @@ mod imp {
         }
         #[zbus(property)]
         fn icon_name(&self) -> String {
-            "rustify".into()
+            "melora".into()
         }
         #[zbus(property)]
         fn icon_pixmap(&self) -> Vec<Pixmap> {
@@ -236,7 +238,7 @@ mod imp {
         #[zbus(property)]
         fn tool_tip(&self) -> (String, Vec<Pixmap>, String, String) {
             let t = tip();
-            ("rustify".into(), icon_pixmap(), t.clone(), t)
+            ("melora".into(), icon_pixmap(), t.clone(), t)
         }
         #[zbus(property)]
         fn item_is_menu(&self) -> bool {
@@ -283,9 +285,9 @@ mod imp {
             let label = match id {
                 1 => {
                     if VISIBLE.load(Ordering::Relaxed) {
-                        tr("Hide Rustify")
+                        tr("Hide Melora")
                     } else {
-                        tr("Show Rustify")
+                        tr("Show Melora")
                     }
                 }
                 2 => {
@@ -297,7 +299,7 @@ mod imp {
                 }
                 3 => tr("Next track"),
                 4 => tr("Previous track"),
-                5 => tr("Quit Rustify"),
+                5 => tr("Quit Melora"),
                 _ => "",
             };
             p.insert("label".into(), sval(label));
@@ -420,7 +422,7 @@ mod imp {
         }
     }
 
-    /// Shows the window of the Rustify that is already running.
+    /// Shows the window of the Melora that is already running.
     pub fn raise_running() -> bool {
         zbus::blocking::connection::Builder::session()
             .and_then(|b| b.method_timeout(Duration::from_secs(1)).build())
@@ -434,7 +436,7 @@ mod imp {
             return;
         }
         let _ = std::thread::Builder::new()
-            .name("rustify-tray".into())
+            .name("melora-tray".into())
             .spawn(|| {
                 let conn = loop {
                     match serve() {
@@ -449,6 +451,17 @@ mod imp {
     }
     pub fn next() -> Option<Command> {
         QUEUE.lock().ok()?.pop_front()
+    }
+    pub fn refresh_icon() {
+        if let Some(conn) = CONN.get() {
+            let _ = conn.emit_signal(
+                None::<&str>,
+                ITEM_PATH,
+                "org.kde.StatusNotifierItem",
+                "NewIcon",
+                &(),
+            );
+        }
     }
     fn refresh_menu() {
         let Some(conn) = CONN.get() else { return };
@@ -574,7 +587,7 @@ mod imp {
             fn previous(&self, _sender: Option<&AnyObject>) {
                 push(Command::Previous);
             }
-            #[unsafe(method(quitRustify:))]
+            #[unsafe(method(quitMelora:))]
             fn quit(&self, _sender: Option<&AnyObject>) {
                 EXITING.store(true, Ordering::Relaxed);
                 push(Command::Quit);
@@ -631,7 +644,7 @@ mod imp {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
         if let Some(button) = item.button(mtm) {
             button.setTitle(&NSString::from_str("♪"));
-            button.setToolTip(Some(&NSString::from_str("Rustify")));
+            button.setToolTip(Some(&NSString::from_str("Melora")));
         }
         let menu = NSMenu::new(mtm);
         menu.setAutoenablesItems(false);
@@ -640,7 +653,7 @@ mod imp {
         let visibility = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Hide Rustify"),
+            crate::i18n::tr("Hide Melora"),
             sel!(toggleVisibility:),
             target,
         );
@@ -670,8 +683,8 @@ mod imp {
         let quit = menu_item(
             &menu,
             mtm,
-            crate::i18n::tr("Quit Rustify"),
-            sel!(quitRustify:),
+            crate::i18n::tr("Quit Melora"),
+            sel!(quitMelora:),
             target,
         );
         item.setMenu(Some(&menu));
@@ -696,9 +709,9 @@ mod imp {
 
     fn sync_visibility(tray: &MacTray) {
         let label = if VISIBLE.load(Ordering::Relaxed) {
-            crate::i18n::tr("Hide Rustify")
+            crate::i18n::tr("Hide Melora")
         } else {
-            crate::i18n::tr("Show Rustify")
+            crate::i18n::tr("Show Melora")
         };
         tray.visibility.setTitle(&NSString::from_str(label));
     }
@@ -718,7 +731,7 @@ mod imp {
                 tray.previous
                     .setTitle(&NSString::from_str(crate::i18n::tr("Previous track")));
                 tray.quit
-                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit Rustify")));
+                    .setTitle(&NSString::from_str(crate::i18n::tr("Quit Melora")));
             }
         });
     }
@@ -841,7 +854,7 @@ mod imp {
         data.hIcon = HICON(HICON_RAW.load(Ordering::Relaxed) as *mut _);
         let tip = TIP.lock().map(|s| s.clone()).unwrap_or_default();
         let tip = if tip.is_empty() {
-            "Rustify".to_owned()
+            "Melora".to_owned()
         } else {
             tip
         };
@@ -905,9 +918,9 @@ mod imp {
             menu,
             1,
             if visible {
-                tr("Hide Rustify")
+                tr("Hide Melora")
             } else {
-                tr("Show Rustify")
+                tr("Show Melora")
             },
         );
         menu_separator(menu);
@@ -923,7 +936,7 @@ mod imp {
         menu_item(menu, 3, tr("Next track"));
         menu_item(menu, 4, tr("Previous track"));
         menu_separator(menu);
-        menu_item(menu, 5, tr("Quit Rustify"));
+        menu_item(menu, 5, tr("Quit Melora"));
         let mut point = POINT::default();
         let _ = unsafe { GetCursorPos(&mut point) };
         unsafe {
@@ -1019,18 +1032,8 @@ mod imp {
         DefSubclassProc(window, msg, wp, lp)
     }
 
-    pub fn init(window: Arc<Window>) {
-        if ACTIVE.load(Ordering::Relaxed) {
-            return;
-        }
-        let Ok(handle) = window.window_handle() else {
-            return;
-        };
-        let RawWindowHandle::Win32(raw) = handle.as_raw() else {
-            return;
-        };
-        let hwnd = HWND(raw.hwnd.get() as _);
-        let mut icon = HICON(
+    fn window_icon(hwnd: HWND) -> HICON {
+        let icon = HICON(
             unsafe {
                 SendMessageW(
                     hwnd,
@@ -1042,11 +1045,36 @@ mod imp {
             .0 as *mut _,
         );
         if icon.0.is_null() {
-            icon = unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or(HICON::default()) };
+            unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or(HICON::default()) }
+        } else {
+            icon
         }
+    }
+
+    pub fn refresh_icon() {
+        if ACTIVE.load(Ordering::Relaxed) {
+            let icon = window_icon(hwnd(HWND_RAW.load(Ordering::Relaxed)));
+            HICON_RAW.store(icon.0 as isize, Ordering::Relaxed);
+            let data = icon_data();
+            unsafe {
+                let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            }
+        }
+    }
+
+    pub fn init(window: Arc<Window>) {
+        if ACTIVE.load(Ordering::Relaxed) {
+            return;
+        }
+        let Ok(handle) = window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(raw) = handle.as_raw() else {
+            return;
+        };
+        let hwnd = HWND(raw.hwnd.get() as _);
         HWND_RAW.store(hwnd.0 as isize, Ordering::Relaxed);
-        HICON_RAW.store(icon.0 as isize, Ordering::Relaxed);
-        BUTTON_CREATED.store(thumbnail::register(), Ordering::Relaxed);
+        HICON_RAW.store(window_icon(hwnd).0 as isize, Ordering::Relaxed);
         let created = wide("TaskbarCreated");
         let message = unsafe { RegisterWindowMessageW(PCWSTR(created.as_ptr())) };
         TASKBAR_CREATED.store(message, Ordering::Relaxed);

@@ -18,6 +18,7 @@ on:
           - all
           - windows
           - linux
+          - macos
           - flatpak
           - snap
           - android
@@ -37,9 +38,15 @@ jobs:
       - id: meta
         run: |
           VERSION=$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)
+          TAG="${GITHUB_REF_NAME}"
+          EXPECTED_TAG="v${VERSION}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$TAG" != "$EXPECTED_TAG" ]]; then
+            echo "::error::Release tag '$TAG' does not match Cargo.toml version '$VERSION' (expected '$EXPECTED_TAG'). Update Cargo.toml and release notes before tagging."
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building Melora $VERSION"
+          echo "tag=$EXPECTED_TAG" >> "$GITHUB_OUTPUT"
+          echo "Building Melora $VERSION from $GITHUB_REF"
       - name: Preflight publishing credentials
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -50,7 +57,9 @@ jobs:
         run: |
           TARGET="${{ inputs.target || 'all' }}"
           if [ "$TARGET" = "all" ] || [ "$TARGET" = "snap" ]; then
-            test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS"; exit 1; }
+            if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+              echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not configured; Snap Store publication will be skipped."
+            fi
           fi
           if [ "$TARGET" = "all" ] || [ "$TARGET" = "android" ]; then
             test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
@@ -65,8 +74,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -79,6 +86,68 @@ jobs:
           name: windows
           path: dist/windows/*.exe
 
+  macos:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'macos' }}
+    needs: version
+    runs-on: macos-15-intel
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Build universal binaries
+        run: |
+          cargo build --locked --release --workspace --target aarch64-apple-darwin
+          cargo build --locked --release --workspace --target x86_64-apple-darwin
+          mkdir -p dist/mac
+          lipo -create target/aarch64-apple-darwin/release/Melora target/x86_64-apple-darwin/release/Melora -output dist/mac/Melora
+          lipo -create target/aarch64-apple-darwin/release/melora-cli target/x86_64-apple-darwin/release/melora-cli -output dist/mac/melora-cli
+      - name: Configure optional Developer ID signing and notarization
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$MACOS_CERTIFICATE_P12" || -z "$MACOS_CERTIFICATE_PASSWORD" ]]; then
+            echo "::warning::Developer ID certificate secrets are absent; the macOS app will be ad-hoc signed and not notarized."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/melora-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERT="$RUNNER_TEMP/melora-developer-id.p12"
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$CERT"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERT" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\\(.*\\)".*/\\1/p' | head -1)"
+          test -n "$IDENTITY" || { echo "::error::Developer ID certificate imported but no signing identity was found."; exit 1; }
+          echo "MACOS_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "APPLE_ID=$APPLE_ID" >> "$GITHUB_ENV"
+          echo "APPLE_APP_SPECIFIC_PASSWORD=$APPLE_APP_SPECIFIC_PASSWORD" >> "$GITHUB_ENV"
+          echo "APPLE_TEAM_ID=$APPLE_TEAM_ID" >> "$GITHUB_ENV"
+      - name: Package and verify signed app
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          chmod +x scripts/package-macos.sh
+          VERSION="$VERSION" ./scripts/package-macos.sh
+          codesign --verify --deep --strict --verbose=2 dist/macos/Melora.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            dist/macos/*.dmg
+            dist/macos/*.zip
+
   linux:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
     needs: version
@@ -87,8 +156,6 @@ jobs:
       GLIBC_MIN: "2.39"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install build dependencies
@@ -123,8 +190,6 @@ jobs:
       FLATPAK_RUNTIME: "26.08"
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - name: Install flatpak-builder
         timeout-minutes: 12
         run: |
@@ -167,18 +232,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
-      - name: Check Snap Store credentials
-        id: creds
+      - name: Note optional Snap Store publication
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
-          if [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::SNAPCRAFT_STORE_CREDENTIALS is required to publish Melora to the Snap Store."
-            exit 1
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::Snap package will be built and attached to the GitHub release; Snap Store upload is skipped because credentials are unavailable."
           fi
       - name: Sync packaging version
         env:
@@ -199,15 +258,12 @@ jobs:
           name: snap
           path: dist/linux/*.snap
 
-  # macOS release is temporarily disabled while its packaging/startup issue is investigated.
   android:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'android' }}
     needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate workspace lockfile
-        run: cargo generate-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -251,18 +307,42 @@ jobs:
         run: |
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleRelease bundleRelease
+      - name: Verify upgrade compatibility with the current Android release
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          OLD_APK="$RUNNER_TEMP/melora-0.0.1.apk"
+          NEW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          test -n "$NEW_APK"
+          curl --fail --location --retry 3 \
+            "https://github.com/MeloraHUB/Melora/releases/download/v0.0.1/app-release.apk" \
+            -o "$OLD_APK"
+          old_package="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+          new_package="$("$TOOLS/aapt" dump badging "$NEW_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+          old_code="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
+          new_code="$("$TOOLS/aapt" dump badging "$NEW_APK" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
+          old_cert="$("$TOOLS/apksigner" verify --print-certs "$OLD_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+          new_cert="$("$TOOLS/apksigner" verify --print-certs "$NEW_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+          test "$old_package" = "$new_package" || { echo "::error::Android applicationId changed: $old_package -> $new_package"; exit 1; }
+          test -n "$old_code" && test "$new_code" -gt "$old_code" || { echo "::error::Android versionCode did not increase: $old_code -> $new_code"; exit 1; }
+          test -n "$old_cert" && test "$old_cert" = "$new_cert" || { echo "::error::Android signing certificate differs from the current release"; exit 1; }
+          echo "Upgrade compatibility verified: package=$new_package, versionCode=$old_code->$new_code, signing certificate matches."
+      - name: Name Android release packages
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist/android
+          cp android/app/build/outputs/apk/release/*.apk "dist/android/Melora-${VERSION}-android.apk"
+          cp android/app/build/outputs/bundle/release/*.aab "dist/android/Melora-${VERSION}-android.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+          path: dist/android/*
 
-  # Publish only after a complete platform build. Failed publication is recovered
-  # automatically by recover-release.yml using artifacts from this run.
   release:
-    needs: [version, windows, linux, flatpak, snap, android]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') }}
+    needs: [version, windows, linux, macos, flatpak, snap, android]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -281,12 +361,12 @@ jobs:
           cp release-assets/linux/*.AppImage release-final/
           cp release-assets/linux/*.tar.gz release-final/
           cp release-assets/linux/Melora-*-linux-x86_64 release-final/
+          cp release-assets/macos/*.dmg release-final/
+          cp release-assets/macos/*.zip release-final/
           shopt -s nullglob
           # Optional packages are included only when their jobs produced assets.
-          # download-artifact preserves paths relative to the common outputs/ root.
-          # APK and AAB therefore live under apk/release and bundle/release.
-          cp release-assets/android/apk/release/*.apk release-final/
-          cp release-assets/android/bundle/release/*.aab release-final/
+          cp release-assets/android/*.apk release-final/
+          cp release-assets/android/*.aab release-final/
           for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
           done
@@ -310,20 +390,105 @@ jobs:
               --notes-file RELEASE_NOTES.md
           fi
 
-  # Store publishing is part of the full release only, never a targeted build.
+
+  # AUR is an optional mirror. Its absence must never block GitHub release assets.
+  aur-publish:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    env:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+    steps:
+      - name: Skip AUR publication when credentials are absent
+        if: ${{ env.AUR_SSH_PRIVATE_KEY == '' }}
+        run: echo "::warning::AUR_SSH_PRIVATE_KEY is not configured; only AUR publication was skipped."
+
+      - name: Publish package metadata to AUR
+        if: ${{ env.AUR_SSH_PRIVATE_KEY != '' }}
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git openssh-client curl
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan aur.archlinux.org >> ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<'SSH'
+          Host aur.archlinux.org
+            User aur
+            HostName aur.archlinux.org
+            IdentityFile ~/.ssh/aur
+            IdentitiesOnly yes
+          SSH
+          ARCHIVE="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
+          CHECKSUM="$(curl --fail --location --retry 3 "$ARCHIVE" | sha256sum | cut -d' ' -f1)"
+          git clone ssh://aur@aur.archlinux.org/melora.git aur-repo
+          cd aur-repo
+          python3 - "${VERSION}" "${CHECKSUM}" "${GITHUB_REPOSITORY}" <<'PY'
+          from pathlib import Path
+          import sys
+
+          version, checksum, repository = sys.argv[1:]
+          source = f"melora-{version}.tar.gz::https://github.com/{repository}/archive/refs/tags/v{version}.tar.gz"
+
+          pkgbuild = Path("PKGBUILD")
+          lines = pkgbuild.read_text().splitlines()
+          updated = []
+          for line in lines:
+              if line.startswith("pkgver="):
+                  line = f"pkgver={version}"
+              elif line.startswith("pkgrel="):
+                  line = "pkgrel=1"
+              elif line.startswith("sha256sums="):
+                  line = f"sha256sums=('{checksum}')"
+              updated.append(line)
+          pkgbuild.write_text("\n".join(updated) + "\n")
+
+          srcinfo = Path(".SRCINFO")
+          lines = srcinfo.read_text().splitlines()
+          updated = []
+          for line in lines:
+              stripped = line.lstrip()
+              indent = line[:len(line) - len(stripped)]
+              if stripped.startswith("pkgver = "):
+                  line = f"{indent}pkgver = {version}"
+              elif stripped.startswith("pkgrel = "):
+                  line = f"{indent}pkgrel = 1"
+              elif stripped.startswith("source = "):
+                  line = f"{indent}source = {source}"
+              elif stripped.startswith("sha256sums = "):
+                  line = f"{indent}sha256sums = {checksum}"
+              updated.append(line)
+          srcinfo.write_text("\n".join(updated) + "\n")
+          PY
+          git config user.name "Melora Release Bot"
+          git config user.email "melora-release-bot@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "AUR metadata already matches v${VERSION}"
+          else
+            git commit -m "Update to ${VERSION}"
+            git push
+          fi
+
   snap-publish:
     needs: [version, release, snap]
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') && needs.release.result == 'success' && needs.snap.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: snap
           path: dist/linux
       - name: Publish Melora to Snap Store
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         uses: snapcore/action-publish@v1
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: dist/linux/melora_${{ needs.version.outputs.version }}_amd64.snap
           release: stable
+      - name: Skip Snap Store publication when credentials are absent
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS == '' }}
+        run: echo "::warning::SNAPCRAFT_STORE_CREDENTIALS is missing; only Snap Store upload was skipped."

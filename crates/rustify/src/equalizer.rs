@@ -3,6 +3,10 @@ use rustify_player::{EqConfig, EqEffect, Spectrum, BASIC, PRO_FREQ};
 use serde::{Deserialize, Serialize};
 
 const DETAIL: [usize; 6] = [0, 2, 4, 6, 9, 10];
+fn tint(position: f32) -> Color {
+    accent_color().lerp(SPOTIFY_GREEN, position.clamp(0.0, 1.0))
+}
+
 
 /// Accepts the numeric effect index written by current builds, effect names,
 /// and the legacy boolean `eq_underwater`/`underwater` field where `true`
@@ -450,7 +454,7 @@ impl Desk {
         let response_x = spectrum_x - 5. - response_w;
         let hint = if tiny { line(308. + top, 30.) } else { sub(b, 0., 0., (response_x - 8.).max(0.), 30.) };
         if remote {
-            if link_text_ex(ui, "eq-connect", hint, tr("Play on Rustify to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
+            if link_text_ex(ui, "eq-connect", hint, tr("Play on Melora to see the spectrum"), 12.5, Weight::Regular, WHITE).0 {
                 self.connect.refresh();
                 self.v.pane = Pane::Connect;
             }
@@ -641,10 +645,80 @@ impl Desk {
     /// White is what you set, violet is what plays.
     fn chart(&mut self, ui: &mut Ui, a: Rect, cfg: &mut EqConfig, dim: f32, held: &mut bool) -> bool {
         let indices: &[usize] = if self.extra.eq_pro { &ALL } else { &BASIC };
-        let graph = sub(a, 32., 24., a.width() - 32., 156.);
-        self.live_bars(ui, graph, indices);
-        for (label, y) in [("dB", graph.top() - 24.), ("Hz", graph.bottom() + 6.)] {
-            text(ui, rect(a.left(), y, 32., 20.), label, 12., Weight::Medium, MUTED);
+        let count = indices.len();
+        let graph = sub(a, 36., 43., a.width() - 47., 149.);
+        let dx = graph.width() / count as f32;
+        let mid = graph.center().y;
+        let scale = graph.height() / (2. * EQ_MAX_DB);
+        let mut changed = false;
+        let mut points = [Vec2::ZERO; 12];
+        let mut hover = [0.; 12];
+        let mut p = ui.painter();
+        p.gradient(
+            a,
+            17.,
+            Color::hex(0x12122c).fade(0.54),
+            Color::black(0.22),
+            vec2(0., 1.),
+        );
+        p.stroke(a, 17., 1., Color::white(0.076));
+        // Connect reports remote playback progress but supplies no audio samples.
+        let live = !self.extra.eq_no_spectrum
+            && self.remote_target().is_none()
+            && self.audio.is_playing()
+            && graph.intersects(&ui.clip);
+        if live {
+            let period = if self.extra.eco || self.extra.reduce {
+                0.085
+            } else {
+                0.033
+            };
+            let t = ui.ctx.time;
+            let bars = (((graph.width() / 8.) as usize).clamp(36, 132) / count) * count;
+            if t - self.v.eq.sampled >= period || self.v.eq.levels.len() != bars {
+                let edges: Vec<_> = (0..=bars)
+                    .map(|k| {
+                        if self.v.eq.response {
+                            log_hz(k as f32 / bars as f32)
+                        } else {
+                            frequency(indices, k as f32 * count as f32 / bars as f32 - 0.5)
+                        }
+                    })
+                    .collect();
+                self.v.eq.levels.resize(bars, 0.);
+                self.v
+                    .eq
+                    .spectrum
+                    .get_or_insert_with(Default::default)
+                    .read(self.player.equalizer(), &edges, &mut self.v.eq.levels);
+                self.v.eq.sampled = t;
+            }
+            ui.ctx.request_repaint_after(Duration::from_secs_f64(
+                (period - (t - self.v.eq.sampled)).max(0.001),
+            ));
+            let step = graph.width() / bars as f32;
+            let mut p = ui.painter();
+            for (i, &v) in self.v.eq.levels.iter().enumerate() {
+                if v < 0.015 {
+                    continue;
+                }
+                let h = graph.height() * v;
+                let b = rect(
+                    graph.left() + (i as f32 + 0.14) * step,
+                    graph.bottom() - h,
+                    step * 0.72,
+                    h,
+                );
+                p.gradient(
+                    b,
+                    Corner::Capsule,
+                    tint(i as f32 / bars as f32).fade(0.23 * dim),
+                    accent_color().fade(0.025),
+                    vec2(0., 1.),
+                );
+            }
+        } else {
+            self.v.eq.levels.clear()
         }
         if self.v.eq.response {
             let rate = self.player.equalizer().sample_rate();

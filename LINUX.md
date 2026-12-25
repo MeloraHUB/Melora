@@ -34,10 +34,10 @@ to the same release and covered by `SHA256SUMS.txt`.
 | Channel | Package / app id | Release artifact | Automatic publishing | One-time setup |
 | --- | --- | --- | --- | --- |
 | GitHub Releases | Debian/Ubuntu `.deb`, Fedora `.rpm`, Arch `.pkg.tar.zst`, AppImage, `.tar.gz`, raw binary | existing assets | yes | none |
-| Arch Linux (AUR) | `melora` (source build) | `packaging/aur/PKGBUILD` + `.SRCINFO` | pushes to `ssh://aur@aur.archlinux.org/rustify.git` when `AUR_SSH_PRIVATE_KEY` is set | AUR account with an SSH public key added |
+| Arch Linux (AUR) | `melora` (source build) | `packaging/aur/PKGBUILD` + `.SRCINFO` | pushes to `ssh://aur@aur.archlinux.org/melora.git` when `AUR_SSH_PRIVATE_KEY` is set | AUR account with an SSH public key added |
 | Flatpak / Flathub | `io.github.davidonchik.Melora` | `Melora-<version>-x86_64.flatpak` | bundle only; Flathub submission/updates are manual | initial Flathub PR, then a Flathub app repo |
-| Snap Store | `melora` | `rustify_<version>_amd64.snap` | uploads to `stable` when `SNAPCRAFT_STORE_CREDENTIALS` is set | register the `melora` snap name and export store credentials |
-| Nix / NixOS | flake `github:Davidonchik/rustify` | `nix run` / `nix build .#default` | n/a | optional nixpkgs package PR |
+| Snap Store | `melora` | `melora_<version>_amd64.snap` | uploads to `stable` when `SNAPCRAFT_STORE_CREDENTIALS` is set | register the `melora` snap name and export store credentials |
+| Nix / NixOS | flake `github:MeloraHUB/Melora` | `nix run` / `nix build .#default` | n/a | optional nixpkgs package PR |
 
 All package formats use the same reverse-DNS desktop/app id
 `io.github.davidonchik.Melora` for the desktop entry, icon, and AppStream
@@ -55,15 +55,15 @@ regenerated whenever the package is updated.
 Install after the package is published:
 
 ```sh
-yay -S rustify          # or: paru -S rustify
+yay -S melora          # or: paru -S melora
 # or build from a clone of the AUR repo:
-git clone https://aur.archlinux.org/rustify.git
-cd rustify && makepkg -si
+git clone https://aur.archlinux.org/melora.git
+cd melora && makepkg -si
 ```
 
 The release workflow updates `pkgver`, the GitHub tag archive checksum, the
 bundled metadata hashes, and `.SRCINFO`, then commits and pushes to
-`ssh://aur@aur.archlinux.org/rustify.git`. It runs only when the
+`ssh://aur@aur.archlinux.org/melora.git`. It runs only when the
 `AUR_SSH_PRIVATE_KEY` repository secret is configured; without it the job logs
 that it is skipping the AUR publish and succeeds. Optional secrets
 `AUR_GIT_NAME` and `AUR_GIT_EMAIL` override the commit identity.
@@ -149,10 +149,10 @@ and uses the Rust snapcraft plugin with the stable toolchain.
 ```sh
 # Local build on Linux (needs snapcraft):
 snapcraft pack
-sudo snap install --dangerous rustify_<version>_amd64.snap
+sudo snap install --dangerous melora_<version>_amd64.snap
 
 # After the snap is published:
-sudo snap install rustify
+sudo snap install melora
 ```
 
 The release workflow builds a `.snap`, attaches it to the GitHub Release, and
@@ -162,13 +162,13 @@ is skipping the upload and still produces the release artifact. To enable
 uploading:
 
 ```sh
-snapcraft export-login --snaps=rustify \
+snapcraft export-login --snaps=melora \
   --acls package_access,package_push,package_update,package_release \
   store-login.txt
 ```
 
 Commit the `melora` snap name in the Snap Store once (or use `snapcraft
-register rustify`), then save the contents of `store-login.txt` as the
+register melora`), then save the contents of `store-login.txt` as the
 `SNAPCRAFT_STORE_CREDENTIALS` GitHub Actions secret. Strict confinement does not
 permit reaching the host Discord IPC socket, so Discord Rich Presence needs the
 Flatpak/.deb/AppImage builds unless a `personal-files` interface is granted.
@@ -179,8 +179,8 @@ The repository already provides `flake.nix`; its package now installs the same
 desktop entry, icon, and AppStream metainfo as the other packages.
 
 ```sh
-nix run github:Davidonchik/rustify
-nix profile install github:Davidonchik/rustify
+nix run github:MeloraHUB/Melora
+nix profile install github:MeloraHUB/Melora
 nix build .#default
 nix flake check
 ```
@@ -198,7 +198,7 @@ or manual `workflow_dispatch` it additionally:
 
 - builds `Melora-<version>-x86_64.flatpak` (best effort; failure does not block
   the main release) and attaches it to the release;
-- builds `rustify_<version>_amd64.snap` (best effort; failure does not block the
+- builds `melora_<version>_amd64.snap` (best effort; failure does not block the
   main release) and attaches it to the release;
 - regenerates `SHA256SUMS.txt` over all release assets, including `.flatpak` and
   `.snap`;
@@ -235,7 +235,7 @@ sudo apt install libasound2t64 libssl3t64 libxkbcommon0 libwayland-client0 \
 
 ## Data
 
-Settings, session, and cache: `~/.local/share/melora` (`$XDG_DATA_HOME/rustify`).
+Settings, session, and cache: `~/.local/share/melora` (`$XDG_DATA_HOME/melora`).
 Login uses the in-app OAuth device flow; the Windows Spotify session and
 `dbrts` are not used on Linux.
 
@@ -247,8 +247,9 @@ Login uses the in-app OAuth device flow; the Windows Spotify session and
   Mixers and visualizers find the stream by `application.name` and `node.name` (`Melora`) and `media.role` (`music`);
   `media.name` is the song;
 - Basic/Pro equalizer and effects Underwater, Underwater Wave, Lo-Fi, Telephone, Echo, Chorus, Reverb;
+- Canvas loops in Now Playing and behind the app (built-in H.264 decoder);
 - glass UI (Vulkan via wgpu, Wayland/X11 via winit);
-- media keys and headphone controls via MPRIS2 (`org.mpris.MediaPlayer2.rustify`):
+- media keys and headphone controls via MPRIS2 (`org.mpris.MediaPlayer2.melora`):
   Play/Pause/Next/Previous/Stop/Seek and track metadata for desktop widgets and panels;
 - closing to the tray, on any bar with a StatusNotifier tray. Without one, closing quits. Starting Melora again
   brings a hidden window back. The app id and X11 class for window rules are `melora`;
@@ -263,6 +264,5 @@ sound of every app, not only of Melora. Check with `journalctl --user -b -u pipe
 
 ## Limitations
 
-- Canvas video (MP4) is not decoded yet (stub instead of Windows Media Foundation);
 - Widevine / MP4 video tracks are not supported;
 - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.

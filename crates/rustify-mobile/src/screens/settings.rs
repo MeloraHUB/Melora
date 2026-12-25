@@ -31,7 +31,9 @@ const EQ_PRESETS: &[(&str, [f32; 6])] = &[
     ("Vocal Booster", [-1.0, -2.0, 0.0, 3.0, 3.0, 2.0]),
 ];
 
-const BAND_LABELS: [&str; 6] = ["60", "150", "400", "1k", "2.4k", "15k"];
+const BAND_LABELS: [&str; 12] = ["30", "60", "95", "150", "250", "400", "630", "1k", "2.4k", "4.8k", "8k", "15k"];
+const BASIC_BANDS: [usize; 6] = [1, 3, 5, 7, 8, 11];
+const PRO_BANDS: [usize; 6] = [0, 2, 4, 6, 9, 10];
 
 fn settings_group(ui: &mut Ui, label: &str) {
     ui.space(22.0);
@@ -51,9 +53,27 @@ fn signed(v: f32) -> String {
 
 impl Rustify {
     pub(crate) fn settings_screen(&mut self, ui: &mut Ui) {
+        let settings_before = (
+            self.audio_quality,
+            self.cache_limit_mb,
+            self.eq_enabled,
+            self.eq_gains,
+            self.eq_pro,
+            self.eq_detail,
+            self.eq_preset,
+            self.eq_effect,
+        );
         ui.space(10.0);
         let a = padded_row(ui, 44.0);
         text(ui, a, "Settings", 30.0, Weight::Bold, WHITE);
+
+        // ── Language ──────────────────────────────────────────────
+        settings_group(ui, "Language");
+        let language_labels = ["System default", "Русский", "English"];
+        if let Some(picked) = chips(ui, &language_labels, crate::i18n::choice_index()) {
+            crate::i18n::set_choice_index(picked);
+            ui.ctx.request_relayout();
+        }
 
         // ── Equalizer ──────────────────────────────────────────────
         settings_group(ui, "Equalizer");
@@ -80,6 +100,18 @@ impl Rustify {
             "Toggle equalizer",
         ) {
             self.eq_enabled ^= true;
+            self.apply_eq();
+        }
+
+        // Desktop's Pro mode exposes all twelve filter bands. Basic mode keeps
+        // the six familiar controls and maps them to the same DSP frequencies.
+        let a = padded_row(ui, TOUCH);
+        text(ui, sub(a, 0.0, 0.0, a.width() - TOUCH, TOUCH),
+            "12-band Pro equalizer", 16.0, Weight::Regular, if self.eq_pro { WHITE } else { MUTED });
+        if icon_button(ui, "eq-pro-toggle", sub(a, a.width() - TOUCH, 0.0, TOUCH, TOUCH),
+            if self.eq_pro { Icon::Check } else { Icon::Close }, 22.0,
+            if self.eq_pro { ACCENT } else { MUTED }, "Toggle Pro equalizer") {
+            self.eq_pro = !self.eq_pro;
             self.apply_eq();
         }
 
@@ -143,31 +175,22 @@ impl Rustify {
         text(ui, a, "Effect", 16.0, Weight::Regular, WHITE);
         ui.space(4.0);
         let effect_labels: Vec<&str> = EqEffect::ALL.iter().map(|e| e.label()).collect();
-        let row_a = padded_row(ui, TOUCH);
-        let w4 = row_a.width() / 4.0;
         let mut effect_tapped = None;
-        for (i, label) in effect_labels.iter().take(4).enumerate() {
-            if chip(
-                ui,
-                ("fx", i),
-                sub(row_a, i as f32 * w4, 0.0, w4 - 4.0, TOUCH),
-                label,
-                i == self.eq_effect,
-            ) {
-                effect_tapped = Some(i);
-            }
-        }
-        let row_b = padded_row(ui, TOUCH);
-        for (i, label) in effect_labels.iter().skip(4).enumerate() {
-            let idx = i + 4;
-            if chip(
-                ui,
-                ("fx", idx),
-                sub(row_b, i as f32 * w4, 0.0, w4 - 4.0, TOUCH),
-                label,
-                idx == self.eq_effect,
-            ) {
-                effect_tapped = Some(idx);
+        // Two wide columns keep long effect names readable on compact displays.
+        for (row_index, effects) in effect_labels.chunks(2).enumerate() {
+            let row = padded_row(ui, TOUCH);
+            let column_width = row.width() / 2.0;
+            for (column, label) in effects.iter().enumerate() {
+                let index = row_index * 2 + column;
+                if chip(
+                    ui,
+                    ("fx", index),
+                    sub(row, column as f32 * column_width, 0.0, column_width - 4.0, TOUCH),
+                    label,
+                    index == self.eq_effect,
+                ) {
+                    effect_tapped = Some(index);
+                }
             }
         }
         if let Some(fx) = effect_tapped {
@@ -223,10 +246,12 @@ impl Rustify {
                 Weight::Bold,
                 WHITE,
             );
+            // Spotify may expose an opaque account identifier here; do not present it
+            // as a human-readable username in the account card.
             text(
                 ui,
                 sub(inner, 70.0, 42.0, inner.width() - 74.0, 20.0),
-                &profile.username,
+                "Spotify account",
                 14.0,
                 Weight::Regular,
                 MUTED,
@@ -263,6 +288,7 @@ impl Rustify {
             if let Some(streaming) = &self.streaming {
                 streaming.logout();
             }
+            self.clear_account_data();
             ui.ctx.request_relayout();
         }
 
@@ -288,7 +314,34 @@ impl Rustify {
             self.cache_limit_mb = limits[picked];
         }
 
+        // ── Updates ───────────────────────────────────────────────
+        settings_group(ui, "Updates");
+        let a = padded_row(ui, TOUCH);
+        let (tapped, down) = tap(ui, "check-updates", a, "Check for updates");
+        if down > 0.01 {
+            ui.painter().fill(a, 14.0, Color::white(0.08 * down));
+        }
+        text(ui, a, "Check for updates", 16.0, Weight::Semibold, WHITE);
+        if tapped {
+            if let Some(device) = &self.device {
+                device.check_updates();
+            }
+        }
+
         ui.space(40.0);
+        let settings_after = (
+            self.audio_quality,
+            self.cache_limit_mb,
+            self.eq_enabled,
+            self.eq_gains,
+            self.eq_pro,
+            self.eq_detail,
+            self.eq_preset,
+            self.eq_effect,
+        );
+        if settings_before != settings_after {
+            crate::settings_store::save(self);
+        }
     }
 
     fn eq_bands(&mut self, ui: &mut Ui) {
@@ -297,7 +350,8 @@ impl Rustify {
             return;
         }
 
-        let band_w = a.width() / 6.0;
+        let band_count = if self.eq_pro { 12 } else { 6 };
+        let band_w = a.width() / band_count as f32;
         let graph_top = a.min.y + 20.0;
         let graph_bottom = a.max.y - 24.0;
         let graph_h = graph_bottom - graph_top;
@@ -320,8 +374,18 @@ impl Rustify {
         let dim = if self.eq_enabled { 1.0 } else { 0.4 };
         let mut changed = false;
 
-        for i in 0..6 {
-            let gain = self.eq_gains[i];
+        for i in 0..band_count {
+            let (gain, label) = if self.eq_pro {
+                let index = i;
+                let gain = if let Some(position) = BASIC_BANDS.iter().position(|&n| n == index) {
+                    self.eq_gains[position]
+                } else {
+                    self.eq_detail[PRO_BANDS.iter().position(|&n| n == index).unwrap()]
+                };
+                (gain, BAND_LABELS[index])
+            } else {
+                (self.eq_gains[i], BAND_LABELS[BASIC_BANDS[i]])
+            };
             let cx = a.min.x + (i as f32 + 0.5) * band_w;
             let hit = rect(
                 cx - band_w * 0.5,
@@ -341,7 +405,15 @@ impl Rustify {
                 }
             }
             if v != gain {
-                self.eq_gains[i] = v;
+                if self.eq_pro {
+                    if let Some(position) = BASIC_BANDS.iter().position(|&n| n == i) {
+                        self.eq_gains[position] = v;
+                    } else if let Some(position) = PRO_BANDS.iter().position(|&n| n == i) {
+                        self.eq_detail[position] = v;
+                    }
+                } else {
+                    self.eq_gains[i] = v;
+                }
                 self.eq_preset = EQ_PRESETS.len();
                 changed = true;
             }
@@ -400,7 +472,7 @@ impl Rustify {
             centered(
                 ui,
                 rect(cx - 24.0, graph_bottom + 4.0, 48.0, 18.0),
-                BAND_LABELS[i],
+                label,
                 12.0,
                 Weight::Medium,
                 MUTED.lerp(WHITE, hot),

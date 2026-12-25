@@ -308,9 +308,13 @@ impl Desk {
                 } else if r.clicked() && on {
                     self.toggle()
                 } else if r.clicked() {
-                    match Route::link(&i.uri) {
-                        Some(route) => self.play_route(ui.ctx, route),
-                        None => self.open(ui.ctx, &i.uri),
+                    if rustify_core::dj::is_uri(&i.uri) {
+                        self.toggle_dj(ui.ctx);
+                    } else {
+                        match Route::link(&i.uri) {
+                            Some(route) => self.play_route(ui.ctx, route),
+                            None => self.open(ui.ctx, &i.uri),
+                        }
                     }
                 }
             }
@@ -381,7 +385,7 @@ impl Desk {
                 self.song_menu(ui.ctx)
             }
             if icon(ui, "expand", place(a.right() - 30.), Icon::ArrowsOut, tr("Expand player"), false) {
-                self.expand_player()
+                self.expand_player(ui.ctx.time)
             }
         }
         ui.opacity = before
@@ -413,7 +417,7 @@ impl Desk {
             let a = row(ui, w);
             self.now_art(ui, a);
             if hit(ui, "show", a, tr("Expand player")).0.clicked() {
-                self.expand_player()
+                self.expand_player(ui.ctx.time)
             }
             let a = row(ui, 87.);
             let title = if song.title.is_empty() { tr("Untitled") } else { item_title(&song.uri, &song.title) };

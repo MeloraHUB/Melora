@@ -3,12 +3,35 @@ use super::*;
 use changes::Change;
 use menus::Menu;
 use std::sync::atomic::Ordering;
+use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
 /// Height of the title and controls next to the big cover.
 const DECK: f32 = 256.;
+pub(crate) fn empty(ui: &mut Ui, icon: Icon, title: &str, subtitle: &str) {
+    let area = ui.available();
+    let center_y = area.center().y;
+    ui.painter().icon(vec2(area.center().x, center_y - 36.), 28., icon, MUTED);
+    center(ui, sub(area, 12., center_y - 5. - area.top(), area.width() - 24., 30.), title, 18., Weight::Semibold, WHITE);
+    center(ui, sub(area, 12., center_y + 25. - area.top(), area.width() - 24., 40.), subtitle, 13., Weight::Regular, MUTED);
+}
+
+fn card_bg(ui: &mut Ui, area: Rect) {
+    let radius = if css::spotify() { 8. } else { 14. };
+    ui.painter().fill(area, radius, Color::white(if css::spotify() { 0.055 } else { 0.045 }));
+    if !css::spotify() {
+        ui.painter().stroke(area, radius, 1., Color::white(0.075));
+    }
+}
+
 #[derive(Default)]
 pub struct Stage {
     /// 1 shows the lyrics next to the cover.
     pub mode: usize,
+    /// Last time the stage mode changed, for its transition animation.
+    pub mode_since: f64,
+    /// A newly expanded stage must reset its visual transition.
+    pub reset: bool,
+    /// The stage is in the middle of a skip transition.
+    pub jump: bool,
     /// Direction the listener skipped in, until the next track arrives.
     requested: i8,
 }
@@ -66,6 +89,103 @@ fn draw_connect_active(
     );
     ui.opacity = old;
 }
+#[derive(Clone, Copy)]
+struct ArtFx {
+    shift_x: f32,
+    sx: f32,
+    sy: f32,
+    shade: f32,
+}
+impl Default for ArtFx {
+    fn default() -> Self {
+        Self {
+            shift_x: 0.,
+            sx: 1.,
+            sy: 1.,
+            shade: 0.,
+        }
+    }
+}
+impl View {
+    fn show_stage_mode(&mut self, mode: usize, now: f64) {
+        if mode != self.stage.mode {
+            self.stage.mode_since = now;
+            self.stage.mode = mode
+        }
+        if self.pane == Pane::Lyrics {
+            self.pane = Pane::None
+        }
+    }
+    pub(crate) fn toggle_fullscreen(&mut self, now: f64) {
+        self.fullscreen ^= true;
+        if self.fullscreen {
+            if self.pane == Pane::Lyrics {
+                self.show_stage_mode(1, now)
+            }
+            self.pane = Pane::None;
+            self.expanded = true;
+            self.stage.reset = true;
+            self.stage.jump = false;
+        }
+    }
+}
+
+#[cfg(test)]
+mod fullscreen_state_tests {
+    use super::*;
+
+    #[test]
+    fn enter_from_now_playing_with_queue_resets_stage_and_closes_drawer() {
+        let mut v = View { expanded: true, pane: Pane::Queue, ..Default::default() };
+        v.stage.jump = true;
+        v.stage.mode = 1;
+        v.stage.mode_since = 5.;
+        v.toggle_fullscreen(8.);
+        assert!(v.fullscreen && v.expanded);
+        assert!(v.pane == Pane::None);
+        assert!(v.stage.reset && !v.stage.jump);
+        assert_eq!(v.stage.mode, 1);
+        assert_eq!(v.stage.mode_since, 5.);
+    }
+
+    #[test]
+    fn enter_from_lyrics_drawer_moves_lyrics_to_stage() {
+        let mut v = View { pane: Pane::Lyrics, ..Default::default() };
+        v.stage.jump = true;
+        v.toggle_fullscreen(8.);
+        assert!(v.fullscreen && v.expanded);
+        assert!(v.pane == Pane::None);
+        assert!(v.stage.reset && !v.stage.jump);
+        assert_eq!(v.stage.mode, 1);
+        assert_eq!(v.stage.mode_since, 8.);
+    }
+
+    #[test]
+    fn enter_from_already_expanded_lyrics_preserves_lyrics_mode() {
+        let mut v = View { expanded: true, ..Default::default() };
+        v.stage.mode = 1;
+        v.stage.mode_since = 5.;
+        v.toggle_fullscreen(8.);
+        assert!(v.fullscreen && v.expanded);
+        assert_eq!(v.stage.mode, 1);
+        assert_eq!(v.stage.mode_since, 5.);
+    }
+
+    #[test]
+    fn exit_returns_to_windowed_now_playing_without_resets() {
+        let mut v = View { fullscreen: true, expanded: true, pane: Pane::Queue, ..Default::default() };
+        v.stage.mode = 1;
+        v.stage.mode_since = 5.;
+        v.stage.jump = true;
+        v.toggle_fullscreen(8.);
+        assert!(!v.fullscreen && v.expanded);
+        assert!(v.pane == Pane::Queue);
+        assert!(!v.stage.reset && v.stage.jump);
+        assert_eq!(v.stage.mode, 1);
+        assert_eq!(v.stage.mode_since, 5.);
+    }
+}
+
 impl Desk {
     pub fn skip(&mut self, step: i8) {
         self.v.stage.requested = step;
@@ -78,11 +198,8 @@ impl Desk {
             self.player.next()
         }
     }
-    pub fn show_mode(&mut self, mode: usize) {
-        self.v.stage.mode = mode;
-        if self.v.pane == Pane::Lyrics {
-            self.v.pane = Pane::None
-        }
+    pub fn show_mode(&mut self, mode: usize, now: f64) {
+        self.v.show_stage_mode(mode, now)
     }
     pub fn track_transition(&mut self, ctx: &Context, next: &PlayerState) {
         if let Some(media) = &self.media {
@@ -105,6 +222,322 @@ impl Desk {
             self.v.stage.requested = 0
         }
     }
+    pub fn companion(&mut self, ui: &mut Ui) {
+        let audio = self.audio.clone();
+        let Some(song) = &audio.now_playing else {
+            empty(
+                ui,
+                Icon::Music,
+                tr("Nothing playing"),
+                tr("Choose a song to begin."),
+            );
+            return;
+        };
+        let canvas_ready = self.movie.available == Some(true) && self.movie.uri == song.uri;
+        let video = self.extra.canvas
+            && canvas_ready
+            && song.uri.starts_with("spotify:track:")
+            && !ui.ctx.software_renderer();
+        let ar = song
+            .artists
+            .first()
+            .filter(|a| a.uri.starts_with("spotify:artist:"));
+        if let Some(ar) = ar {
+            self.ensure(&Route::item(&ar.uri))
+        }
+        ScrollArea::new().id("about").fade(8., 22.).show(ui, |ui| {
+            let w = ui.available_width();
+            let a = row(ui, w);
+            if video && !self.movie.frames.is_empty() {
+                let clip = Rect::from_center_size(a.center(), vec2(w * 9. / 16., w));
+                surface(ui, a, 24., 0.);
+                self.movie.draw(ui, clip, audio.is_playing())
+            } else {
+                self.cover(ui, a, &song.art, false, Icon::Music)
+            }
+            if hit(ui, "show", a, tr("Expand artwork")).0.clicked() {
+                self.v.expanded = true;
+                self.v.stage.reset = true;
+                self.v.stage.jump = false;
+                self.v.pane = Pane::None;
+                self.show_mode(0, ui.ctx.time)
+            }
+            let c_old = self.v.bar_old.clone();
+            let c_sign = self.v.bar_sign;
+            let c_ease = if c_old.is_some() && !self.extra.reduce {
+                stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
+            } else {
+                1.
+            };
+            if c_ease < 1. {
+                ui.ctx.request_repaint();
+                let clip = ui.clip;
+                let base = ui.opacity;
+                let title_rect = row(ui, 35.);
+                let artist_line = row(ui, 22.);
+                let dx_old = -c_sign * 24. * c_ease;
+                let dx_new = c_sign * 24. * (1. - c_ease);
+                if let Some(old) = &c_old {
+                    ui.opacity = base * (1. - c_ease);
+                    ui.clip = clip.intersect(title_rect);
+                    text(
+                        ui,
+                        title_rect.translate(vec2(dx_old, 0.)),
+                        &old.title,
+                        22.,
+                        Weight::Bold,
+                        WHITE,
+                    );
+                    ui.clip = clip.intersect(artist_line);
+                    text(
+                        ui,
+                        artist_line.translate(vec2(dx_old, 0.)),
+                        &old.artist_names,
+                        14.,
+                        Weight::Regular,
+                        MUTED,
+                    );
+                }
+                ui.opacity = base * c_ease;
+                ui.clip = clip.intersect(title_rect);
+                text(
+                    ui,
+                    title_rect.translate(vec2(dx_new, 0.)),
+                    &song.title,
+                    22.,
+                    Weight::Bold,
+                    WHITE,
+                );
+                ui.clip = clip.intersect(artist_line);
+                text(
+                    ui,
+                    artist_line.translate(vec2(dx_new, 0.)),
+                    &song.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                );
+                ui.opacity = base;
+                ui.clip = clip;
+            } else {
+                heading(ui, &song.title);
+                let artist_line = row(ui, 22.);
+                let mut targets = Vec::new();
+                let hit = artist_links(
+                    ui,
+                    ui.make_id(("companion-artists", &song.uri)),
+                    artist_line,
+                    &song.artists,
+                    &song.artist_names,
+                    14.,
+                    Weight::Regular,
+                    MUTED,
+                    &mut targets,
+                );
+                for (rect, artist) in targets {
+                    self.v.right_targets.push((rect, Menu::artist(artist)));
+                }
+                if let Some(hit) = hit {
+                    if hit.secondary {
+                        self.popup(ui.ctx, Menu::artist(hit.artist));
+                    } else {
+                        self.v.expanded = false;
+                        self.open(ui.ctx, &hit.artist.uri);
+                        self.v.pane = Pane::None;
+                    }
+                }
+            }
+            let b = row(ui, 40.);
+            if pill(ui, "text", b, tr("Lyrics"), Some(Icon::Mic), false) {
+                self.v.pane = Pane::Lyrics
+            }
+            if let Some(ar) = ar {
+                if let Some(page) = self.pages.get(&Route::item(&ar.uri)).cloned() {
+                    if let Page::Artist(p) = page.as_ref() {
+                        heading(ui, tr("About the artist"));
+                        let b = row(ui, 64.);
+                        let pic = sub(b, 0., 0., 60., 60.);
+                        self.cover(ui, pic, &p.art, true, Icon::User);
+                        if hit(ui, "about-artist-img", pic, tr("Open artist details"))
+                            .0
+                            .clicked()
+                        {
+                            self.open_artist_modal(&p.uri, ui.ctx.time);
+                        }
+                        let name_rect = sub(b, 72., 0., w - 76., 32.);
+                        let name_w = ui
+                            .ctx
+                            .measure(&p.name, 18., Weight::Bold)
+                            .x
+                            .min(name_rect.width());
+                        let link_w = name_w.min(name_rect.width());
+                        self.v.right_targets.push((
+                            rect(
+                                name_rect.left(),
+                                name_rect.top(),
+                                link_w,
+                                name_rect.height(),
+                            ),
+                            Menu::artist(ArtistRef {
+                                uri: p.uri.clone(),
+                                name: p.name.clone(),
+                            }),
+                        ));
+                        let (clicked, secondary) = link_text_ex(
+                            ui,
+                            "artist",
+                            name_rect,
+                            &p.name,
+                            18.,
+                            Weight::Bold,
+                            WHITE,
+                        );
+                        if secondary {
+                            self.popup(
+                                ui.ctx,
+                                Menu::artist(ArtistRef {
+                                    uri: p.uri.clone(),
+                                    name: p.name.clone(),
+                                }),
+                            );
+                        } else if clicked {
+                            self.v.expanded = false;
+                            self.open(ui.ctx, &p.uri);
+                            self.v.pane = Pane::None
+                        }
+                        if p.verified && name_w + 24. <= name_rect.width() {
+                            verified_badge(
+                                ui,
+                                vec2(name_rect.left() + name_w + 12., name_rect.center().y),
+                                17.,
+                            );
+                        }
+                        text(
+                            ui,
+                            sub(b, 72., 30., w - 76., 26.),
+                            &tf(
+                                "{count} monthly listeners",
+                                &[("count", &format_count(p.monthly_listeners))],
+                            ),
+                            13.,
+                            Weight::Medium,
+                            MUTED,
+                        );
+                        let bio = strip_html(&p.bio);
+                        if !bio.is_empty() {
+                            let preview = if bio.chars().count() > 170 {
+                                ellipsize(&bio, 170)
+                            } else {
+                                bio
+                            };
+                            para(ui, &preview);
+                        }
+                        if action(ui, tr("Read more"), Icon::Info, false) {
+                            self.open_artist_modal(&p.uri, ui.ctx.time);
+                        }
+                        if action(ui, tr("Artist & credits"), Icon::User, false) {
+                            self.v.expanded = true;
+                            self.show_mode(0, ui.ctx.time);
+                            self.v.stage.jump = true;
+                            self.v.pane = Pane::None
+                        }
+                    }
+                }
+            }
+            if let Some(item) = audio.upcoming.first() {
+                heading(ui, tr("Up next"));
+                let b = row(ui, 55.);
+                self.cover(
+                    ui,
+                    sub(b, 0., 0., 52., 52.),
+                    &item.track.art,
+                    false,
+                    Icon::Music,
+                );
+                text(
+                    ui,
+                    sub(b, 64., 0., w - 68., 52.),
+                    &item.track.title,
+                    16.,
+                    Weight::Semibold,
+                    WHITE,
+                );
+                if hit(ui, "next", b, &item.track.title).0.clicked() {
+                    self.player.play_upcoming(0)
+                }
+            }
+        })
+    }
+}
+
+impl Desk {
+    pub fn recent_drawer(&mut self, ui: &mut Ui) {
+        let key = Route::Recents(0);
+        self.ensure(&key);
+        if let Some(page) = self.pages.get(&key).cloned() {
+            if let Page::Recent(s) = page.as_ref() {
+                ScrollArea::new().id("recent").fade(6., 24.).show(ui, |ui| {
+                    for (n, item) in s.items.iter().enumerate() {
+                        let b = row(ui, 55.);
+                        if !ui.clip.intersects(&b) {
+                            continue;
+                        }
+                        let menu = if item.kind == EntityKind::Artist
+                            || item.uri.starts_with("spotify:artist:")
+                        {
+                            Menu::artist(ArtistRef {
+                                uri: item.uri.clone(),
+                                name: item.title.clone(),
+                            })
+                        } else {
+                            Menu::Details(item.uri.clone(), item.title.clone(), false)
+                        };
+                        self.v.right_targets.push((b, menu.clone()));
+                        let (r, h) = hit(ui, ("recent", n), b, item_title(&item.uri, &item.title));
+                        ui.painter().fill(b, 14., Color::white(h * 0.08));
+                        self.cover(
+                            ui,
+                            sub(b, 5., 5., 45., 45.),
+                            &item.art,
+                            item.kind == EntityKind::Artist,
+                            Icon::Music,
+                        );
+                        text(
+                            ui,
+                            sub(b, 60., 3., b.width() - 65., 25.),
+                            item_title(&item.uri, &item.title),
+                            15.,
+                            Weight::Semibold,
+                            WHITE,
+                        );
+                        text(
+                            ui,
+                            sub(b, 60., 28., b.width() - 65., 21.),
+                            &subtitle(&item.subtitle),
+                            13.,
+                            Weight::Regular,
+                            MUTED,
+                        );
+                        if r.clicked() {
+                            self.v.pane = Pane::None;
+                            self.open(ui.ctx, &item.uri)
+                        }
+                        if r.secondary_clicked {
+                            self.popup(ui.ctx, menu)
+                        }
+                    }
+                })
+            }
+        } else if self.errors.contains_key(&key) {
+            if action(ui, tr("Retry"), Icon::Repeat, false) {
+                self.reload(key)
+            }
+        } else {
+            spinner(ui, ui.available().center(), 1.)
+        }
+    }
+}
+impl Desk {
     pub fn devices(&mut self, ui: &mut Ui) {
         let a = row(ui, 54.);
         surface(ui, a, 16., 0.);
@@ -194,7 +627,38 @@ impl Desk {
     pub fn connect_pane(&mut self, ui: &mut Ui) {
         let snap = self.v.connect.clone();
         if self.extra.no_connect || !snap.enabled {
-            if state(ui, Icon::Devices, tr("Connect is off"), tr("Plays here, controlled from anywhere"), Some((tr("Turn on Connect"), Icon::Devices))) {
+            let a = row(ui, 156.);
+            ui.painter().icon(
+                vec2(a.center().x, a.top() + 38.),
+                34.,
+                Icon::Devices,
+                accent_color(),
+            );
+            center(
+                ui,
+                sub(a, 0., 74., a.width(), 28.),
+                tr("Connect is off"),
+                19.,
+                Weight::Semibold,
+                WHITE,
+            );
+            center(
+                ui,
+                sub(a, 8., 104., a.width() - 16., 22.),
+                tr("Turn it on to control playback from another device."),
+                13.,
+                Weight::Regular,
+                MUTED,
+            );
+            let b = row(ui, 44.);
+            if pill(
+                ui,
+                "connect-enable",
+                Rect::from_center_size(b.center(), vec2(166., 38.)),
+                tr("Turn on Connect"),
+                Some(Icon::Devices),
+                true,
+            ) {
                 self.extra.no_connect = false;
                 self.connect.enable(true);
                 self.save();
@@ -240,7 +704,7 @@ impl Desk {
             .or_else(|| {
                 Some(connect::DeviceView {
                     id: local_id.clone(),
-                    name: "Rustify".into(),
+                    name: "Melora".into(),
                     kind: connect::DeviceKind::Computer,
                     is_self: true,
                     can_play: true,
@@ -396,7 +860,7 @@ impl Desk {
                                 &dev.subtitle(),
                                 12.5,
                                 Weight::Regular,
-                                muted_color().lerp(accent_color(), sel * 0.75),
+                                MUTED.lerp(accent_color(), sel * 0.75),
                             );
                             if spin > 0.01 {
                                 spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
@@ -606,7 +1070,7 @@ impl Desk {
         self.volume(ui, sub(a, -6., y + 1., (w - 128.).min(170.), 34.));
         let words = self.v.stage.mode == 1;
         if icon(ui, "stage-words", sub(a, w - 108., y, 36., 36.), Icon::Lyrics, tr("Lyrics"), words) {
-            self.show_mode(if words { 0 } else { 1 })
+            self.show_mode(if words { 0 } else { 1 }, ui.ctx.time)
         }
         if icon(ui, "stage-next", sub(a, w - 72., y, 36., 36.), Icon::MusicQueue, tr("Queue"), self.v.pane == Pane::Queue) {
             self.flip(Pane::Queue)
@@ -629,7 +1093,7 @@ impl Desk {
             let a = row(ui, w);
             self.now_art(ui, a);
             if hit(ui, "show", a, tr("Expand player")).0.clicked() {
-                self.expand_player()
+                self.expand_player(ui.ctx.time)
             }
             ui.space(16.);
             let l = clamp(ui, if song.title.is_empty() { tr("Untitled") } else { &song.title }, 20., Weight::Bold, w - 40., 2);

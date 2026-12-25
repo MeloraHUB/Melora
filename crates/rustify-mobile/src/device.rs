@@ -14,6 +14,7 @@ pub trait Access: Send {
     fn request(&self);
     fn open_settings(&self);
     fn open_url(&self, _url: &str) {}
+    fn check_updates(&self) {}
 }
 
 /// What stands in the way of the music.
@@ -116,6 +117,12 @@ impl Device {
     pub fn open_url(&self, url: &str) {
         if let Some(a) = &self.access {
             a.open_url(url);
+        }
+    }
+
+    pub fn check_updates(&self) {
+        if let Some(a) = &self.access {
+            a.check_updates();
         }
     }
 

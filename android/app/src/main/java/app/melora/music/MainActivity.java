@@ -46,6 +46,11 @@ public final class MainActivity extends NativeActivity {
         super.onDestroy();
     }
 
+    /** Checks the latest GitHub Release, verifies its published SHA-256, then opens Android's installer. */
+    void checkForUpdates() {
+        UpdateManager.check(this);
+    }
+
     /** Asks once for the right to notify, if the app is in front. Playback does not need it. */
     static void askToNotify() {
         if (front == null || Build.VERSION.SDK_INT < 33

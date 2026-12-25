@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">Reproducción</string>
+    <string name="previous">Anterior</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
+    <string name="next">Siguiente</string>
+    <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_up_to_date">Melora está actualizada</string>
+    <string name="update_downloading">Descargando actualización de Melora…</string>
+    <string name="update_allow_install">Permite que Melora instale actualizaciones y vuelve a tocar Buscar actualizaciones.</string>
+    <string name="update_ready">La actualización verificada está lista. Android te pedirá que la instales.</string>
+    <string name="update_error">No se pudo comprobar o instalar la actualización: %1$s</string>
+    <string name="update_install_error">Error al instalar la actualización: %1$s</string>
+    <string name="update_installed">Actualización de Melora instalada.</string>
+</resources>

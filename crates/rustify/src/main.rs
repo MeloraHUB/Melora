@@ -12,6 +12,7 @@ mod dj;
 mod equalizer;
 mod hotkeys;
 mod i18n;
+mod icons;
 mod instance;
 #[cfg(feature = "lab")]
 mod lab;
@@ -22,6 +23,7 @@ mod mix_ui;
 mod model;
 mod stage;
 mod sung;
+mod themes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 #[cfg(any(not(windows), test))]
@@ -31,6 +33,7 @@ mod library;
 mod menus;
 mod native;
 mod offline;
+mod page_cache;
 mod pages;
 mod playback;
 mod proxy;
@@ -63,7 +66,7 @@ use rustify_core::{
 };
 use rustify_player::{Player, PlayerCommand, PlayerState, RepeatMode, EQ_BANDS, EQ_MAX_DB};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
     sync::{mpsc, Arc},
     time::{Duration, Instant},
@@ -339,7 +342,7 @@ impl Melora {
                     );
                     let code_box = sub(a, 80., 147., w - 160., 68.);
                     surface(ui, code_box, 21., 0.25);
-                    center(ui, code_box.shrink(8.), code, 36., Weight::Bold, ACCENT);
+                    center(ui, code_box.shrink(8.), code, 36., Weight::Bold, accent_color());
                     center(
                         ui,
                         sub(a, 0., 222., w, 26.),
@@ -546,6 +549,8 @@ impl App for Melora {
         }
         ctx.text.sans = "Spotify Mix UI".into();
         ctx.text.title = "Spotify Mix UI Title".into();
+        ctx.text.sans_cyrillic = "Spotify Mix UI Cyrillic".into();
+        ctx.text.title_cyrillic = "Spotify Mix UI Title Cyrillic".into();
         self.apply_skin(ctx);
         ctx.theme.reduce_motion = self.stored_reduce;
         ctx.quality = Quality::Reduced;
@@ -569,6 +574,13 @@ impl App for Melora {
         self.css
             .set_enabled(self.desk.as_ref().is_some_and(|d| d.extra.custom_css));
         self.css.poll();
+        if let Some(theme) = self
+            .desk
+            .as_ref()
+            .and_then(|d| themes::find(d.extra.theme.as_deref()))
+        {
+            css::set_active(css::active().or(theme.colors()));
+        }
         css::apply_to_context(ctx, ACCENT);
         if let Some(w) = self.window.as_deref() {
             self.mini.observe(w);
@@ -632,8 +644,8 @@ impl App for Melora {
                     self.stored_zoom = d.extra.zoom;
                     self.stored_reduce = d.extra.reduce;
                     self.stored_skin = d.extra.skin;
-                    d.extra.local_recent.clear();
-                    d.extra.hidden_recent.clear();
+                    d.extra.legacy_local_recent.clear();
+                    d.extra.legacy_hidden_recent.clear();
                     d.shutdown(ctx);
                     self.desk = None;
                     #[cfg(windows)]
@@ -659,10 +671,14 @@ impl App for Melora {
             background(ctx, self.glow.unwrap(), 0x8056fa);
             self.login_screen(ctx)
         }
-        if !drew_mini {
-            if let Some(w) = &self.window {
-                chrome::controls(ctx, w)
+        if let Some(w) = &self.window {
+            if icons::take_changed() {
+                chrome::refresh_icon(w);
+                tray::refresh_icon();
+                #[cfg(windows)]
+                setup::restyle_shortcuts();
             }
+            chrome::controls(ctx, w)
         }
         self.mini.finish_frame(ctx, drew_mini);
     }
@@ -741,6 +757,7 @@ fn run_app() -> Result<(), String> {
     let stored = std::fs::read(user_data::data_dir().join("interface.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<model::Extras>(&b).ok());
+    css::set_colors(stored.as_ref().map_or_else(Default::default, |e| e.colors));
     let app = Melora {
         #[cfg(windows)]
         start_minimized: startup == autostart::Mode::Minimized,

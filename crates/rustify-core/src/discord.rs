@@ -110,9 +110,9 @@ impl DiscordPresence {
 
 /// Public application registered for Rustify's desktop Rich Presence.
 pub const DEFAULT_CLIENT_ID: &str = "1583970475883626640";
-const GITHUB_URL: &str = "https://github.com/Davidonchik/rustify";
+const GITHUB_URL: &str = "https://github.com/MeloraHUB/Melora";
 const RUSTIFY_LOGO: &str =
-    "https://raw.githubusercontent.com/Davidonchik/rustify/v0.1.2/assets/rustify_logo.png";
+    "https://raw.githubusercontent.com/MeloraHUB/Melora/main/assets/melora_logo.webp";
 
 pub fn configured_client_id() -> Option<String> {
     if let Ok(id) = std::env::var("RUSTIFY_DISCORD_CLIENT_ID") {
@@ -142,7 +142,7 @@ pub fn valid_client_id(id: &str) -> bool {
     (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Starts desktop Rich Presence using the registered Rustify application.
+/// Starts desktop Rich Presence using the registered Melora application.
 pub fn spawn() -> Option<DiscordPresence> {
     Some(spawn_with_client_id(DEFAULT_CLIENT_ID, configured_asset()))
 }
@@ -885,7 +885,7 @@ mod tests {
     fn live_discord_application() {
         let mut pipe = imp::connect_and_handshake(DEFAULT_CLIENT_ID).expect("Discord READY");
         let mut nonce = 1;
-        let mut activity = DiscordActivity::now("Rustify", "Rich Presence");
+        let mut activity = DiscordActivity::now("Melora", "Rich Presence");
         activity.end_timestamp = activity.start_timestamp.map(|s| s + 60);
         activity.link = Some("https://open.spotify.com/".into());
         let reply = send_activity(&mut pipe, pid(), Some(&activity), None, &mut nonce);

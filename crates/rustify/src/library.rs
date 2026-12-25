@@ -2,7 +2,38 @@
 use super::*;
 use menus::Menu;
 use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
-use std::rc::Rc;
+use std::hash::Hash;
+use std::{cell::Cell, rc::Rc};
+
+thread_local! {
+    static SETTINGS_FOUND: Cell<usize> = const { Cell::new(0) };
+}
+
+fn settings_hit_any(query: &str, labels: &[&str]) -> bool {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() { return true; }
+    let mut haystack = String::new();
+    for label in labels {
+        for text in [*label, tr(label)] {
+            haystack.push_str(text);
+            haystack.push(' ');
+            for key in crate::i18n::keys_for(text) {
+                haystack.push_str(key);
+                haystack.push(' ');
+            }
+        }
+    }
+    let haystack = haystack.to_lowercase();
+    query.split_whitespace().all(|word| haystack.contains(word))
+}
+
+fn settings_hit(query: &str, label: &str) -> bool {
+    settings_hit_any(query, &[label])
+}
+
+fn settings_mark() {
+    SETTINGS_FOUND.set(SETTINGS_FOUND.get() + 1);
+}
 
 /// Library filters. At most four choices; none selected means everything.
 pub const KINDS: [&str; 6] = ["Playlists", "Albums", "Artists", "Podcasts", "Audiobooks", "Folders"];
@@ -13,7 +44,7 @@ const RAIL_ITEM: f32 = 54.;
 /// Widths that covers in the column come close to, with a name below them and without.
 const COVER: f32 = 124.;
 const SMALL_COVER: f32 = 80.;
-const SHORTCUTS: [(&str, &str); 15] = [
+const SHORTCUTS: [(&str, &str); 16] = [
     ("Space", "Play or pause"),
     ("Ctrl ← →", "Previous or next"),
     ("Shift ← →", "5 seconds back or ahead"),
@@ -21,7 +52,8 @@ const SHORTCUTS: [(&str, &str); 15] = [
     ("Ctrl R", "Repeat"),
     ("Ctrl ↑ ↓", "Volume"),
     ("M", "Mute"),
-    ("Ctrl K", "Search"),
+    ("Ctrl F", "Search"),
+    ("Ctrl K", "Search in playlist"),
     ("Alt ← →", "Back or forward"),
     ("L", "Lyrics"),
     ("Q", "Queue"),
@@ -48,6 +80,81 @@ enum Shape {
     Row,
     Cover(f32),
 }
+/// Songs the menu acts on together.
+#[derive(Default)]
+pub struct Songs {
+    pub name: String,
+    pub list: String,
+    /// As they are shown.
+    pub tracks: Vec<Track>,
+    /// Those that are not files on this computer.
+    pub online: Arc<[Track]>,
+    /// The listener's own playlist and the uids of the rows in it.
+    pub source: Option<(String, Vec<String>)>,
+}
+/// Rows picked with Ctrl and Shift, by their place in the shown order of one list.
+#[derive(Default)]
+pub struct Picked {
+    list: String,
+    /// The song each row had. When a list changes, its picked rows are no longer meant.
+    rows: BTreeMap<usize, String>,
+    /// Where a range begins.
+    anchor: usize,
+    songs: Arc<Songs>,
+}
+impl Picked {
+    /// `false` when there was nothing to clear.
+    pub fn clear(&mut self) -> bool {
+        let any = !self.rows.is_empty();
+        *self = Self::default();
+        any
+    }
+    /// A press with Ctrl on row `i`, or with Shift to pick everything from the last one to it.
+    fn press(&mut self, list: &str, i: usize, range: bool, uri: impl Fn(usize) -> Option<String>) {
+        if self.list != list {
+            self.clear();
+            self.list = list.into();
+            self.anchor = i
+        }
+        if range {
+            let rows = self.anchor.min(i)..=self.anchor.max(i);
+            self.rows = rows.filter_map(|i| Some((i, uri(i)?))).collect()
+        } else {
+            if self.rows.remove(&i).is_none() {
+                self.rows.extend(uri(i).map(|uri| (i, uri)))
+            }
+            self.anchor = i
+        }
+    }
+    /// Forgets the rows when the list has other songs there by now.
+    fn check<'a>(&mut self, list: &str, uri: impl Fn(usize) -> Option<&'a str>) {
+        if self.list == list && self.rows.iter().any(|(&i, u)| uri(i) != Some(u)) {
+            self.clear();
+        }
+    }
+    fn has(&self, list: &str, i: usize) -> bool {
+        self.list == list && self.rows.contains_key(&i)
+    }
+}
+fn take_select_all(ctx: &mut Context) -> bool {
+    let keys = &mut ctx.input.keys;
+    let count = keys.len();
+    keys.retain(|(key, m)| !(*key == Key::Char('a') && m.command && !m.shift && !m.alt));
+    keys.len() != count
+}
+fn picked_songs(picked: &Picked, list: &Rows, source_of: impl Fn(usize) -> usize) -> Songs {
+    let rows: Vec<usize> = picked.rows.keys().map(|&i| source_of(i)).filter(|&i| i < list.tracks.len()).collect();
+    let tracks: Vec<Track> = rows.iter().map(|&i| list.tracks[i].clone()).collect();
+    let uids: Vec<String> = list.own.map_or(Vec::new(), |l| rows.iter().filter_map(|&i| l.uids.get(i)).filter(|id| !id.is_empty()).cloned().collect());
+    Songs {
+        name: list.name.into(),
+        list: list.uri.into(),
+        online: tracks.iter().filter(|t| !local_files::is_local_uri(&t.uri)).cloned().collect(),
+        // A row that is still being added has no uid yet, so not all of them could go.
+        source: (!uids.is_empty() && uids.len() == rows.len()).then(|| (list.uri.into(), uids)),
+        tracks,
+    }
+}
 /// A track table.
 pub struct Rows<'a> {
     pub name: &'a str,
@@ -55,6 +162,8 @@ pub struct Rows<'a> {
     pub tracks: &'a [Track],
     /// Row order into `tracks`, when the listener sorted the list.
     pub order: Option<&'a [usize]>,
+    /// The order of the whole list, when `order` has only what a search found. Playback goes on in it.
+    pub all: Option<&'a [usize]>,
     /// Set for the listener's own playlist: its rows can be moved and removed from the menu.
     pub own: Option<&'a PlaylistPage>,
     pub limit: usize,
@@ -221,10 +330,11 @@ impl Desk {
         self.v.found[slot] = Some(Found { page, pages, kind, sort, q, items: items.clone() });
         Some(items)
     }
-    fn places(&self) -> [(Icon, &'static str, Route, bool); 3] {
+    fn places(&self) -> [(Icon, &'static str, Route, bool); 4] {
         [
             (Icon::Home, "Home", Route::home(), matches!(self.route, Route::Home(_))),
             (Icon::Clock, "Recents", Route::Recents(0), matches!(self.route, Route::Recents(_))),
+            (Icon::Download, "Downloads", Route::Downloads, self.route == Route::Downloads),
             (Icon::Folder, "Local files", Route::Files, self.route == Route::Files),
         ]
     }
@@ -495,6 +605,7 @@ impl Desk {
         let open = route.as_ref().is_some_and(|x| x.uri() == self.route.uri());
         let t = ui.ctx.animate_bool(id.with("on"), open, Tuning::SNAP);
         let plays = self.audio.is_context_active(route.as_ref().map_or(&i.uri, |r| r.uri()));
+        let downloaded = i.kind == LibraryKind::Album && self.downloads.get(&i.uri).is_some();
         let flat = css::spotify();
         ui.painter().fill(c, if flat { 6. } else { 12. }, Color::white(0.14 * t + 0.07 * h * (1. - t)));
         let color = if plays { accent_color() } else { WHITE };
@@ -520,24 +631,42 @@ impl Desk {
                 self.item_art(ui, sub(c, 8., mid - z * 0.5, z, z), i);
                 let w = c.width() - x - if plays { 32. } else { 8. };
                 // Without a second line the name sits in the middle.
-                let y = if line.is_empty() && !i.pinned { mid - 11. } else { mid - 19. };
+                let y = if line.is_empty() && !i.pinned && !downloaded { mid - 11. } else { mid - 19. };
                 text(ui, sub(c, x, y, w, 21.), display, name, weight, color);
-                let pin = if i.pinned { 16. } else { 0. };
+                let mut badge = 0.;
                 if i.pinned {
-                    ui.painter().icon(vec2(c.left() + x + 6., c.top() + mid + 10.), 13., Icon::Pin, accent_color())
+                    ui.painter().icon(vec2(c.left() + x + 6., c.top() + mid + 10.), 13., Icon::Pin, accent_color());
+                    badge += 16.;
                 }
-                text(ui, sub(c, x + pin, mid + 1., w - pin, 18.), &line, small, Weight::Regular, MUTED)
+                if downloaded {
+                    ui.painter().icon(vec2(c.left() + x + badge + 6., c.top() + mid + 10.), 13., Icon::DownloadCircle, accent_color());
+                    badge += 16.;
+                }
+                text(ui, sub(c, x + badge, mid + 1., w - badge, 18.), &line, small, Weight::Regular, MUTED)
             }
             Shape::Line => {
-                let w = c.width() - 16. - if plays || i.pinned { 24. } else { 0. };
+                let tail = match (plays, i.pinned, downloaded) {
+                    (true, _, _) => 24.,
+                    (false, true, true) => 42.,
+                    (false, true, false) | (false, false, true) => 24.,
+                    (false, false, false) => 0.,
+                };
+                let w = c.width() - 16. - tail;
                 let name = ui.ctx.measure(display, 14., Weight::Semibold).x + 10.;
                 text(ui, sub(c, 8., 0., w, c.height()), display, 14., Weight::Semibold, color);
                 // Less than this holds no word.
                 if w - name > 40. {
                     text(ui, sub(c, 8. + name, 0.5, w - name, c.height()), &line, 12.5, Weight::Regular, MUTED)
                 }
-                if i.pinned && !plays {
-                    ui.painter().icon(vec2(c.right() - 16., c.center().y), 13., Icon::Pin, accent_color())
+                if !plays {
+                    let mut rx = c.right() - 16.;
+                    if i.pinned {
+                        ui.painter().icon(vec2(rx, c.center().y), 13., Icon::Pin, accent_color());
+                        rx -= 18.;
+                    }
+                    if downloaded {
+                        ui.painter().icon(vec2(rx, c.center().y), 13., Icon::DownloadCircle, accent_color());
+                    }
                 }
             }
         }
@@ -648,25 +777,26 @@ impl Desk {
         let cols = ((w + gap) / (wish + gap)).round().max(2.) as usize;
         let z = (w + gap) / cols as f32 - gap;
         for (n, b) in cells(ui, items.len(), cols, vec2(gap, gap + 2.), z + 46.) {
-            let i = &items[n];
-            if i.kind != LibraryKind::Folder {
-                self.tile(ui, ("tile", &i.uri), b, &item_card(i), Menu::library_item(i));
+            let item = &items[n];
+            if item.kind != LibraryKind::Folder {
+                self.tile(ui, ("tile", &item.uri), b, &item_card(item), Menu::library_item(item));
                 continue;
             }
-            let title = item_title(&i.uri, &i.name);
-            let (r, h) = hit(ui, ("tile", &i.uri), b, title);
-            self.v.right_targets.push((b, Menu::library_item(i)));
+            let title = item_title(&item.uri, &item.name);
+            let (response, hover) = hit(ui, ("tile", &item.uri), b, title);
+            self.v.right_targets.push((b, Menu::library_item(item)));
             folder_art(ui, sub(b, 0., 0., z, z));
-            text(ui, sub(b, 1., z + 7., z - 2., 21.), title, 14.5, Weight::Semibold, WHITE.lerp(accent_color(), h));
-            text(ui, sub(b, 1., z + 27., z - 2., 19.), &item_line(i), 13., Weight::Regular, MUTED);
-            if r.clicked() {
-                self.go(Route::Library(i.uri.clone()))
-            } else if r.secondary_clicked {
-                self.popup(ui.ctx, Menu::library_item(i))
+            text(ui, sub(b, 1., z + 7., z - 2., 21.), title, 14.5, Weight::Semibold, WHITE.lerp(accent_color(), hover));
+            text(ui, sub(b, 1., z + 27., z - 2., 19.), &item_line(item), 13., Weight::Regular, MUTED);
+            if response.clicked() {
+                self.go(Route::Library(item.uri.clone()));
+            } else if response.secondary_clicked {
+                self.popup(ui.ctx, Menu::library_item(item));
             }
         }
     }
-    pub fn current(&self, u: &str) -> bool {
+
+pub fn current(&self, u: &str) -> bool {
         self.audio.now_playing.as_ref().is_some_and(|t| t.uri == u)
     }
     pub fn playing(&self, u: &str) -> bool {
@@ -691,23 +821,16 @@ impl Desk {
         }
     }
     pub fn selected_tracks_in(&self, list: &Rows) -> Vec<Track> {
-        if self.v.selected_tracks.is_empty() {
-            return Vec::new();
-        }
-        let len = list.order.map_or(list.tracks.len(), |o| o.len().min(list.tracks.len()));
-        let mut out = Vec::new();
-        for i in 0..len {
-            let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
-            if let Some(t) = list.tracks.get(src) {
-                if self.v.selected_tracks.contains(&t.uri) {
-                    out.push(t.clone());
-                }
-            }
-        }
-        out
+        if self.v.selected_tracks.is_empty() { return Vec::new(); }
+        let len = list.order.map_or(list.tracks.len(), |order| order.len().min(list.tracks.len()));
+        (0..list.limit.min(len)).filter_map(|index| {
+            let source = list.order.map_or(index, |order| order.get(index).copied().unwrap_or(index));
+            let track = list.tracks.get(source)?;
+            self.v.selected_tracks.contains(&track.uri).then(|| track.clone())
+        }).collect()
     }
 
-    fn clear_track_selection(&mut self) {
+fn clear_track_selection(&mut self) {
         self.v.selecting = false;
         self.v.selected_tracks.clear();
         self.v.selection_uri.clear();
@@ -812,7 +935,8 @@ impl Desk {
         let album = w > 640.
             && !list.uri.starts_with("spotify:album:")
             && ts.iter().take(30).any(|t| t.album.as_ref().is_some_and(|a| !a.name.is_empty()));
-        let mix = self.mixes(list.uri);
+        // What a search found does not follow each other.
+        let mix = list.all.is_none() && self.mixes(list.uri);
         if mix {
             self.want_tempos(list.uri, ts.len(), ts.iter().map(|t| t.uri.as_str()))
         }
@@ -837,6 +961,9 @@ impl Desk {
         let tempo_x = text_x + title_w + 18.;
         let album_x = tempo_x + tempo_w;
         // Spotify leaves the popular songs of an artist without one.
+        let source_of = |i: usize| list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+        self.v.picked.check(list.uri, |i| ts.get(source_of(i)).map(|t| t.uri.as_str()));
+        let picked = if self.v.picked.list == list.uri { self.v.picked.rows.len() } else { 0 };
         let names = if flat { !list.uri.starts_with("spotify:artist:") } else { album || plays || added || mix };
         if names {
             let a = row(ui, if flat { 34. } else { 26. });
@@ -846,7 +973,9 @@ impl Desk {
                 center(ui, sub(a, 0., 0., 42., 26.), "#", size, Weight::Regular, MUTED);
                 ui.painter().fill(sub(a, 0., 31., w, 1.), 0., Color::white(0.1))
             }
-            text(ui, sub(a, if flat { 46. } else { text_x }, 0., 120., 26.), tr("Title"), size, Weight::Medium, MUTED);
+            let count = tf("{count} selected", &[("count", &picked.to_string())]);
+            let (title, color) = if picked > 0 { (count.as_str(), accent_color()) } else { (tr("Title"), MUTED) };
+            text(ui, sub(a, if flat { 46. } else { text_x }, 0., 120., 26.), title, size, Weight::Medium, color);
             if tempo_w > 0. {
                 text(ui, sub(a, tempo_x, 0., 60., 26.), tr("BPM"), size, Weight::Medium, MUTED);
                 text(ui, sub(a, tempo_x + 76., 0., 70., 26.), tr("Key"), size, Weight::Medium, MUTED)
@@ -870,17 +999,29 @@ impl Desk {
         // Between two songs there is their transition.
         let step = h + if mix { mixer::GAP } else { 0. };
         let area = row(ui, step * n as f32);
+        let keys = ui.ctx.input.modifiers;
+        // Once a row is picked, Ctrl+A picks the rest of its list.
+        if picked > 0 && !self.v.editing && take_select_all(ui.ctx) {
+            let uri = |i: usize| ts.get(source_of(i)).map(|t| t.uri.clone());
+            self.v.picked.anchor = 0;
+            self.v.picked.press(list.uri, n.saturating_sub(1), true, uri);
+            self.v.picked.songs = Arc::new(picked_songs(&self.v.picked, &list, source_of));
+            ui.ctx.request_repaint()
+        }
         // Only rows in view are laid out, so three thousand cost the same as twenty.
         let first = ((ui.clip.top() - area.top()) / step).floor().max(0.) as usize;
         let last = (((ui.clip.bottom() - area.top()) / step).ceil().max(0.) as usize).min(n);
         for i in first..last {
-            let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+            let src = source_of(i);
             let Some(t) = ts.get(src) else { continue };
             let b = sub(area, 0., step * i as f32, w, if flat { h } else { h - 2. });
             let mid = |x: f32, w: f32| sub(b, x, 0., w, b.height());
             let id = ui.make_id(("row", list.limit, i, &t.uri));
             let source = list.own.and_then(|l| l.uids.get(src).filter(|x| !x.is_empty()).map(|x| (list.uri.to_owned(), x.clone())));
-            self.v.right_targets.push((b, Menu::track(t.clone(), source.clone())));
+            let chosen = self.v.picked.has(list.uri, i);
+            // One picked row has the full menu of a song.
+            let menu = if chosen && picked > 1 { Menu::Songs(self.v.picked.songs.clone()) } else { Menu::track(t.clone(), source) };
+            self.v.right_targets.push((b, menu.clone()));
             let name = if t.title.is_empty() {
                 tr("Untitled")
             } else {
@@ -892,6 +1033,8 @@ impl Desk {
             let hover = ui.ctx.animate_bool(id.with("inside"), inside, Tuning::SNAP);
             let on = self.current(&t.uri);
             let pickable = offline::can_download(t);
+            let downloaded = self.is_downloaded(&t.uri);
+            let downloading = self.is_track_downloading(&t.uri);
             let picked = choosing && pickable && self.v.selected_tracks.contains(&t.uri);
             if flat {
                 let base = Color::white(0.1 * hover);
@@ -899,6 +1042,9 @@ impl Desk {
             } else {
                 let base = Color::white(0.075 * hover).lerp(accent_color().fade(0.13), if on { 1. } else { 0. });
                 ui.painter().fill(b, h * 0.24, base.lerp(accent_color().fade(0.16), if picked { 1. } else { 0. }));
+            }
+            if chosen {
+                ui.painter().fill(b, if flat { 4. } else { h * 0.24 }, Color::white(0.16))
             }
             let index = mid(0., 42.);
             if choosing && pickable {
@@ -931,11 +1077,33 @@ impl Desk {
             let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
             text(ui, title, name, size, weight, if on { accent_color() } else { WHITE });
             let mut on_artist = false;
+            let live_done = self.is_track_downloaded_live(&t.uri);
             if artists {
                 let mut artists_x = text_x;
-                if self.downloads.has_track(&t.uri) {
-                    let mut p = ui.painter();
-                    download_glyph(&mut p, vec2(artists_x + 7., y + 9.), 7., SPOTIFY_GREEN, text_color());
+                if downloading {
+                    let spin = ui.ctx.time as f32 * 2.4;
+                    let mut painter = ui.painter();
+                    download_ring(
+                        &mut painter,
+                        vec2(b.left() + artists_x + 7., b.top() + y + 9.),
+                        6.2,
+                        1.8,
+                        0.,
+                        0,
+                        spin,
+                        false,
+                    );
+                    ui.ctx.request_repaint_after(Duration::from_millis(33));
+                    artists_x += 20.;
+                } else if live_done {
+                    let mut painter = ui.painter();
+                    download_glyph(
+                        &mut painter,
+                        vec2(b.left() + artists_x + 7., b.top() + y + 9.),
+                        7.,
+                        accent_color(),
+                        ink_color(),
+                    );
                     artists_x += 20.;
                 }
                 if t.explicit {
@@ -966,7 +1134,15 @@ impl Desk {
                 }
             }
             if let Some(n) = t.playcount.filter(|_| plays) {
-                right(ui, mid(plays_x, 92.), &format_count(n), 12.2, Weight::Regular, MUTED);
+                right(ui, mid(plays_x + 22., 70.), &format_count(n), 12.2, Weight::Regular, MUTED);
+            }
+            if plays && !choosing && hover < 0.01 && (downloading || (downloaded && (!artists || !self.downloads.has_track(&t.uri)))) {
+                ui.painter().icon(
+                    vec2(b.left() + plays_x + 12., b.center().y),
+                    16.,
+                    if downloading { Icon::Download } else { Icon::DownloadCircle },
+                    if downloading { muted_color() } else { accent_color() },
+                );
             }
             self.heart(ui, id.with("like"), sub(b, time_x - 34., y - 17., 34., 34.), t, hover);
             let time = if t.duration_ms == 0 {
@@ -982,17 +1158,14 @@ impl Desk {
             let dots = icon(ui, id.with("dots"), sub(b, w - 38., y - 17., 34., 34.), Icon::Ellipsis, tr("Song options"), false);
             ui.opacity = old;
             if dots || r.secondary_clicked && !on_artist {
-                self.popup(ui.ctx, Menu::track(t.clone(), source))
+                self.popup(ui.ctx, menu)
+            } else if r.clicked() && (keys.command || keys.shift) {
+                self.v.picked.press(list.uri, i, keys.shift, |i| ts.get(source_of(i)).map(|t| t.uri.clone()));
+                self.v.picked.songs = Arc::new(picked_songs(&self.v.picked, &list, source_of));
+                ui.ctx.request_repaint()
             } else if r.clicked() {
-                let mods = ui.ctx.input.modifiers;
-                if choosing {
-                    if pickable {
-                        self.click_track_row_selection(ui, &list, i, mods.shift);
-                    }
-                } else if (mods.command || mods.ctrl || mods.shift) && pickable {
-                    self.click_track_row_selection(ui, &list, i, mods.shift);
-                    ui.ctx.request_repaint();
-                } else if self.track_blocked(t) {
+                self.v.picked.clear();
+                if self.track_blocked(t) {
                     ui.ctx.toast(Some(Icon::Warning), tr("This artist is blocked."))
                 } else {
                     if let Route::Search(q) = &self.route {
@@ -1001,13 +1174,14 @@ impl Desk {
                         self.remember_history(recent_item_from_track(t));
                     }
                     let ordered: Vec<Track>;
-                    let play_ts: &[Track] = if let Some(o) = list.order {
+                    let at = list.all.and_then(|o| o.iter().position(|&j| j == src)).unwrap_or(i);
+                    let play_ts: &[Track] = if let Some(o) = list.all.or(list.order) {
                         ordered = o.iter().filter_map(|&j| ts.get(j).cloned()).collect();
                         &ordered
                     } else {
                         ts
                     };
-                    self.play_index(list.name, list.uri, play_ts, i, ui.ctx.time)
+                    self.play_index(list.name, list.uri, play_ts, at, ui.ctx.time)
                 }
             }
         }
@@ -1076,8 +1250,290 @@ impl Desk {
             };
             state(ui, Icon::Music, title, hint, None);
         } else {
-            self.rows(ui, Rows { name: tr("Local files"), uri: LOCAL, tracks: songs, order: None, own: None, limit: usize::MAX, art: ui.available_width() >= pages::TIGHT })
+            self.rows(ui, Rows { name: tr("Local files"), uri: LOCAL, tracks: songs, order: None, all: None, own: None, limit: usize::MAX, art: ui.available_width() >= pages::TIGHT })
         }
+    }
+    pub fn downloads_page(&mut self, ui: &mut Ui) {
+        ui.spacing = 0.;
+        page_title(ui, tr("Downloads"));
+        ui.space(12.);
+
+        let active_playlist = self
+            .download
+            .as_ref()
+            .map(|d| (d.uri.clone(), d.title.clone(), d.done, d.total, d.canceling));
+        let active_export = self
+            .v
+            .export
+            .as_ref()
+            .map(|e| (e.current.clone(), e.done, e.total, e.canceling));
+        let has_active_playlist = active_playlist.is_some();
+        let has_active_export = active_export.is_some();
+        let queued: Vec<(String, usize, String)> = self
+            .v
+            .export_queue
+            .iter()
+            .map(|e| {
+                (
+                    e.source.clone(),
+                    e.tracks.len(),
+                    e.tracks
+                        .first()
+                        .map_or_else(String::new, |t| t.title.clone()),
+                )
+            })
+            .collect();
+
+        if has_active_playlist || has_active_export {
+            section_title(ui, tr("Active"));
+            if let Some((uri, title, done, total, canceling)) = active_playlist {
+                let cancel = self.download_row(
+                    ui,
+                    "active-playlist",
+                    if title.is_empty() {
+                        tr("Playlist").to_string()
+                    } else {
+                        title
+                    },
+                    if total > 0 {
+                        tf(
+                            "{done} of {total} tracks",
+                            &[("done", &done.to_string()), ("total", &total.to_string())],
+                        )
+                    } else {
+                        tr("Preparing download").to_string()
+                    },
+                    Icon::Download,
+                    Some(if canceling {
+                        tr("Canceling…")
+                    } else {
+                        tr("Cancel")
+                    }),
+                );
+                if cancel {
+                    self.cancel_download(ui.ctx, &uri);
+                }
+            }
+            if let Some((current, done, total, canceling)) = active_export {
+                let cancel = self.download_row(
+                    ui,
+                    "active-export",
+                    if current.is_empty() {
+                        tr("Tracks").to_string()
+                    } else {
+                        current
+                    },
+                    if total > 0 {
+                        tf(
+                            "{done} of {total} tracks",
+                            &[("done", &done.to_string()), ("total", &total.to_string())],
+                        )
+                    } else {
+                        tr("Preparing download").to_string()
+                    },
+                    Icon::Music,
+                    Some(if canceling {
+                        tr("Canceling…")
+                    } else {
+                        tr("Cancel")
+                    }),
+                );
+                if cancel {
+                    self.cancel_export(ui.ctx);
+                }
+            }
+            ui.space(16.);
+        }
+
+        if !queued.is_empty() {
+            section_title(ui, tr("Queued"));
+            for (n, (_, count, first)) in queued.iter().enumerate() {
+                let title = if first.is_empty() {
+                    tf("{count} tracks", &[("count", &count.to_string())])
+                } else if *count == 1 {
+                    first.clone()
+                } else {
+                    tf(
+                        "{name} · {count} tracks",
+                        &[("name", first), ("count", &count.to_string())],
+                    )
+                };
+                self.download_row(
+                    ui,
+                    ("queued", n),
+                    title,
+                    tr("Waiting in queue").to_string(),
+                    Icon::Queue,
+                    None,
+                );
+            }
+            ui.space(16.);
+        }
+
+        let mut downloaded: Vec<(String, String, usize)> = self
+            .downloads
+            .playlists
+            .values()
+            .map(|p| (p.uri.clone(), p.title.clone(), p.tracks.len()))
+            .collect();
+        downloaded.sort_by_key(|(_, title, _)| title.to_lowercase());
+        let mut exported: Vec<Track> = self
+            .extra
+            .exported_tracks
+            .values()
+            .map(|item| item.track.clone())
+            .collect();
+        for uri in &self.extra.downloaded_tracks {
+            if !self.extra.exported_tracks.contains_key(uri) {
+                exported.push(Track {
+                    uri: uri.clone(),
+                    title: tr("Unknown track").to_owned(),
+                    playable: true,
+                    ..Track::default()
+                });
+            }
+        }
+        let mut standalone = self.downloads.standalone_tracks();
+        for track in &mut standalone {
+            if track.title == track.uri {
+                if let Some(found) = self.pages.values().find_map(|page| match &**page {
+                    Page::List(list) => list.tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Album(album) => album.tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Files(files) => files.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Show(_, tracks) => tracks.iter().find(|item| item.uri == track.uri).cloned(),
+                    Page::Track(item) if item.uri == track.uri => Some(item.clone()),
+                    _ => None,
+                }) {
+                    *track = found;
+                } else if let Some(now) = self.audio.now_playing.as_ref().filter(|item| item.uri == track.uri) {
+                    *track = now.clone();
+                }
+            }
+        }
+        let mut seen: HashSet<String> = self.downloads.playlists.values()
+            .flat_map(|playlist| playlist.tracks.iter().map(|track| track.uri.clone()))
+            .collect();
+        seen.extend(exported.iter().map(|track| track.uri.clone()));
+        for track in standalone {
+            if seen.insert(track.uri.clone()) {
+                exported.push(track);
+            }
+        }
+        exported.sort_by_key(|track| track.title.to_lowercase());
+        if downloaded.is_empty()
+            && exported.is_empty()
+            && !has_active_playlist
+            && !has_active_export
+            && queued.is_empty()
+        {
+            state(
+                ui,
+                Icon::Download,
+                tr("No downloaded music yet"),
+                tr("Download tracks, playlists or albums to listen offline"),
+                None,
+            );
+            return;
+        }
+        if !downloaded.is_empty() {
+            section_title(ui, tr("Downloaded"));
+            for (n, (uri, title, count)) in downloaded.iter().enumerate() {
+                let uri_open = uri.clone();
+                let uri_remove = uri.clone();
+                let title = if title.is_empty() {
+                    tr("Downloaded playlist").to_string()
+                } else {
+                    title.clone()
+                };
+                let detail = tf(
+                    "{count} tracks · Offline available",
+                    &[("count", &count.to_string())],
+                );
+                let can_remove = self.download.is_none();
+                let (open, remove) = self.download_row_with_click(
+                    ui,
+                    ("downloaded", n),
+                    title,
+                    detail,
+                    Icon::CheckCircle,
+                    can_remove.then_some(tr("Remove")),
+                );
+                if remove {
+                    self.remove_download(ui.ctx, &uri_remove);
+                } else if open {
+                    self.go(Route::item(&uri_open));
+                }
+            }
+        }
+        if !exported.is_empty() {
+            section_title(ui, tr("Tracks"));
+            self.rows(
+                ui,
+                Rows {
+                    name: tr("Downloads"),
+                    uri: "rustify:downloads",
+                    tracks: &exported,
+                    order: None,
+                    all: None,
+                    own: None,
+                    limit: usize::MAX,
+                    art: true,
+                },
+            );
+        }
+    }
+    fn download_row(
+        &mut self,
+        ui: &mut Ui,
+        key: impl Hash,
+        title: String,
+        detail: String,
+        icon_kind: Icon,
+        action: Option<&str>,
+    ) -> bool {
+        self.download_row_with_click(ui, key, title, detail, icon_kind, action)
+            .1
+    }
+    fn download_row_with_click(
+        &mut self,
+        ui: &mut Ui,
+        key: impl Hash,
+        title: String,
+        detail: String,
+        icon_kind: Icon,
+        action: Option<&str>,
+    ) -> (bool, bool) {
+        let a = row(ui, 58.);
+        let (r, h) = hit(ui, (&key, "open"), a, &title);
+        ui.painter().fill(a, 12., Color::white(0.05 * h));
+        ui.painter().icon(
+            vec2(a.left() + 18., a.center().y),
+            20.,
+            icon_kind,
+            muted_color().lerp(WHITE, h),
+        );
+        text(
+            ui,
+            sub(a, 42., 7., a.width() - 190., 22.),
+            &title,
+            14.5,
+            Weight::Semibold,
+            WHITE,
+        );
+        text(
+            ui,
+            sub(a, 42., 30., a.width() - 190., 18.),
+            &detail,
+            12.5,
+            Weight::Regular,
+            MUTED,
+        );
+        let button = rect(a.right() - 132., a.top() + 14., 116., 30.);
+        let pressed = action.is_some_and(|label| outline(ui, (&key, "action"), button, label));
+        if action.is_none() && h > 0.01 {
+            ui.painter().stroke(button, 15., 1., Color::white(0.12));
+        }
+        (r.clicked() && !pressed, pressed)
     }
     fn forget_folder(&mut self, path: &str) {
         self.prefs.local_folders.retain(|p| p != path);
@@ -1101,10 +1557,24 @@ impl Desk {
     }
     pub fn settings(&mut self, ui: &mut Ui) {
         page_title(ui, tr("Settings"));
+        let search = row(ui, 44.);
+        let r = ui.in_rect("settings-search", sub(search, 0., 2., search.width(), 38.), |ui| {
+            let a = ui.available();
+            ui.add(TextEdit::new(&mut self.v.settings_query).search().hint(tr("Search settings")).width(a.width()))
+        });
+        ui.ctx.access_label(r.id, tr("Search settings"));
+        self.v.editing |= r.focused;
+        let q = self.v.settings_query.trim().to_lowercase();
+        let searching = !q.is_empty();
+        SETTINGS_FOUND.set(0);
+        self.color_settings(ui, &q);
+        ui.space(4.);
         let b = self.setting(ui, tr("Language"));
-        let current = self.extra.language.unwrap_or_else(i18n::current);
-        let mut selected = current.index();
-        let names: Vec<&str> = Language::ALL.iter().map(|l| l.native_name()).collect();
+        // None means follow the operating system; explicit choices are stored in interface.json.
+        let mut selected = self.extra.language.map_or(0, |language| language.index() + 1);
+        let names: Vec<&str> = std::iter::once(tr("System default"))
+            .chain(Language::ALL.iter().map(|language| language.native_name()))
+            .collect();
         let picked = ui.in_rect("language", b, |ui| {
             ComboBox::new(&mut selected, &names)
                 .width(b.width())
@@ -1112,10 +1582,14 @@ impl Desk {
                 .show(ui)
         });
         if picked {
-            let next = Language::from_index(selected);
-            if next != current {
-                self.extra.language = Some(next);
-                i18n::set(next);
+            let next = if selected == 0 {
+                None
+            } else {
+                Some(Language::from_index(selected - 1))
+            };
+            if next != self.extra.language {
+                self.extra.language = next;
+                i18n::set(next.unwrap_or_else(Language::detect));
                 self.v.lang_at = ui.ctx.time.max(0.001);
                 self.save();
                 crate::tray::refresh_language();
@@ -1347,6 +1821,10 @@ impl Desk {
             self.extra.canvas ^= true;
             self.save()
         }
+        if self.setting_switch(ui, tr("Same volume for all songs"), !self.extra.uneven) {
+            self.extra.uneven ^= true;
+            self.save()
+        }
         if self.setting_switch(ui, tr("Media keys"), !self.extra.no_keys) {
             self.extra.no_keys ^= true;
             self.save()
@@ -1386,30 +1864,78 @@ impl Desk {
                 tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
             );
         }
-        group(ui, tr("Appearance"));
-        let a = row(ui, skin::cards_height(ui.available_width()));
-        if let Some(skin) = skin::cards(ui, a, self.extra.skin.or(Some(Skin::Glass))) {
-            self.set_skin(ui.ctx, skin)
+        heading(ui, tr("Appearance"));
+        let b = self.setting(ui, tr("Color theme"));
+        let theme = themes::find(self.extra.theme.as_deref());
+        let mut selected = theme.map_or(0, |t| {
+            1 + themes::THEMES.iter().position(|x| x.id == t.id).unwrap_or(0)
+        });
+        let names: Vec<&str> = std::iter::once(tr("Default"))
+            .chain(themes::THEMES.iter().map(|t| tr(t.name)))
+            .collect();
+        let (from, to) = theme.map_or((ACCENT, Color::hex(0x211c38)), |t| (t.from, t.to));
+        let swatch = sub(b, 0., 3., 28., 28.);
+        let mut p = ui.painter();
+        p.gradient(swatch, Corner::Capsule, from, to, vec2(0.6, 1.));
+        p.stroke(swatch, Corner::Capsule, 1., Color::white(0.3));
+        drop(p);
+        let b = sub(b, 38., 0., b.width() - 38., b.height());
+        let picked = ui.in_rect("color-theme", b, |ui| {
+            ComboBox::new(&mut selected, &names)
+                .width(b.width())
+                .max_height(220.)
+                .show(ui)
+        });
+        if picked {
+            self.extra.theme = selected
+                .checked_sub(1)
+                .and_then(|i| themes::THEMES.get(i))
+                .map(|t| t.id.to_owned());
+            self.save();
+            ui.ctx.request_repaint();
         }
-        self.zoom_level(ui);
-        if !css::spotify() && self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
-            self.extra.plain ^= true;
-            self.save()
+        if self.extra.theme.is_some() {
+            para(
+                ui,
+                tr("Color themes replace the blurred artwork background."),
+            );
         }
-        let b = self.setting(ui, tr("Artwork quality"));
-        let mut quality = self.extra.artwork as usize;
-        let labels = ArtworkQuality::ALL.map(|q| tr(q.label()));
-        if ui.in_rect("artwork-quality", b, |ui| ui.add(Segmented::new(&mut quality, &labels).width(b.width()))).changed() {
-            self.set_artwork(ui.ctx, ArtworkQuality::ALL[quality])
+        self.icon_setting(ui);
+        // Windows shortcuts follow the choice, see `setup::restyle_shortcuts`.
+        if !cfg!(windows) {
+            para(
+                ui,
+                tr("Taskbar pins and shortcuts keep the built-in icon."),
+            );
         }
-        para(
-            ui,
-            match self.extra.artwork {
-                ArtworkQuality::Low => tr("Loads the smallest covers. Saves traffic and memory, but looks soft."),
-                ArtworkQuality::Default => tr("Loads covers as large as they are shown."),
-                ArtworkQuality::Highest => tr("Loads the original of large covers, up to 700 KB each."),
-            },
-        );
+        if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
+            self.extra.plain ^= true
+        }
+        if !self.extra.plain {
+            let b = self.setting(ui, tr("Background"));
+            let mut mode = match self.extra.backdrop {
+                Backdrop::Cover => 0,
+                Backdrop::Gradient => 1,
+                Backdrop::Canvas => 2,
+            };
+            if ui
+                .in_rect("backdrop", b, |ui| {
+                    ui.add(
+                        Segmented::new(&mut mode, &[tr("Cover"), tr("Gradient"), tr("Canvas")])
+                            .width(b.width()),
+                    )
+                })
+                .changed()
+            {
+                self.extra.backdrop =
+                    [Backdrop::Cover, Backdrop::Gradient, Backdrop::Canvas][mode];
+                self.save();
+            }
+            para(
+                ui,
+                tr("Canvas falls back to the gradient when a track has none."),
+            );
+        }
         let b = self.setting(ui, tr("Frame rate limit"));
         let mut limit = match self.extra.fps_limit {
             FpsLimit::Fps60 => 0,
@@ -1606,6 +2132,13 @@ impl Desk {
                 self.popup(ui.ctx, Menu::Clear)
             }
         });
+        para(
+            ui,
+            &tf(
+                "Offline downloads, {size} MB",
+                &[("size", &(self.v.download_bytes.unwrap_or(0) / 1048576).to_string())],
+            ),
+        );
         group(ui, tr("Proxy"));
         let a = self.setting(ui, tr("Proxy type"));
         self.v.proxy.mode(ui, a);
@@ -1670,82 +2203,81 @@ impl Desk {
             tr("View license"),
             "https://creativecommons.org/licenses/by-nc-sa/4.0/",
         );
-    }
-    /// The interface size: a line of stops, and above three of them how much fits a page then.
-    fn zoom_level(&mut self, ui: &mut Ui) {
-        let now = self.extra.zoom.clamp(-ZOOM_STEPS, ZOOM_STEPS);
-        let w = ui.available_width();
-        let hint = ui.layout_text(tr("Ctrl + and Ctrl − change it anywhere, Ctrl 0 goes back to 100%."), &TextStyle::new(13.).wrap(w - 122.));
-        let a = row(ui, hint.size.y + 224.);
-        ui.painter().fill(a, 13., Color::white(0.044));
-        text(ui, sub(a, 15., 12., w - 122., 22.), tr("Zoom level"), 15., Weight::Medium, WHITE);
-        ui.painter().text(vec2(a.left() + 15., a.top() + 36.), &hint, MUTED);
-        let mut to = None;
-        if ui.add_enabled(now != 0, |ui| pill(ui, "zoom-reset", sub(a, w - 92., 12., 78., 34.), tr("Reset"), None, false)) {
-            to = Some(0)
-        }
-        ui.ctx.access_label(ui.make_id("zoom-reset"), tr("Reset zoom level"));
-        // Next to a side panel in the smallest window the pictures shrink, so the outer ones stay inside.
-        let k = if w < 380. { 0.75 } else { 1. };
-        let step = ((w - 30.) / 7.).min((w - 30. - 84. * k) / 6.);
-        let x = |n: i8| a.center().x + n as f32 * step;
-        let color = |h: f32, t: f32| muted_color().lerp(WHITE, h).lerp(accent_color(), t);
-        let top = a.top() + hint.size.y + 56.;
-        for (n, raw_name, (cols, lines, tall), covers) in [(-3, "Dense", (3, 3, 4.), 6), (0, "Default", (2, 2, 7.), 4), (3, "Spacious", (2, 2, 13.), 3)] {
-            let name = tr(raw_name);
-            let b = rect(x(n) - 42. * k, top + 66. * (1. - k), 84. * k, 66. * k).snap(ui.ctx.pixels_per_point);
-            let zoom_name = tf("{name} zoom", &[("name", name)]);
-            let (r, h, t) = choice(ui, raw_name, sub(b, 0., 0., b.width(), b.height() + 26.), &zoom_name, n == now);
-            let c = color(h, t);
-            let mut p = ui.painter();
-            p.fill(b, 9., Color::black(0.2));
-            p.stroke(b, 9., 1., c.fade(0.45 + 0.55 * t));
-            let c = c.fade(0.5 + 0.5 * t);
-            let mut tile = |x: f32, y: f32, w: f32, h: f32| p.fill(sub(b, x * k, y * k, w * k, h * k), 2. * k, c);
-            let wide = 72. / cols as f32;
-            for i in 0..cols * lines {
-                tile(7. + (i % cols) as f32 * wide, 7. + (i / cols) as f32 * (tall + 2.), wide - 2., tall)
-            }
-            let (z, y) = (72. / covers as f32, 7. + lines as f32 * (tall + 2.));
-            for i in 0..covers * ((61. - y) / z).round() as i32 {
-                tile(7. + (i % covers) as f32 * z, y + (i / covers) as f32 * z, z - 2., z - 2.)
-            }
-            center(ui, rect(x(n) - 42., b.bottom() + 4., 84., 22.), name, 13., Weight::Medium, WHITE.lerp(accent_color(), t));
-            if r.clicked() {
-                to = Some(n)
-            }
-        }
-        for n in -ZOOM_STEPS..=ZOOM_STEPS {
-            let name = format!("{:.0}%", zoom(n) * 100.);
-            let b = rect(x(n) - step * 0.5, top + 104., step, 50.);
-            let (r, h, t) = choice(ui, ("zoom", n), b, &name, n == now);
-            // Only its place goes to whole pixels: rounding the size too would make it oval.
-            let dot = Rect::from_min_size(rect(x(n) - 8., b.top() + 7., 16., 16.).snap(ui.ctx.pixels_per_point).min, vec2(16., 16.));
-            let mut p = ui.painter();
-            if n < ZOOM_STEPS {
-                p.fill(rect(dot.right() + 4., dot.center().y - 1., step - 24., 2.), 1., Color::white(0.14))
-            }
-            p.stroke(dot, Corner::Capsule, 1.5, color(h, t));
-            p.fill(dot.shrink(8. - 4. * t), Corner::Capsule, accent_color().fade(t));
-            ui.focus_ring(r.id, dot, Corner::Capsule);
-            center(ui, sub(b, 0., 28., step, 20.), &name, 12.5, Weight::Medium, color(h, t));
-            // One Tab stop for all of them: the chosen one.
-            if n == now {
-                ui.ctx.focusable(r.id)
-            } else if r.focused {
-                ui.ctx.set_focus(Some(ui.make_id(("zoom", now))))
-            }
-            if r.clicked() {
-                to = Some(n)
-            } else if r.focused {
-                let by = ui.ctx.input.take_key(Key::Right) as i8 - ui.ctx.input.take_key(Key::Left) as i8;
-                to = to.or((by != 0).then_some((n + by).clamp(-ZOOM_STEPS, ZOOM_STEPS)))
-            }
-        }
-        if let Some(n) = to.filter(|n| *n != now) {
-            self.rescale(ui.ctx, if n == 0 { 0 } else { n - now })
+        if searching && SETTINGS_FOUND.get() == 0 {
+            let a = row(ui, 132.);
+            ui.painter().icon(vec2(a.center().x, a.top() + 30.), 26., Icon::Search, muted_color());
+            center(ui, sub(a, 0., 58., a.width(), 26.), tr("No settings found"), 17., Weight::Semibold, WHITE);
+            center(ui, sub(a, 0., 86., a.width(), 22.), tr("Try another word or phrase"), 13., Weight::Regular, MUTED);
         }
     }
+    fn icon_setting(&mut self, ui: &mut Ui) {
+        let a = row(ui, 104.);
+        let theme = css::active();
+        let fill = theme
+            .surface_bg
+            .map_or(Color::white(0.044), |c| c.fade(0.45))
+            .fade(theme.surface_opacity.unwrap_or(1.));
+        ui.painter().fill(a, 13., fill);
+        text(
+            ui,
+            sub(a, 15., 4., a.width() - 30., 36.),
+            tr("App icon"),
+            15.,
+            Weight::Medium,
+            text_color(),
+        );
+        let step = ((a.width() - 30.) / icons::ICONS.len() as f32).min(60.);
+        let size = (step - 14.).min(44.);
+        for (i, choice) in icons::ICONS.iter().enumerate() {
+            let b = sub(a, 18. + i as f32 * step, 47., size, size);
+            let name = tr(choice.name);
+            let (r, h) = hit(ui, ("app-icon", choice.id), b, name);
+            let d = press(ui, &r);
+            choice.paint(ui, b.expand(1.5 * h - 2. * d));
+            if choice.id == icons::selected().id {
+                ui.painter()
+                    .stroke(b.expand(4.5), size * 0.28 + 4.5, 2., accent_color());
+            }
+            if r.hovered {
+                tooltip(ui.ctx, r.id, b, name)
+            }
+            if r.clicked() {
+                self.extra.app_icon = Some(choice.id.to_owned());
+                icons::select(Some(choice.id));
+                self.save();
+                ui.ctx.request_repaint();
+            }
+        }
+    }
+}
+
+fn shortcuts(ui: &mut Ui) {
+    let items = [
+        (tr("Space"), tr("Play / pause")),
+        ("Ctrl + ← / →", tr("Previous / next")),
+        (tr("Ctrl + F"), tr("Search")),
+        ("L", tr("Lyrics")),
+        ("Q", tr("Queue")),
+        (tr("F11"), tr("Full screen")),
+        (tr("Esc"), tr("Close")),
+    ];
+    let columns = (ui.available_width() / 220.).floor().clamp(1., 4.) as usize;
+    for group in items.chunks(columns) {
+        let line = row(ui, 28.);
+        let width = line.width() / columns as f32;
+        for (i, &(key, label)) in group.iter().enumerate() {
+            let x = i as f32 * width;
+            let w = (ui.ctx.measure(key, 13., Weight::Semibold).x + 16.).max(28.);
+            let cap = sub(line, x, 1., w, 26.);
+            ui.painter().fill(cap, 7., Color::white(0.09));
+            center(ui, cap, key, 13., Weight::Semibold, text_color());
+            let desc = sub(line, x + w + 9., 0., width - w - 14., 28.);
+            text(ui, desc, label, 14., Weight::Regular, MUTED);
+        }
+    }
+}
+
+impl Desk {
     #[cfg(windows)]
     fn startup_setting(&mut self, ui: &mut Ui) {
         use crate::autostart::Mode;
@@ -1785,16 +2317,79 @@ impl Desk {
     }
     /// A line with a control of width `size` at its end. A label without enough room wraps.
     fn setting_with(&self, ui: &mut Ui, label: &str, size: f32) -> Rect {
-        let w = ui.available_width();
-        let l = ui.layout_text(label, &TextStyle::new(15.).weight(Weight::Medium).wrap(w - size - 35.));
-        let a = row(ui, (l.size.y + 24.).max(48.).round());
-        let mut p = ui.painter();
-        let theme = css::active();
-        let bg = theme.surface_bg.unwrap_or_else(|| Color::white(0.044));
-        let fg = theme.text.unwrap_or(WHITE);
-        p.fill(a, 13., bg.fade(theme.surface_opacity.unwrap_or(1.0)));
-        p.text(vec2(a.left() + 15., (a.center().y - l.size.y * 0.5).round()), &l, fg);
-        sub(a, w - size - 14., (a.height() * 0.5 - 17.).round(), size, 34.)
+        let query = self.v.settings_query.trim();
+        if !query.is_empty() {
+            if settings_hit(query, label) {
+                settings_mark();
+            } else {
+                return rect(-100_000. - size, -100_000., size, 34.);
+            }
+        }
+        setting_row(ui, label, size)
+    }
+    fn color_settings(&mut self, ui: &mut Ui, query: &str) {
+        let searching = !query.trim().is_empty();
+        let base = css::base_active();
+        let spotify = css::spotify();
+        let text = base.text.unwrap_or(WHITE);
+        let muted = base.muted.unwrap_or(MUTED);
+        let ink = base.ink.unwrap_or(INK);
+        let accent = base.accent.unwrap_or(ACCENT);
+        let icons = base.icon_color.unwrap_or(muted);
+        let background = base.bg_top.unwrap_or(if spotify { Color::BLACK } else { Color::hex(0x211c38) });
+        let panels = base.surface_bg.unwrap_or(if spotify { Color::hex(0x1f1f1f) } else { Color::hex(0x3c3650) });
+        let buttons = base.button_bg.unwrap_or(if spotify { Color::hex(0x2a2a2a) } else { Color::hex(0x4a4163) });
+        let button_text = base.button_color.unwrap_or(text);
+        let active_buttons = base.button_active_bg.unwrap_or(WHITE);
+        let active_button_text = base.button_active_color.unwrap_or(ink);
+        let play_button = base.play_bg.unwrap_or(if spotify { Color::hex(0x1ed760) } else { text });
+        let play_icon = base.play_color.unwrap_or(ink);
+        let names = ["Accent", "Text", "Muted text", "Icons", "Background", "Panels and cards", "Buttons", "Button text", "Active buttons", "Active button text", "Play button", "Play icon"];
+        let all = !searching || settings_hit_any(query, &["Element colors", "colors", "color", "palette"]);
+        let any = all || names.iter().any(|name| settings_hit(query, tr(name)));
+        if searching && !any { return; }
+        let mut changed = false;
+        let mut draw_rows = |ui: &mut Ui, colors: &mut crate::css::ThemeColors, all: bool, changed: &mut bool| {
+            macro_rules! row {
+                ($key:expr, $field:ident, $fallback:expr) => {
+                    if all || settings_hit(query, tr($key)) {
+                        *changed |= color_row(ui, $key, tr($key), &mut colors.$field, $fallback);
+                    }
+                };
+            }
+            row!("Accent", accent, accent);
+            row!("Text", text, text);
+            row!("Muted text", muted, muted);
+            row!("Icons", icons, icons);
+            row!("Background", background, background);
+            row!("Panels and cards", panels, panels);
+            row!("Buttons", buttons, buttons);
+            row!("Button text", button_text, button_text);
+            row!("Active buttons", active_buttons, active_buttons);
+            row!("Active button text", active_button_text, active_button_text);
+            row!("Play button", play_button, play_button);
+            row!("Play icon", play_icon, play_icon);
+            if !colors.is_empty() && action(ui, tr("Reset colors"), Icon::Undo, false) {
+                *colors = Default::default();
+                *changed = true;
+            }
+        };
+        if searching {
+            settings_mark();
+            group(ui, tr("Element colors"));
+            draw_rows(ui, &mut self.extra.colors, all, &mut changed);
+        } else {
+            ui.space(10.);
+            Collapsing::new(tr("Element colors")).show(ui, |ui| {
+                para(ui, tr("Pick colors for interface elements. They apply to Spotify and Liquid Glass; reset a color to return to the current version's default."));
+                draw_rows(ui, &mut self.extra.colors, true, &mut changed);
+            });
+        }
+        if changed {
+            css::set_colors(self.extra.colors);
+            self.save();
+            ui.ctx.request_repaint();
+        }
     }
     fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
         let a = self.setting_with(ui, label, 52.);
@@ -1803,6 +2398,42 @@ impl Desk {
         r.changed()
     }
 }
+/// A settings line with a control of `size` points at its end.
+fn setting_row(ui: &mut Ui, label: &str, size: f32) -> Rect {
+    let w = ui.available_width();
+    let l = ui.layout_text(label, &TextStyle::new(15.).weight(Weight::Medium).wrap(w - size - 35.));
+    let a = row(ui, (l.size.y + 24.).max(48.).round());
+    let mut p = ui.painter();
+    let theme = css::active();
+    let bg = theme.surface_bg.unwrap_or_else(|| Color::white(0.044));
+    let fg = theme.text.unwrap_or(WHITE);
+    p.fill(a, 13., bg.fade(theme.surface_opacity.unwrap_or(1.0)));
+    p.text(vec2(a.left() + 15., (a.center().y - l.size.y * 0.5).round()), &l, fg);
+    drop(p);
+    sub(a, w - size - 14., (a.height() * 0.5 - 17.).round(), size, 34.)
+}
+
+/// A settings row with a hex label, color swatch and per-color reset.
+fn color_row(ui: &mut Ui, key: &'static str, label: &str, value: &mut Option<u32>, fallback: Color) -> bool {
+    let control = setting_row(ui, label, 168.);
+    let mut swatch = value.map(Color::hex).unwrap_or(fallback);
+    let before = *value;
+    let hex = value.map(|v| format!("#{v:06X}")).unwrap_or_else(|| tr("Default").to_string());
+    let l = ui.layout_text(&hex, &TextStyle::new(12.).weight(Weight::Medium));
+    ui.painter().text(vec2(control.left(), (control.center().y - l.size.y * 0.5).round()), &l, muted_color());
+    let pick = rect(control.left() + 68., control.top() + 2., 46., 30.);
+    let changed = ui.in_rect(("color-pick", key), pick, |ui| ui.add(ColorPicker::new(&mut swatch))).changed();
+    if changed { *value = Some(swatch.to_hex() & 0xffffff); }
+    if value.is_some() {
+        let reset = rect(control.right() - 28., control.top() + 3., 28., 28.);
+        if icon(ui, ("color-reset", key), reset, Icon::Undo, tr("Reset"), false) {
+            *value = None;
+            return true;
+        }
+    }
+    *value != before || changed
+}
+
 /// One of several choices. Returns how far it is pointed at, and how far it is chosen.
 fn choice(ui: &mut Ui, key: impl std::hash::Hash, a: Rect, label: &str, on: bool) -> (Response, f32, f32) {
     let id = ui.make_id(key);
@@ -1825,6 +2456,48 @@ fn group(ui: &mut Ui, s: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ctrl_and_shift_pick_rows() {
+        let uris = ["a", "b", "c", "d", "e"];
+        let uri = |i: usize| uris.get(i).map(|u| u.to_string());
+        let mut p = Picked::default();
+        let rows = |p: &Picked| p.rows.keys().copied().collect::<Vec<_>>();
+        p.press("x", 1, false, uri);
+        p.press("x", 3, false, uri);
+        assert_eq!(rows(&p), [1, 3]);
+        p.press("x", 1, false, uri);
+        assert_eq!(rows(&p), [3]);
+        p.press("x", 3, false, uri);
+        p.press("x", 3, false, uri);
+        p.press("x", 9, true, uri);
+        assert_eq!(rows(&p), [3, 4], "a range ends with the list");
+        p.press("x", 2, true, uri);
+        assert_eq!(rows(&p), [2, 3], "the range keeps its start");
+        p.check("y", |_| None);
+        assert!(p.has("x", 2) && !p.has("y", 2));
+        p.check("x", |i| ["a", "c", "b", "d"].get(i).copied());
+        assert!(rows(&p).is_empty(), "other songs are there now");
+        p.press("x", 1, false, uri);
+        p.press("y", 0, false, uri);
+        assert_eq!(rows(&p), [0], "one list at a time");
+        assert!(p.clear() && !p.clear());
+    }
+    #[test]
+    fn picked_songs_follow_the_sorted_order() {
+        let song = |uri: &str| Track { uri: uri.into(), ..Default::default() };
+        let page = PlaylistPage { tracks: vec![song("a"), song("b"), song("local:x")].into(), uids: ["1", "2", ""].map(String::from).into(), ..Default::default() };
+        let order = [2, 1, 0];
+        let list = Rows { name: "n", uri: "p", tracks: &page.tracks, order: Some(&order), all: None, own: Some(&page), limit: 9, art: true };
+        let mut p = Picked::default();
+        for i in [2, 1] {
+            p.press("p", i, false, |i| Some(page.tracks[order[i]].uri.clone()));
+        }
+        let songs = picked_songs(&p, &list, |i| order[i]);
+        assert_eq!(songs.tracks.iter().map(|t| t.uri.as_str()).collect::<Vec<_>>(), ["b", "a"]);
+        assert_eq!(songs.source, Some(("p".into(), vec!["2".into(), "1".into()])));
+        p.press("p", 0, false, |i| Some(page.tracks[order[i]].uri.clone()));
+        assert_eq!(picked_songs(&p, &list, |i| order[i]).source, None);
+    }
     #[test]
     fn library_lines_say_each_thing_once_and_hide_generated_names() {
         let line = |kind, subtitle: &str| item_line(&LibraryItem { kind, subtitle: subtitle.into(), ..Default::default() });

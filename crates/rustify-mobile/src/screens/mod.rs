@@ -171,7 +171,7 @@ impl Rustify {
                     screen.width() - 128.0,
                     TOUCH,
                 );
-                centered(
+                centered_raw(
                     ui,
                     at,
                     name,
@@ -201,7 +201,7 @@ impl Rustify {
         if !a.intersects(&ui.clip) {
             return;
         }
-        let (tapped, down) = tap(ui, ("track", collection, t), a, &track.title);
+        let (tapped, down) = tap_raw(ui, ("track", collection, t), a, &track.title);
         let on = self.playback.current() == Some(t);
         if on || down > 0.01 {
             let k = if on { 0.10 } else { 0.0 } + 0.08 * down;
@@ -216,7 +216,7 @@ impl Rustify {
         }
         let x = PAD + 58.0;
         let w = a.width() - x - TOUCH - 10.0;
-        text(
+        text_raw(
             ui,
             sub(a, x, 10.0, w, 22.0),
             &track.title,
@@ -225,7 +225,7 @@ impl Rustify {
             if on { ACCENT } else { WHITE },
         );
         let line = format!("{} · {}", track.artist, clock(track.seconds));
-        text(
+        text_raw(
             ui,
             sub(a, x, 33.0, w, 19.0),
             &line,
@@ -264,7 +264,7 @@ impl Rustify {
         if !a.intersects(&ui.clip) {
             return;
         }
-        let (tapped, down) = tap(ui, ("collection", n), a, library.name(n));
+        let (tapped, down) = tap_raw(ui, ("collection", n), a, library.name(n));
         if down > 0.01 {
             ui.painter()
                 .fill(a.shrink2(vec2(8.0, 2.0)), 16.0, Color::white(0.09 * down));
@@ -273,7 +273,7 @@ impl Rustify {
         let x = PAD + 74.0;
         let w = a.width() - x - 36.0;
         let on = self.playback.current().is_some() && self.playback.context == n;
-        text(
+        text_raw(
             ui,
             sub(a, x, 15.0, w, 23.0),
             library.name(n),
@@ -285,7 +285,7 @@ impl Rustify {
             Some(c) if c.kind == Kind::Album => format!("Album · {}", c.by),
             _ => format!("Playlist · {}", songs(self.playback.tracks(n).len())),
         };
-        text(
+        text_raw(
             ui,
             sub(a, x, 40.0, w, 20.0),
             &line,

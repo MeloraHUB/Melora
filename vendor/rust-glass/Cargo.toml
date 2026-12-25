@@ -24,11 +24,13 @@ unicode-segmentation = "1"
 log = "0.4"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
-arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+arboard = { version = "3", default-features = false }
 
-[target.'cfg(target_os = "android")'.dependencies]
-jni = "0.22.4"
-winit = { version = "0.30.13", features = ["android-native-activity"] }
+[target.'cfg(windows)'.dependencies]
+wgpu = { version = "30", default-features = false, features = ["gles"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 smithay-clipboard = "0.7.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.4"

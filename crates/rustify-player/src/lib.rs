@@ -149,6 +149,8 @@ pub struct PlayerState {
     /// What the last track was played through. Empty before the first one.
     pub audio_backend: &'static str,
     pub dj_level: f32,
+    /// Chosen by the listener. Counts for episodes only, see [`PlayerState::speed`].
+    pub episode_speed: f32,
     pub upcoming: Arc<Vec<UpcomingItem>>,
 }
 
@@ -185,6 +187,7 @@ impl Default for PlayerState {
             sample_rate: 0,
             audio_backend: "",
             dj_level: 0.,
+            episode_speed: 1.,
             upcoming: Arc::new(Vec::new()),
         }
     }
@@ -195,6 +198,11 @@ impl PlayerState {
         self.playing && !self.paused && self.now_playing.is_some()
     }
 
+    /// How fast the position goes on while something plays. Songs always play normally.
+    pub fn speed(&self) -> f32 {
+        if self.now_playing.as_ref().is_some_and(is_episode) { self.episode_speed } else { 1. }
+    }
+
     fn ab_output_available(&self, duration_ms: u64) -> bool {
         duration_ms >= MIN_AB_GAP_MS && self.now_playing.as_ref().is_some_and(|t| t.narration.is_none())
     }
@@ -202,6 +210,13 @@ impl PlayerState {
     pub fn is_context_active(&self, uri: &str) -> bool {
         self.context_uri == uri && self.now_playing.is_some()
     }
+}
+
+/// Speeds a podcast may have.
+pub const EPISODE_SPEEDS: std::ops::RangeInclusive<f32> = 0.5..=3.;
+
+fn is_episode(track: &Track) -> bool {
+    track.uri.starts_with("spotify:episode:")
 }
 
 /// Commands accepted by the player service.
@@ -231,6 +246,8 @@ pub enum PlayerCommand {
     SeekMs(u64),
     SetAbRepeat { generation: u64, action: AbRepeatAction },
     SetVolume(f32),
+    /// The speed of this and every later podcast episode.
+    SetEpisodeSpeed(f32),
     SetEqualizer {
         enabled: bool,
         gains: [f32; EQ_BANDS],
@@ -1352,25 +1369,20 @@ impl Engine {
         self.loader.open(uri, false);
     }
 
-    /// Warm the shared in-memory/disk cache for the next queue item in the
-    /// background so auto-advance can start without a network round trip.
+    /// Warm the cache for the next songs in the background, so that auto-advance
+    /// and a few skips in a row start without a network round trip.
     fn prefetch_next(&mut self) {
         if !self.queue.auto_advance || self.queue.repeat == RepeatMode::Track {
             return;
         }
-        let Some(next) = self
-            .queue
-            .upcoming(4)
-            .into_iter()
-            .map(|u| u.track)
-            .find(|t| t.narration.is_none())
-        else {
-            return;
-        };
-        if next.duration_ms > 10 * 60 * 1000 {
-            return;
+        // Few on purpose: Spotify limits how many keys a session may ask for.
+        let next: Vec<_> = self.queue.upcoming(6).into_iter().map(|u| u.track)
+            .filter(|t| t.narration.is_none() && t.duration_ms <= 10 * 60 * 1000)
+            .take(3)
+            .collect();
+        for track in next {
+            self.prefetch_uri(&track.uri)
         }
-        self.prefetch_uri(&next.uri);
     }
 
     fn publish(&self) {
@@ -1864,6 +1876,9 @@ impl Engine {
                 );
             }
         }
+        if self.state.speed() != 1. {
+            player.set_speed(self.state.speed());
+        }
         if let Some(ms) = self.pending_seek.take() {
             let target = ms.min(duration_ms);
             let _ = player.seek_ms(target);
@@ -2069,6 +2084,12 @@ impl Engine {
             }
             PlayerCommand::SetVolume(v) => {
                 self.state.volume = v.clamp(0.0, 1.5);
+                self.publish();
+            }
+            PlayerCommand::SetEpisodeSpeed(speed) => {
+                if speed.is_finite() {
+                    self.state.episode_speed = speed.clamp(*EPISODE_SPEEDS.start(), *EPISODE_SPEEDS.end());
+                }
                 self.publish();
             }
             PlayerCommand::SetEqualizer { enabled, gains } => {
@@ -2336,6 +2357,12 @@ impl Engine {
                             player.set_volume(self.state.volume);
                         }
                         self.publish();
+                    }
+                    cmd @ PlayerCommand::SetEpisodeSpeed(_) => {
+                        self.apply_meta_command(cmd);
+                        if let Some(player) = self.player.as_ref() {
+                            player.set_speed(self.state.speed());
+                        }
                     }
                     PlayerCommand::SetAbRepeat { generation, action } => {
                         if generation == self.state.playback_generation && self.state.ab_repeat_available {

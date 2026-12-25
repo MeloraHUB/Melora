@@ -14,6 +14,10 @@ use std::{
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CustomTheme {
+    /// Start and end color of a built-in theme, for sliders.
+    pub gradient: Option<(Color, Color)>,
+    /// Shapes on the page of a seasonal theme.
+    pub motif: Option<&'static [Icon]>,
     pub bg_top: Option<Color>,
     pub bg_bottom: Option<Color>,
     pub bg_glow: Option<Color>,
@@ -52,10 +56,57 @@ pub struct CustomTheme {
     pub blur: Option<f32>,
 }
 
-impl CustomTheme {
-    pub fn has_custom_bg(&self) -> bool {
-        self.bg_top.is_some() || self.bg_bottom.is_some()
+/// User-chosen colors for common interface elements, stored as `0xRRGGBB`.
+/// Unset fields keep the current version's default color.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ThemeColors {
+    pub accent: Option<u32>,
+    pub text: Option<u32>,
+    pub muted: Option<u32>,
+    pub icons: Option<u32>,
+    pub background: Option<u32>,
+    pub panels: Option<u32>,
+    pub buttons: Option<u32>,
+    pub button_text: Option<u32>,
+    pub active_buttons: Option<u32>,
+    pub active_button_text: Option<u32>,
+    pub play_button: Option<u32>,
+    pub play_icon: Option<u32>,
+}
+
+impl ThemeColors {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
     }
+
+    pub fn to_theme(self) -> CustomTheme {
+        let c = |v: Option<u32>| v.map(Color::hex);
+        CustomTheme {
+            accent: c(self.accent),
+            text: c(self.text),
+            muted: c(self.muted),
+            icon_color: c(self.icons),
+            bg_top: c(self.background),
+            bg_bottom: c(self.background),
+            surface_bg: c(self.panels),
+            surface_bg_bottom: c(self.panels),
+            button_bg: c(self.buttons),
+            button_bg_bottom: c(self.buttons),
+            button_hover_bg: self.buttons.map(|v| Color::hex(v).lerp(Color::WHITE, 0.16)),
+            button_color: c(self.button_text),
+            button_active_bg: c(self.active_buttons),
+            button_active_bg_bottom: c(self.active_buttons),
+            button_active_color: c(self.active_button_text),
+            play_bg: c(self.play_button),
+            play_bg_bottom: c(self.play_button),
+            play_color: c(self.play_icon),
+            ..Default::default()
+        }
+    }
+}
+
+impl CustomTheme {
     /// Colors of the Spotify desktop app.
     fn spotify() -> Self {
         let gray = |hex| Some(Color::hex(hex));
@@ -82,16 +133,52 @@ impl CustomTheme {
             ..Default::default()
         }
     }
-    /// These colors, and those of `base` where there are none.
-    fn over(self, base: Self) -> Self {
-        macro_rules! merge {
-            ($($field:ident)*) => { Self { $($field: self.$field.or(base.$field)),* } };
+    pub fn has_custom_bg(&self) -> bool {
+        self.bg_top.is_some() || self.bg_bottom.is_some()
+    }
+
+    /// Fills unset values from `base`. An own accent also replaces the
+    /// gradient of the base theme.
+    pub fn or(self, base: Self) -> Self {
+        Self {
+            gradient: self
+                .gradient
+                .or(base.gradient.filter(|_| self.accent.is_none())),
+            motif: self
+                .motif
+                .or(base.motif.filter(|_| !self.has_custom_bg())),
+            bg_top: self.bg_top.or(base.bg_top),
+            bg_bottom: self.bg_bottom.or(base.bg_bottom),
+            bg_glow: self.bg_glow.or(base.bg_glow),
+            wallpaper_opacity: self.wallpaper_opacity.or(base.wallpaper_opacity),
+            bg_overlay_opacity: self.bg_overlay_opacity.or(base.bg_overlay_opacity),
+            accent: self.accent.or(base.accent),
+            text: self.text.or(base.text),
+            muted: self.muted.or(base.muted),
+            faint: self.faint.or(base.faint),
+            ink: self.ink.or(base.ink),
+            button_bg: self.button_bg.or(base.button_bg),
+            button_bg_bottom: self.button_bg_bottom.or(base.button_bg_bottom),
+            button_hover_bg: self.button_hover_bg.or(base.button_hover_bg),
+            button_color: self.button_color.or(base.button_color),
+            button_border: self.button_border.or(base.button_border),
+            button_opacity: self.button_opacity.or(base.button_opacity),
+            button_active_bg: self.button_active_bg.or(base.button_active_bg),
+            button_active_bg_bottom: self.button_active_bg_bottom.or(base.button_active_bg_bottom),
+            button_active_color: self.button_active_color.or(base.button_active_color),
+            play_bg: self.play_bg.or(base.play_bg),
+            play_bg_bottom: self.play_bg_bottom.or(base.play_bg_bottom),
+            play_color: self.play_color.or(base.play_color),
+            icon_color: self.icon_color.or(base.icon_color),
+            icon_hover_bg: self.icon_hover_bg.or(base.icon_hover_bg),
+            surface_bg: self.surface_bg.or(base.surface_bg),
+            surface_bg_bottom: self.surface_bg_bottom.or(base.surface_bg_bottom),
+            surface_border: self.surface_border.or(base.surface_border),
+            surface_opacity: self.surface_opacity.or(base.surface_opacity),
+            glass_tint: self.glass_tint.or(base.glass_tint),
+            glass_opacity: self.glass_opacity.or(base.glass_opacity),
+            blur: self.blur.or(base.blur),
         }
-        merge!(bg_top bg_bottom bg_glow wallpaper_opacity bg_overlay_opacity accent text muted faint ink
-            button_bg button_bg_bottom button_hover_bg button_color button_border button_opacity
-            button_active_bg button_active_bg_bottom button_active_color play_bg play_bg_bottom play_color
-            icon_color icon_hover_bg surface_bg surface_bg_bottom surface_border surface_opacity
-            glass_tint glass_opacity blur)
     }
 }
 
@@ -99,6 +186,7 @@ thread_local! {
     static ACTIVE_THEME: RefCell<CustomTheme> = RefCell::new(CustomTheme::default());
     /// What the listener's own file says, without the colors of the version below it.
     static OWN: Cell<CustomTheme> = Cell::new(CustomTheme::default());
+    static COLORS: RefCell<ThemeColors> = RefCell::new(ThemeColors::default());
     static SKIN: Cell<Skin> = const { Cell::new(Skin::Glass) };
 }
 
@@ -106,10 +194,36 @@ pub fn active() -> CustomTheme {
     ACTIVE_THEME.with(|cell| *cell.borrow())
 }
 
+fn refresh_active() {
+    let css = OWN.get();
+    let palette = COLORS.with(|cell| cell.borrow().to_theme());
+    let base = if spotify() {
+        CustomTheme::spotify()
+    } else {
+        CustomTheme::default()
+    };
+    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = palette.or(css).or(base));
+}
+
+/// The active skin and custom CSS without the element-color overrides, for
+/// showing the fallback color in the color settings.
+pub fn base_active() -> CustomTheme {
+    let base = if spotify() {
+        CustomTheme::spotify()
+    } else {
+        CustomTheme::default()
+    };
+    OWN.get().or(base)
+}
+
 pub fn set_active(theme: CustomTheme) {
     OWN.set(theme);
-    let theme = if spotify() { theme.over(CustomTheme::spotify()) } else { theme };
-    ACTIVE_THEME.with(|cell| *cell.borrow_mut() = theme);
+    refresh_active();
+}
+
+pub fn set_colors(colors: ThemeColors) {
+    COLORS.with(|cell| *cell.borrow_mut() = colors);
+    refresh_active();
 }
 
 /// Whether the Spotify version of the interface is drawn.
@@ -119,7 +233,7 @@ pub fn spotify() -> bool {
 
 pub fn set_skin(skin: Skin) {
     if SKIN.replace(skin) != skin {
-        set_active(OWN.get())
+        refresh_active()
     }
 }
 
@@ -1522,5 +1636,43 @@ mod tests {
 
         drop(watcher);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn element_colors_override_skin_and_css_until_reset() {
+        let _active = ACTIVE_THEME_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let skin = SKIN.get();
+        set_skin(Skin::Glass);
+        set_active(CustomTheme::default());
+        set_colors(ThemeColors {
+            accent: Some(0x112233),
+            background: Some(0x101010),
+            buttons: Some(0x203040),
+            ..Default::default()
+        });
+        assert_eq!(active().accent, Some(Color::hex(0x112233)));
+        assert_eq!(active().bg_top, Some(Color::hex(0x101010)));
+        assert_eq!(active().bg_bottom, Some(Color::hex(0x101010)));
+        assert_eq!(active().button_bg, Some(Color::hex(0x203040)));
+        assert_eq!(active().button_bg_bottom, Some(Color::hex(0x203040)));
+        assert!(active().button_hover_bg.is_some());
+
+        set_active(CustomTheme {
+            accent: Some(Color::hex(0xabcdef)),
+            text: Some(Color::hex(0xeeeeee)),
+            ..Default::default()
+        });
+        assert_eq!(active().accent, Some(Color::hex(0x112233)));
+        assert_eq!(active().text, Some(Color::hex(0xeeeeee)));
+
+        set_colors(ThemeColors::default());
+        assert_eq!(active().accent, Some(Color::hex(0xabcdef)));
+        assert_eq!(active().button_bg, None);
+        assert_eq!(active().bg_top, None);
+
+        set_active(CustomTheme::default());
+        set_skin(skin);
     }
 }

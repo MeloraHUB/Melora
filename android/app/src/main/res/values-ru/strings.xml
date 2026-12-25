@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Melora</string>
+    <string name="playback">Воспроизведение</string>
+    <string name="previous">Назад</string>
+    <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
+    <string name="next">Далее</string>
+    <string name="update_checking">Проверяем обновления…</string>
+    <string name="update_up_to_date">Установлена последняя версия Melora</string>
+    <string name="update_downloading">Загружаем обновление Melora…</string>
+    <string name="update_allow_install">Разрешите Melora устанавливать обновления в настройках Android, затем снова нажмите «Проверить обновления».</string>
+    <string name="update_ready">Обновление проверено. Android предложит его установить.</string>
+    <string name="update_error">Не удалось проверить или подготовить обновление: %1$s</string>
+    <string name="update_install_error">Не удалось установить обновление: %1$s</string>
+    <string name="update_installed">Обновление Melora установлено.</string>
+</resources>

@@ -11,6 +11,7 @@ pub enum Route {
     Library(String),
     Item(String, u64),
     Recents(u64),
+    Downloads,
     Files,
     Settings,
     Profile,
@@ -32,6 +33,7 @@ impl Route {
     pub fn uri(&self) -> &str {
         match self {
             Self::Item(u, _) | Self::Library(u) => u,
+            Self::Downloads => "rustify:downloads",
             Self::Files => LOCAL,
             _ => "",
         }
@@ -321,42 +323,13 @@ pub enum CloseBehavior {
     MinimizeToTray,
     Quit,
 }
-/// How the library column shows what is saved.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum LibraryView {
-    CompactList,
+/// What moves behind the app. Canvas falls back to the gradient.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Backdrop {
+    Cover,
+    Gradient,
     #[default]
-    List,
-    CompactGrid,
-    Grid,
-}
-impl LibraryView {
-    pub const ALL: [(Self, &'static str, Icon); 4] = [
-        (Self::CompactList, "Compact list", Icon::ListCompact),
-        (Self::List, "Default list", Icon::List),
-        (Self::CompactGrid, "Compact grid", Icon::GridSmall),
-        (Self::Grid, "Default grid", Icon::Grid),
-    ];
-}
-/// Order of the library. Pinned entries stay on top in all of them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum LibrarySort {
-    #[default]
-    Recents,
-    Added,
-    Name,
-    Creator,
-}
-impl LibrarySort {
-    pub const ALL: [(Self, &'static str); 4] = [(Self::Recents, "Recents"), (Self::Added, "Recently added"), (Self::Name, "Alphabetical"), (Self::Creator, "Creator")];
-}
-/// Sizes of the interface, the same steps as in Spotify. The usual one is in the middle.
-const ZOOM: [f32; 7] = [0.7, 0.8, 0.9, 1., 1.1, 1.2, 1.3];
-/// Steps there are in either direction.
-pub const ZOOM_STEPS: i8 = 3;
-/// The factor `steps` away from the usual size.
-pub fn zoom(steps: i8) -> f32 {
-    ZOOM[(ZOOM_STEPS + steps.clamp(-ZOOM_STEPS, ZOOM_STEPS)) as usize]
+    Canvas,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -471,6 +444,87 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
     });
     order
 }
+/// Lower case without accents, and with plain letters for those of another style, so "beyonce"
+/// finds Beyoncé and "make" finds 𝗠𝗔𝗞𝗘, ＭＡＫＥ and ᴍᴀᴋᴇ.
+pub fn plain_text(s: &str) -> String {
+    const SMALL_CAPITALS: &str = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡ";
+    icu_normalizer::DecomposingNormalizerBorrowed::new_nfkd()
+        .normalize_iter(s.chars())
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
+        .flat_map(char::to_lowercase)
+        .map(|c| match SMALL_CAPITALS.chars().position(|s| s == c) {
+            Some(n) => (b'a' + n as u8) as char,
+            None if c == '’' => '\'',
+            None => c,
+        })
+        .collect()
+}
+/// Whether every word of `q`, a [`plain_text`], is in the title, the artists or the album. Signs
+/// and spaces may be left out: "death" finds D>E>A>T>H and D E A T H, and "asap" finds A$AP.
+pub fn track_matches(t: &Track, q: &str) -> bool {
+    let album = t.album.as_ref().map_or("", |a| a.name.as_str());
+    let text = plain_text(&format!("{}\n{}\n{album}", t.title, t.artist_names));
+    let bare = |s: &str| s.replace('$', "s").chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).collect::<String>();
+    let letters = bare(&text);
+    // From the start of a word on, or "dea" would find "Made a".
+    let spaced = |w: &str| {
+        letters.lines().any(|line| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            (0..words.len()).any(|i| {
+                let mut rest = words[i..].iter().flat_map(|s| s.chars());
+                w.chars().all(|c| rest.next() == Some(c))
+            })
+        })
+    };
+    q.split_whitespace().all(|word| {
+        let w = bare(word);
+        text.contains(word) || !w.is_empty() && (letters.contains(&w) || spaced(&w))
+    })
+}
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct AccountSearchHistory {
+    pub local: Vec<RecentItem>,
+    pub hidden: Vec<String>,
+}
+
+/// How the library column shows what is saved.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum LibraryView {
+    CompactList,
+    #[default]
+    List,
+    CompactGrid,
+    Grid,
+}
+impl LibraryView {
+    pub const ALL: [(Self, &'static str, Icon); 4] = [
+        (Self::CompactList, "Compact list", Icon::ListCompact),
+        (Self::List, "Default list", Icon::List),
+        (Self::CompactGrid, "Compact grid", Icon::GridSmall),
+        (Self::Grid, "Default grid", Icon::Grid),
+    ];
+}
+/// Order of the library. Pinned entries stay on top in all of them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum LibrarySort {
+    #[default]
+    Recents,
+    Added,
+    Name,
+    Creator,
+}
+impl LibrarySort {
+    pub const ALL: [(Self, &'static str); 4] = [(Self::Recents, "Recents"), (Self::Added, "Recently added"), (Self::Name, "Alphabetical"), (Self::Creator, "Creator")];
+}
+/// Sizes of the interface, the same steps as in Spotify. The usual one is in the middle.
+const ZOOM: [f32; 7] = [0.7, 0.8, 0.9, 1., 1.1, 1.2, 1.3];
+/// Steps there are in either direction.
+pub const ZOOM_STEPS: i8 = 3;
+/// The factor `steps` away from the usual size.
+pub fn zoom(steps: i8) -> f32 {
+    ZOOM[(ZOOM_STEPS + steps.clamp(-ZOOM_STEPS, ZOOM_STEPS)) as usize]
+}
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
@@ -498,6 +552,7 @@ pub struct Extras {
     pub fps_limit: FpsLimit,
     pub close_behavior: CloseBehavior,
     pub plain: bool,
+    pub backdrop: Backdrop,
     pub output: Option<String>,
     pub audio_quality: AudioQuality,
     pub download_quality: AudioQuality,
@@ -507,12 +562,22 @@ pub struct Extras {
     #[serde(default)]
     pub language: Option<Language>,
     pub no_keys: bool,
-    /// Shortcuts that work in other windows too.
-    #[serde(default)]
+    /// Allow the global Ctrl+Alt+Shift media shortcut listener.
     pub hotkeys: bool,
+    /// Songs keep their own loudness.
+    pub uneven: bool,
     pub no_connect: bool,
     pub custom_css: bool,
+    /// Element color overrides shared by both interface versions.
+    #[serde(default)]
+    pub colors: crate::css::ThemeColors,
+    /// Id of a built-in color theme, see `themes::THEMES`.
+    pub theme: Option<String>,
+    /// Id of an app icon color, see `icons::ICONS`.
+    pub app_icon: Option<String>,
     pub skip_dj_speech: bool,
+    /// Of podcasts. `None` is the normal one.
+    pub episode_speed: Option<f32>,
     #[serde(default)]
     pub dj_access: Option<bool>,
     pub connect_id: String,
@@ -529,13 +594,16 @@ pub struct Extras {
     /// From before there were modes. [`Desk::new`] turns it into one.
     #[serde(skip_serializing)]
     pub no_sweep: bool,
-    /// Offline cache of search-history entities; listening history is separate.
-    #[serde(default)]
-    pub local_recent: Vec<RecentItem>,
-    #[serde(default)]
-    pub search_history_v2: bool,
-    #[serde(default)]
-    pub hidden_recent: Vec<String>,
+    /// Search history and removal markers belong to an exact account.
+    pub search_history_by_account: HashMap<String, AccountSearchHistory>,
+    // Preserve ownerless legacy records on disk for rollback, but never use
+    // them in a signed-in account's search history or remote removal list.
+    #[serde(default, rename = "local_recent", skip_serializing_if = "Vec::is_empty")]
+    pub legacy_local_recent: Vec<RecentItem>,
+    #[serde(default, rename = "hidden_recent", skip_serializing_if = "Vec::is_empty")]
+    pub legacy_hidden_recent: Vec<String>,
+    #[serde(default, rename = "search_history_v2", skip_serializing_if = "Option::is_none")]
+    pub legacy_search_history_v2: Option<bool>,
     #[serde(default)]
     pub blocked_artists: Vec<String>,
     pub eq_enabled: bool,
@@ -571,7 +639,36 @@ pub struct Extras {
     /// Folder track downloads are saved to. `None` means the system Downloads folder.
     #[serde(default)]
     pub download_dir: Option<String>,
+    /// Track URIs successfully exported to the download folder.
+    #[serde(default)]
+    pub downloaded_tracks: HashSet<String>,
+    /// Metadata and exported files for track downloads.
+    #[serde(default)]
+    pub exported_tracks: HashMap<String, ExportedTrack>,
 }
+
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ExportedTrack {
+    pub track: Track,
+    pub files: Vec<String>,
+}
+impl Extras {
+    pub fn search_history(&self, account: &str) -> Option<&AccountSearchHistory> {
+        if account.trim().is_empty() {
+            return None;
+        }
+        self.search_history_by_account.get(account)
+    }
+
+    pub fn search_history_mut(&mut self, account: &str) -> Option<&mut AccountSearchHistory> {
+        if account.trim().is_empty() {
+            return None;
+        }
+        Some(self.search_history_by_account.entry(account.to_owned()).or_default())
+    }
+}
+
 fn normal_size() -> usize {
     1
 }
@@ -633,6 +730,49 @@ impl Extras {
         self.history.truncate(10)
     }
 }
+#[derive(Default)]
+pub struct SearchHistoryScope {
+    owner: Option<String>,
+    generation: u64,
+    last_profile_serial: Option<u64>,
+}
+
+impl SearchHistoryScope {
+    pub fn owner(&self) -> Option<&str> {
+        self.owner.as_deref()
+    }
+
+    /// None means a stale profile response; Some means current (and whether
+    /// its owner changed). Callers must not rebind other account data on None.
+    pub fn observe_profile(&mut self, serial: u64, name: &str) -> Option<bool> {
+        if self.last_profile_serial.is_some_and(|last| serial <= last) {
+            return None;
+        }
+        self.last_profile_serial = Some(serial);
+        let owner = (!name.trim().is_empty()).then_some(name);
+        if self.owner() == owner {
+            return Some(false);
+        }
+        self.owner = owner.map(str::to_owned);
+        self.invalidate();
+        Some(true)
+    }
+
+    pub fn invalidate(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+    }
+
+    pub fn request(&mut self) -> Option<u64> {
+        self.owner.as_ref()?;
+        self.invalidate();
+        Some(self.generation)
+    }
+
+    pub fn accepts(&self, generation: u64) -> bool {
+        self.owner.is_some() && self.generation == generation
+    }
+}
+
 pub type Pages = HashMap<Route, Arc<Page>>;
 /// A horizontal shelf being dragged with the mouse.
 #[derive(Clone, Debug)]
@@ -713,6 +853,8 @@ pub struct View {
     pub library_typing: bool,
     pub library_focus: bool,
     pub library_query: String,
+    /// Text filtering the settings rows.
+    pub settings_query: String,
     /// The button that the menu of sort orders and views grows from.
     pub library_sort: Rect,
     /// The list that played last, and since when which ones did. Spotify learns that later.
@@ -754,10 +896,12 @@ pub struct View {
     pub side_pull: f32,
     /// 0 for the queue, 1 for what was played before.
     pub queue_tab: u8,
+    /// Recents tab shown inside the expanded player drawer.
+    pub history_tab: usize,
     pub queue_tab_at: f64,
     /// Credits of the song in the sidebar, once they are there.
     pub side_credits: (String, Option<TrackCredits>),
-    /// By song. `None` while they are worked out.
+    /// By text of the lyrics. `None` while they are worked out.
     pub readings: HashMap<String, Option<Arc<Vec<rustify_core::readings::LineReading>>>>,
     /// The song that went into the played ones last.
     pub played_last: String,
@@ -765,6 +909,10 @@ pub struct View {
     pub more: Rect,
     pub more_has_volume: bool,
     pub local_filter: String,
+    /// The playlist that is being searched, and for what.
+    pub list_search: Option<(String, String)>,
+    pub list_focus: bool,
+    pub list_typing: bool,
     pub pane: Pane,
     pub last_pane: Pane,
     pub expanded: bool,
@@ -780,7 +928,8 @@ pub struct View {
     pub right_targets: Vec<(Rect, menus::Menu)>,
     /// How many of them belong to the page, and so lie under the player.
     pub page_targets: usize,
-    pub create_add_track: Option<Track>,
+    pub create_add_tracks: Option<Arc<[Track]>>,
+    pub picked: library::Picked,
     pub sleep: Option<SleepTimer>,
     pub credits: Option<credits::Modal>,
     pub logout: bool,
@@ -790,6 +939,7 @@ pub struct View {
     /// Settings asked for it. `Rustify::update` has the window and the timings it needs.
     pub copy_debug_info: bool,
     pub cache_bytes: Option<u64>,
+    pub download_bytes: Option<u64>,
     pub scanning: bool,
     pub rescan: bool,
     pub error_serial: u64,
@@ -803,6 +953,7 @@ pub struct View {
     pub started: bool,
     pub outputs: Option<Vec<(String, String)>>,
     pub fullscreen: bool,
+    pub volume_popup_anchor: Option<Rect>,
     pub media_tried: bool,
     pub hotkeys_tried: bool,
     pub media_error: bool,
@@ -818,6 +969,7 @@ pub struct View {
     pub search_history_open: bool,
     pub search_rect: Rect,
     pub history_searches: Vec<RecentItem>,
+    pub history_scope: SearchHistoryScope,
     pub history_loading: bool,
     pub history_at: f64,
     /// Kind of results the search page is narrowed to.
@@ -1095,8 +1247,9 @@ pub fn sidebar_index(route: &Route) -> Option<usize> {
         Route::Search(_) => Some(0),
         Route::Home(_) => Some(1),
         Route::Recents(_) => Some(2),
-        Route::Files => Some(3),
-        Route::Library(_) => Some(4),
+        Route::Downloads => Some(3),
+        Route::Files => Some(4),
+        Route::Library(_) => Some(5),
         _ => None,
     }
 }
@@ -1151,6 +1304,28 @@ pub fn recent_item_from_track(t: &Track) -> RecentItem {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_playlist_search_ignores_accents_and_word_order() {
+        let t = Track { title: "Déjà Vu".into(), artist_names: "Beyoncé, JAY-Z".into(), ..Default::default() };
+        for q in ["deja", "beyonce deja", "vu jay-z", "DÉJÀ", ""] {
+            assert!(track_matches(&t, &plain_text(q)), "{q}");
+        }
+        assert!(!track_matches(&t, "deja adele"));
+        let t = Track { title: "D>E>A>T>H>M>E>T>A>L".into(), artist_names: "A$AP Rocky, JAY-Z".into(), ..Default::default() };
+        for q in ["dea", "deathmetal", "d>e>a", "asap", "a$ap", "jayz", "jay-z death"] {
+            assert!(track_matches(&t, q), "{q}");
+        }
+        for q in ["?", "zrocky", "dead"] {
+            assert!(!track_matches(&t, q), "{q}");
+        }
+        for title in ["M A K E  I T  T O  T H E  M O R N I N G", "Make It to the Morning", "𝗠𝗔𝗞𝗘 𝑰𝑻 𝓣𝓸 𝕿𝖍𝖊 𝙼𝙾𝚁𝙽𝙸𝙽𝙶", "Ｍ Ａ Ｋ Ｅ Ｉ Ｔ Ｔ Ｏ Ｔ Ｈ Ｅ Ｍ Ｏ Ｒ Ｎ Ｉ Ｎ Ｇ", "ᴍᴀᴋᴇ ɪᴛ ᴛᴏ ᴛʜᴇ ᴍᴏʀɴɪɴɢ"] {
+            let t = Track { title: title.into(), artist_names: "PARTYNEXTDOOR".into(), ..Default::default() };
+            for q in ["makeittothemorning", "make it to the morning", "MAKEITTOTHEMORNING", "Make It", "morning", "party next make"] {
+                assert!(track_matches(&t, &plain_text(q)), "{q} in {title}");
+            }
+            assert!(!track_matches(&t, "makemorning") && !track_matches(&t, "gparty"));
+        }
+    }
     #[test]
     fn a_place_stays_at_its_item_through_widths() {
         let list = Some((ListKind::Cards, 57.));
@@ -1254,6 +1429,17 @@ mod tests {
         assert_eq!(extras.artwork, ArtworkQuality::Default);
         assert_eq!(extras.language, None);
         assert!(!extras.custom_css);
+        assert_eq!(extras.theme, None);
+        assert_eq!(extras.app_icon, None);
+        let chosen = Extras {
+            theme: Some("lagoon".into()),
+            app_icon: Some("ruby".into()),
+            ..Default::default()
+        };
+        let saved: Extras =
+            serde_json::from_slice(&serde_json::to_vec(&chosen).unwrap()).unwrap();
+        assert_eq!(saved.theme.as_deref(), Some("lagoon"));
+        assert_eq!(saved.app_icon.as_deref(), Some("ruby"));
         assert_eq!(
             FpsLimit::Fps60.interval(),
             Some(std::time::Duration::from_micros(16_666))
@@ -1265,12 +1451,15 @@ mod tests {
         assert_eq!(FpsLimit::Adaptive.interval(), None);
     }
     #[test]
-    fn podcast_order_defaults_to_oldest_and_persists_per_show() {
-        let extras: Extras = serde_json::from_str(r#"{"show_sort":{"spotify:show:x":"newest"}}"#).unwrap();
-        assert_eq!(extras.show_sort.get("spotify:show:x"), Some(&EpisodeSort::Newest));
-        let None = extras.show_sort.get("spotify:show:other") else { panic!("unexpected order") };
-        assert_eq!(EpisodeSort::default(), EpisodeSort::Oldest);
-        assert_eq!(EpisodeSort::ALL.map(EpisodeSort::label), ["Oldest first", "Newest first"]);
+    fn backdrop_defaults_to_canvas_in_old_files() {
+        let old = r#"{"canvas":false,"plain":true,"eco":true,"history":[]}"#;
+        let mut extras: Extras = serde_json::from_str(old).unwrap();
+        assert_eq!(extras.backdrop, Backdrop::Canvas);
+        assert!(extras.plain && extras.eco && !extras.canvas);
+        extras.backdrop = Backdrop::Gradient;
+        let saved = serde_json::to_vec(&extras).unwrap();
+        let extras: Extras = serde_json::from_slice(&saved).unwrap();
+        assert_eq!(extras.backdrop, Backdrop::Gradient);
     }
     #[test]
     fn history() {

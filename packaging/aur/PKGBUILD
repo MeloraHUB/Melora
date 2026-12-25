@@ -1,6 +1,6 @@
 # Maintainer: Melora contributors
 pkgname=melora
-pkgver=0.0.1
+pkgver=0.0.2
 pkgrel=1
 pkgdesc="Independent Spotify client with Liquid Glass UI"
 arch=('x86_64')
@@ -19,7 +19,7 @@ build() {
 
 package() {
   cd "$srcdir/Melora-$pkgver"
-  install -Dm755 target/release/melora "$pkgdir/usr/bin/melora"
+  install -Dm755 target/release/Melora "$pkgdir/usr/bin/melora"
   install -Dm755 target/release/melora-cli "$pkgdir/usr/bin/melora-cli"
   install -Dm644 packaging/linux/io.github.melorahub.Melora.desktop \
     "$pkgdir/usr/share/applications/io.github.melorahub.Melora.desktop"

@@ -65,7 +65,7 @@ fn fitted(
     ui.layout_text(&short, &style)
 }
 
-fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
+fn draw_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
     if s.is_empty() || a.width() < 4.0 || !a.intersects(&ui.clip) {
         return;
     }
@@ -78,6 +78,11 @@ fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: 
     );
 }
 
+fn draw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color, at: f32) {
+    let translated = crate::i18n::tr(s);
+    draw_raw(ui, a, translated.as_ref(), size, weight, c, at);
+}
+
 pub fn text(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
     draw(ui, a, s, size, weight, c, 0.0);
 }
@@ -86,8 +91,31 @@ pub fn centered(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Col
     draw(ui, a, s, size, weight, c, 0.5);
 }
 
+/// Render Spotify metadata without looking it up in the UI translation catalog.
+pub fn text_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    draw_raw(ui, a, s, size, weight, c, 0.0);
+}
+
+pub fn centered_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    draw_raw(ui, a, s, size, weight, c, 0.5);
+}
+
 /// A tap target. Returns whether it was tapped and how far it is pressed, from 0 to 1.
 pub fn tap(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (bool, f32) {
+    let id = ui.make_id(key);
+    let r = ui.interact(id, a, Sense::Click);
+    ui.ctx.focusable(id);
+    if let Some(n) = ui.access(id, Role::Button, a) {
+        let translated = crate::i18n::tr(label);
+        n.label(translated.as_ref());
+    }
+    let down = ui.ctx.animate_bool(id.with("down"), r.held, Tuning::PRESS);
+    ui.focus_ring(id, a, 12.0);
+    (r.clicked(), down)
+}
+
+/// A tap target whose accessible label is Spotify/user metadata, not a UI resource key.
+pub fn tap_raw(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (bool, f32) {
     let id = ui.make_id(key);
     let r = ui.interact(id, a, Sense::Click);
     ui.ctx.focusable(id);
@@ -187,11 +215,22 @@ pub fn chip(ui: &mut Ui, key: impl Hash, a: Rect, label: &str, on: bool) -> bool
 
 /// A row of chips that starts at the margin. Returns the one tapped.
 pub fn chips(ui: &mut Ui, labels: &[&str], on: usize) -> Option<usize> {
-    let a = padded_row(ui, TOUCH);
+    // Wrap choices instead of letting the last ones disappear beyond a narrow phone.
+    // The row height is allocated once per line, so every chip remains a real hit target.
+    let width = (ui.available_width() - PAD * 2.0).max(1.0);
+    let mut a = padded_row(ui, TOUCH);
     let mut x = 0.0;
     let mut tapped = None;
     for (i, label) in labels.iter().enumerate() {
-        let w = ui.ctx.measure(label, 14.0, Weight::Semibold).x + 30.0;
+        // Measure the exact text that chip() draws. English source widths are
+        // too small for many Russian labels and cause visible clipping.
+        let visible_label = crate::i18n::tr(label);
+        let w = (ui.ctx.measure(&visible_label, 14.0, Weight::Semibold).x + 30.0).min(width);
+        if x > 0.0 && x + w > width {
+            ui.space(4.0);
+            a = padded_row(ui, TOUCH);
+            x = 0.0;
+        }
         if chip(ui, ("chips", i), sub(a, x, 0.0, w, TOUCH), label, i == on) {
             tapped = Some(i);
         }
@@ -242,7 +281,7 @@ pub fn clock(seconds: f32) -> String {
 }
 
 /// Wrapped text from the top of `a`, cut to as many lines as fit in it.
-pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+fn wrapped_inner(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
     if !a.intersects(&ui.clip) {
         return;
     }
@@ -258,4 +297,13 @@ pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Colo
     }
     let y = (a.center().y - l.size.y * 0.5).round();
     ui.painter().text(vec2(a.min.x.round(), y), &l, c);
+}
+
+pub fn wrapped(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    let translated = crate::i18n::tr(s);
+    wrapped_inner(ui, a, translated.as_ref(), size, weight, c);
+}
+
+pub fn wrapped_raw(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color) {
+    wrapped_inner(ui, a, s, size, weight, c);
 }

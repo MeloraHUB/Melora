@@ -41,9 +41,9 @@ fn main() {
     }
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir");
     let icon = std::path::Path::new(&manifest)
-        .join("../../assets/rustify.ico")
+        .join("../../assets/melora.ico")
         .canonicalize()
-        .expect("assets/rustify.ico");
+        .expect("assets/melora.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
 
     let mut res = winresource::WindowsResource::new();
@@ -54,7 +54,7 @@ fn main() {
     res.set("OriginalFilename", "melora.exe");
     res.set("InternalName", "Melora");
     res.set("CompanyName", "Melora");
-    res.set("LegalCopyright", "Copyright (c) 2026 Rustify contributors");
+    res.set("LegalCopyright", "Copyright (c) 2026 Melora contributors");
     res.set("Comments", "Melora - independent Spotify client");
     res.compile().expect("compile Windows resources");
 }

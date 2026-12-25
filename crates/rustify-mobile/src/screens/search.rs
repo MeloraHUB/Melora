@@ -178,7 +178,7 @@ impl Rustify {
                 );
             }
             let w = a.width() - x - 16.0;
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 10.0, w, 22.0),
                 &title,
@@ -187,7 +187,7 @@ impl Rustify {
                 WHITE,
             );
             let line = format!("{} \u{b7} {}", artist, clock(seconds));
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 33.0, w, 19.0),
                 &line,
@@ -268,7 +268,7 @@ impl Rustify {
             }
             let x = PAD + 74.0;
             let w = a.width() - x - 36.0;
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 15.0, w, 23.0),
                 &item.title,
@@ -288,7 +288,7 @@ impl Rustify {
             } else {
                 format!("{kind_label} \u{b7} {}", item.subtitle)
             };
-            text(
+            text_raw(
                 ui,
                 sub(a, x, 40.0, w, 20.0),
                 &subtitle,
@@ -329,7 +329,7 @@ impl Rustify {
                 w,
                 H,
             );
-            let (tapped, down) = tap(ui, ("browse", i), b, &card.title);
+            let (tapped, down) = tap_raw(ui, ("browse", i), b, &card.title);
             let color = Color::hex(card.color);
             let b = b.shrink(2.0 * down);
             ui.painter()
@@ -345,7 +345,7 @@ impl Rustify {
                     Color::WHITE,
                 );
             }
-            text(
+            text_raw(
                 ui,
                 sub(b, 14.0, 10.0, b.width() - 24.0, 24.0),
                 &card.title,
