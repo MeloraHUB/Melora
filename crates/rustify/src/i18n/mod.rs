@@ -361,7 +361,7 @@ mod tests {
         let map = catalog(Language::Russian).expect("catalog");
         assert_eq!(
             map["Welcome to Melora"],
-            lookup(Language::Russian, "Welcome to Rustify").unwrap()
+            lookup(Language::Russian, "Welcome to Melora").unwrap()
         );
     }
 }
