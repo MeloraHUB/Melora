@@ -193,19 +193,26 @@ mod tests {
         std::fs::create_dir_all(&installed_dir)?;
         std::fs::create_dir_all(&portable_dir)?;
         let installed = installed_dir.join("Melora.exe");
-        let portable = portable_dir.join("Melora portable.exe");
+        let portable = portable_dir.join("Melora.exe");
+        std::fs::write(&installed, b"")?;
+        std::fs::write(&portable, b"")?;
 
         assert_eq!(read(&key, &installed)?, Mode::Off);
         write(&key, &installed, Mode::Normal)?;
         assert_eq!(read(&key, &installed)?, Mode::Normal);
+
+        // A portable copy replaces the single Run entry, but uninstalling the
+        // installed copy must not remove the portable copy's command.
         write(&key, &portable, Mode::Minimized)?;
-        write(&key, &installed, Mode::Off)?;
         assert_eq!(read(&key, &installed)?, Mode::Off);
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
+        write(&key, &installed, Mode::Off)?;
         assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            format!("\"{}\" --autostart-minimized", portable.display())
+            format!("\\"{}\\" --autostart-minimized", portable.display())
         );
+
         write(&key, &portable, Mode::Off)?;
         write(&key, &portable, Mode::Off)?;
         assert_eq!(read(&key, &portable)?, Mode::Off);
@@ -214,4 +221,4 @@ mod tests {
         std::fs::remove_dir_all(root)?;
         Ok(())
     }
-}
+}}
