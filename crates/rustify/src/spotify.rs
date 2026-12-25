@@ -305,6 +305,8 @@ impl Desk {
             });
             let mut x = w - 44.;
             self.me(ui, sub(a, x, 16., 32., 32.));
+            self.friends_button(ui, sub(a, x - 40., 14., 36., 36.));
+            x -= 40.;
             for (i, label, route) in [(Icon::Folder, "Local files", Route::Files), (Icon::Download, "Downloads", Route::Downloads), (Icon::Clock, "Recents", Route::Recents(0))] {
                 x -= 40.;
                 if icon(ui, label, sub(a, x, 14., 36., 36.), i, tr(label), self.route == route) {
@@ -426,7 +428,7 @@ impl Desk {
             x -= 134.;
             self.volume(ui, sub(a, x, 23., 128., 34.))
         }
-        for (i, label, pane) in [(Icon::Connect, "Devices", Pane::Connect), (Icon::MusicQueue, "Queue", Pane::Queue), (Icon::Lyrics, "Lyrics", Pane::Lyrics)] {
+        for (i, label, pane) in [(Icon::Connect, "Devices", Pane::Connect), (Icon::MusicQueue, "Queue", Pane::Queue), (Icon::Lyrics, "Lyrics", Pane::Lyrics), (Icon::People, "Listening activity", Pane::Friends)] {
             x -= 34.;
             if icon(ui, label, sub(a, x, 23., 34., 34.), i, tr(label), self.v.pane == pane) {
                 if self.editing_mix() {
