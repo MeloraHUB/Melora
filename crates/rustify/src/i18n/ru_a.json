@@ -100,8 +100,6 @@
  "Canvas in Now Playing": "Canvas в разделе «Сейчас играет»",
  "Can’t save the session. Check disk permissions.": "Не удаётся сохранить сеанс. Проверьте права доступа к диску.",
  "Car": "Автомобиль",
- "Warmth": "Теплота",
- "Gentle saturation for a fuller sound": "Мягкое насыщение для более полного звучания",
  "Cavernous reverb tail": "Пещерный хвост реверберации",
  "Changes saved": "Изменения сохранены",
  "Chapter": "Глава",
@@ -485,5 +483,6 @@
  "Episode / Chapter": "Эпизод / глава",
  "Version {version}  ·  {status}": "Версия {version}  ·  {status}",
  "Clear cache  ·  {size} MB": "Очистить кэш  ·  {size} МБ",
- "Source: {sources}": "Источник: {sources}"
+ "Source: {sources}": "Источник: {sources}",
+ "Enabled": "Включено"
 }
