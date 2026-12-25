@@ -40,6 +40,7 @@ for icon in "$ROOT"/packaging/linux/hicolor/*/apps/melora.png; do
     size="$(basename "$(dirname "$(dirname "$icon")")")"
     install -D -m 644 "$icon" "$COMMON/usr/share/icons/hicolor/$size/apps/melora.png"
 done
+install -m 644 "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$COMMON/usr/share/icons/hicolor/scalable/apps/melora.svg"
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.desktop" "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop"
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.metainfo.xml" "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml"
 install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/melora/README.md"
