@@ -1,11 +1,11 @@
 //! Songs in another key: all of them, or each by its own amount.
 
-use melora_core::catalog::Track;
+use rustify_core::catalog::Track;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The furthest a song can be moved, in semitones.
-pub const MAX_TRANSPOSE: i8 = melora_audio::MAX_SHIFT as i8;
+pub const MAX_TRANSPOSE: i8 = rustify_audio::MAX_SHIFT as i8;
 
 /// Semitones up or down. A song keeps its tempo.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -29,7 +29,7 @@ impl Transpose {
     }
     /// Only songs have a key, and nobody wants to hear a podcast higher.
     pub fn moves(uri: &str) -> bool {
-        uri.starts_with("spotify:track:") || melora_core::local_files::is_local_uri(uri)
+        uri.starts_with("spotify:track:") || rustify_core::local_files::is_local_uri(uri)
     }
     pub(crate) fn shift(&self, track: &Track) -> f32 {
         if Self::moves(&track.uri) && track.narration.is_none() { self.of(&track.uri) as f32 } else { 0. }
