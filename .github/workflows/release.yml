@@ -8,45 +8,72 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Что собрать"
-        type: choice
-        required: true
-        default: all
-        options:
-          - all
-          - windows
-          - linux
-          - macos
-          - flatpak
-          - snap
-          - android
 
 permissions:
   actions: read
   contents: write
 
 jobs:
+  prepare-release:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+      commit: ${{ steps.bump.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: bump
+        name: Automatically bump patch version and create release tag
+        run: |
+          set -euo pipefail
+          CURRENT="$(sed -n 's/^version = "\\([0-9]*\\.[0-9]*\\.[0-9]*\\)"$/\\1/p' Cargo.toml | head -1)"
+          test -n "$CURRENT" || { echo "::error::Cannot read workspace version"; exit 1; }
+          IFS=. read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          NEXT="$MAJOR.$MINOR.$((PATCH + 1))"
+          TAG="v$NEXT"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+          sed -i "0,/^version = \"$CURRENT\"$/s//version = \"$NEXT\"/" Cargo.toml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml
+          git commit -m "chore(release): bump version to $NEXT"
+          git tag -a "$TAG" -m "Melora $NEXT"
+          git push origin HEAD:main
+          git push origin "$TAG"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Prepared Melora $NEXT ($TAG)"
+
   version:
+    needs: prepare-release
+    if: ${{ always() && (github.event_name == 'push' || needs.prepare-release.result == 'success') }}
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.commit || github.sha }}
       - id: meta
         run: |
           VERSION=$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)
-          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then TAG="$GITHUB_REF_NAME"; else TAG="${{ needs.prepare-release.outputs.tag }}"; fi
           EXPECTED_TAG="v${VERSION}"
-          if [[ "$GITHUB_REF_TYPE" == "tag" && "$TAG" != "$EXPECTED_TAG" ]]; then
-            echo "::error::Release tag '$TAG' does not match Cargo.toml version '$VERSION' (expected '$EXPECTED_TAG'). Update Cargo.toml and release notes before tagging."
+          if [[ "$TAG" != "$EXPECTED_TAG" ]]; then
+            echo "::error::Release tag '$TAG' does not match Cargo.toml version '$VERSION' (expected '$EXPECTED_TAG')."
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$EXPECTED_TAG" >> "$GITHUB_OUTPUT"
-          echo "Building Melora $VERSION from $GITHUB_REF"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building Melora $VERSION from $GITHUB_SHA"
       - name: Preflight publishing credentials
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -55,25 +82,22 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          TARGET="${{ inputs.target || 'all' }}"
-          if [ "$TARGET" = "all" ] || [ "$TARGET" = "snap" ]; then
-            if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-              echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not configured; Snap Store publication will be skipped."
-            fi
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not configured; Snap Store publication will be skipped."
           fi
-          if [ "$TARGET" = "all" ] || [ "$TARGET" = "android" ]; then
-            test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
-            test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
-            test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
-            test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
-          fi
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_STORE_PASSWORD" || { echo "::error::Missing ANDROID_STORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
 
   windows:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'windows' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -87,13 +111,15 @@ jobs:
           path: dist/windows/*.exe
 
   macos:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'macos' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: macos-26-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -149,13 +175,15 @@ jobs:
             dist/macos/*.zip
 
   linux:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: ubuntu-24.04
     env:
       GLIBC_MIN: "2.39"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install build dependencies
@@ -182,7 +210,7 @@ jobs:
             dist/linux/Melora-*-linux-x86_64
 
   flatpak:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'flatpak' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -190,6 +218,8 @@ jobs:
       FLATPAK_RUNTIME: "26.08"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - name: Install flatpak-builder
         timeout-minutes: 12
         run: |
@@ -227,11 +257,13 @@ jobs:
           path: dist/linux/*.flatpak
 
   snap:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'snap' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - name: Note optional Snap Store publication
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -259,7 +291,7 @@ jobs:
           path: dist/linux/*.snap
 
   android:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'android' }}
+    if: ${{ always() && needs.version.result == 'success' }}
     needs: version
     runs-on: ubuntu-24.04
     steps:
@@ -308,16 +340,18 @@ jobs:
           chmod +x android/gradlew
           ./android/gradlew -p android --no-daemon assembleRelease bundleRelease
       - name: Verify upgrade compatibility with the current Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          OLD_APK="$RUNNER_TEMP/melora-0.0.1.apk"
+          OLD_APK_DIR="$RUNNER_TEMP/previous-release"
+          mkdir -p "$OLD_APK_DIR"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-android.apk' --dir "$OLD_APK_DIR"
+          OLD_APK="$(find "$OLD_APK_DIR" -name '*.apk' -print -quit)"
           NEW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
-          test -n "$NEW_APK"
-          curl --fail --location --retry 3 \
-            "https://github.com/MeloraHUB/Melora/releases/download/v0.0.1/app-release.apk" \
-            -o "$OLD_APK"
+          test -n "$OLD_APK" && test -n "$NEW_APK"
           old_package="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
           new_package="$("$TOOLS/aapt" dump badging "$NEW_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
           old_code="$("$TOOLS/aapt" dump badging "$OLD_APK" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
@@ -342,10 +376,12 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos, flatpak, snap, android]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.target == 'all') }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.android.result == 'success' && needs.flatpak.result == 'success' && needs.snap.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
