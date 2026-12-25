@@ -1,0 +1,26 @@
+name: Regenerate workspace lockfile
+on:
+  push:
+    branches:
+      - feature/melora-all-updates
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/melora-all-updates
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate and commit Cargo.lock
+        run: |
+          cargo metadata --format-version 1 >/dev/null
+          if ! git diff --quiet -- Cargo.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "chore: sync workspace Cargo.lock"
+            git push origin HEAD:feature/melora-all-updates
+          fi

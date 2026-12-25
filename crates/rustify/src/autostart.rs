@@ -139,26 +139,26 @@ mod tests {
 
     #[test]
     fn parses_and_formats_the_run_command() {
-        let value = r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#;
+        let value = r#""D:\Музыка и видео\Melora portable.exe" --autostart-minimized"#;
         let (path, arg) = parse(value).unwrap();
         assert_eq!(
             Path::new(path),
-            Path::new(r"D:\Музыка и видео\Rustify portable.exe")
+            Path::new(r"D:\Музыка и видео\Melora portable.exe")
         );
         assert_eq!(Mode::from_arg(Some(arg)), Mode::Minimized);
-        assert_eq!(parse(r"C:\Rustify.exe --autostart"), None);
-        assert_eq!(parse(r#""C:\Rustify.exe""#), None);
+        assert_eq!(parse(r"C:\Melora.exe --autostart"), None);
+        assert_eq!(parse(r#""C:\Melora.exe""#), None);
         assert_eq!(
-            command(Path::new(r"C:\Rustify.exe"), Mode::Off).unwrap(),
+            command(Path::new(r"C:\Melora.exe"), Mode::Off).unwrap(),
             None
         );
         assert_eq!(
-            command(Path::new(r"C:\Rustify\Rustify.exe"), Mode::Normal)
+            command(Path::new(r"C:\Melora\Melora.exe"), Mode::Normal)
                 .unwrap()
                 .as_deref(),
-            Some(r#""C:\Rustify\Rustify.exe" --autostart"#)
+            Some(r#""C:\Melora\Melora.exe" --autostart"#)
         );
-        let long = format!(r"C:\{}\Rustify.exe", "a".repeat(260));
+        let long = format!(r"C:\{}\Melora.exe", "a".repeat(260));
         assert!(command(Path::new(&long), Mode::Normal).is_err());
     }
 
@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(read(&key, installed)?, Mode::Minimized);
         write(&key, installed, Mode::Normal)?;
         let values = CURRENT_USER.open(&key)?;
-        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap());
+        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap().unwrap());
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();
@@ -186,9 +186,9 @@ mod tests {
 
     #[test]
     fn startup_round_trip() -> io::Result<()> {
-        let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
-        let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
-        let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
+        let key = format!(r"Software\MeloraTest-{}", uuid::Uuid::new_v4());
+        let installed = Path::new(r"C:\Program Files\Melora\Melora.exe");
+        let portable = Path::new(r"D:\Музыка и видео\Melora portable.exe");
         assert_eq!(read(&key, installed)?, Mode::Off);
         write(&key, installed, Mode::Normal)?;
         assert_eq!(read(&key, installed)?, Mode::Normal);
@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(read(&key, portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
+            r#""D:\Музыка и видео\Melora portable.exe" --autostart-minimized"#
         );
         write(&key, portable, Mode::Off)?;
         write(&key, portable, Mode::Off)?;

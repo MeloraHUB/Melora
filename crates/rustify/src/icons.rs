@@ -25,7 +25,7 @@ const fn icon(id: &'static str, name: &'static str, top: u32, bottom: u32) -> Ap
     }
 }
 
-/// The first one is built into the executable as well (`assets/rustify.ico`).
+/// The first one is built into the executable as well (`assets/melora.ico`).
 pub const ICONS: &[AppIcon] = &[
     icon("original", "Original", 0x4b249c, 0x6a43da),
     icon("lagoon", "Lagoon", 0x27a9cf, 0x5a62d6),
