@@ -204,6 +204,8 @@ pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
 mod tests {
     use super::*;
 
+    static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn supported_locale_detection_is_stable() {
         assert_eq!(language_for_locale("ru_RU.UTF-8"), Language::Russian);
@@ -214,6 +216,7 @@ mod tests {
 
     #[test]
     fn required_android_labels_and_errors_are_present_in_the_russian_catalog() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
         apply(Choice::Russian);
         for key in [
@@ -240,6 +243,7 @@ mod tests {
 
     #[test]
     fn catalog_translates_ui_but_leaves_metadata_alone() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
         apply(Choice::Russian);
         assert_eq!(tr("Settings"), "Настройки");
