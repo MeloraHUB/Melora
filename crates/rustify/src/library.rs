@@ -734,7 +734,9 @@ impl Desk {
                 self.visit(route)
             }
         }
-        y += 180.;
+        // Six navigation destinations occupy six 36-point slots. Keep the DJ
+        // button and saved-library covers below the final destination.
+        y += 36. * 6.;
         self.dj_button(sub(a, a.width() * 0.5 - 17., y + 2., 34., 34.));
         if self.dj_access == Some(true) {
             y += 40.
