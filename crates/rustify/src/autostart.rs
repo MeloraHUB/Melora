@@ -143,22 +143,22 @@ mod tests {
         let (path, arg) = parse(value).unwrap();
         assert_eq!(
             Path::new(path),
-            Path::new(r"D:\Музыка и видео\Rustify portable.exe")
+            Path::new(r"D:\Музыка и видео\Melora portable.exe")
         );
         assert_eq!(Mode::from_arg(Some(arg)), Mode::Minimized);
-        assert_eq!(parse(r"C:\Rustify.exe --autostart"), None);
-        assert_eq!(parse(r#""C:\Rustify.exe""#), None);
+        assert_eq!(parse(r"C:\Melora.exe --autostart"), None);
+        assert_eq!(parse(r#""C:\Melora.exe""#), None);
         assert_eq!(
-            command(Path::new(r"C:\Rustify.exe"), Mode::Off).unwrap(),
+            command(Path::new(r"C:\Melora.exe"), Mode::Off).unwrap(),
             None
         );
         assert_eq!(
-            command(Path::new(r"C:\Rustify\Rustify.exe"), Mode::Normal)
+            command(Path::new(r"C:\Rustify\Melora.exe"), Mode::Normal)
                 .unwrap()
                 .as_deref(),
-            Some(r#""C:\Rustify\Rustify.exe" --autostart"#)
+            Some(r#""C:\Rustify\Melora.exe" --autostart"#)
         );
-        let long = format!(r"C:\{}\Rustify.exe", "a".repeat(260));
+        let long = format!(r"C:\{}\Melora.exe", "a".repeat(260));
         assert!(command(Path::new(&long), Mode::Normal).is_err());
     }
 
@@ -203,7 +203,7 @@ mod tests {
         assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
+            format!("\"{}\" --autostart-minimized", portable.display())
         );
         write(&key, &portable, Mode::Off)?;
         write(&key, &portable, Mode::Off)?;
