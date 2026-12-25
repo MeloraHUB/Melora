@@ -100,7 +100,7 @@ fn write(key: &str, exe: &Path, mode: Mode) -> io::Result<()> {
     }
     // An installed copy and a portable copy may coexist. Remove only entries
     // that point to this executable, under both the current and legacy names.
-    let key_handle = match CURRENT_USER.options().write().open(key) {
+    let key_handle = match CURRENT_USER.options().read().write().open(key) {
         Ok(key) => key,
         Err(error) => {
             let error = io::Error::from(error);
