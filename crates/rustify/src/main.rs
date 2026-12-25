@@ -10,6 +10,7 @@ mod css;
 mod debug_info;
 mod dj;
 mod equalizer;
+mod friends;
 mod hotkeys;
 mod i18n;
 mod icons;
@@ -847,6 +848,7 @@ struct Desk {
     setup_child: Option<std::process::Child>,
     dj: dj::PanelState,
     dj_access: Option<bool>,
+    friends: friends::FriendsState,
     connect: connect::Receiver,
     media: Option<media::Media>,
     hotkeys: Option<hotkeys::Hotkeys>,

@@ -816,5 +816,13 @@
     "unsupported entity type": "Неподдерживаемый тип объекта",
     "12-band Pro equalizer": "12-полосный профессиональный эквалайзер",
     "Toggle Pro equalizer": "Переключить профессиональный эквалайзер",
-    "Updates": "Обновления"
+    "Updates": "Обновления",
+  "Listening activity": "Активность друзей",
+  "Listening activity isn't available": "Активность друзей недоступна",
+  "Spotify didn't let this account read what friends are playing.": "Spotify не разрешил этому аккаунту узнать, что слушают друзья.",
+  "Couldn't load listening activity": "Не удалось загрузить активность друзей",
+  "Check your connection and try again.": "Проверьте подключение и попробуйте ещё раз.",
+  "No listening activity": "Нет активности друзей",
+  "What the people you follow play on Spotify shows here.": "Здесь будет то, что слушают в Spotify люди, на которых вы подписаны.",
+  "now": "сейчас"
 }
