@@ -5,7 +5,6 @@ on:
     branches:
       - feature/melora-all-updates
     paths:
-      - "melora_icons_pack (1).zip"
       - ".github/workflows/install-brand-assets.yml"
 
 permissions:
@@ -22,23 +21,28 @@ jobs:
           ref: feature/melora-all-updates
           fetch-depth: 0
 
-      - name: Extract archive and commit untouched contents
+      - name: Recover original uploaded archive from Git object
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -euxo pipefail
-          ARCHIVE="melora_icons_pack (1).zip"
-          test -s "$ARCHIVE"
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/MeloraHUB/Melora/git/blobs/83867698f60c0c2428d2361bc2acd246d080cae6" \
+            -o /tmp/melora-icons.zip
+          file /tmp/melora-icons.zip
+          unzip -tq /tmp/melora-icons.zip
           mkdir -p assets/brand-source
-          unzip -oq "$ARCHIVE" -d assets/brand-source
+          unzip -oq /tmp/melora-icons.zip -d assets/brand-source
           COUNT="$(find assets/brand-source -type f | wc -l)"
-          echo "Extracted $COUNT files:"
+          echo "Recovered and extracted $COUNT original files"
           find assets/brand-source -type f -printf '%P (%s bytes)\n' | sort
-          test "$COUNT" -gt 0
+          test "$COUNT" -ge 30
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f assets/brand-source
-          rm "$ARCHIVE"
-          git add -u -- "$ARCHIVE"
-          git status --short
-          git commit -m "chore(branding): extract original Melora icon pack"
+          git commit -m "chore(branding): recover and extract original Melora icon pack"
           git push origin HEAD:feature/melora-all-updates
