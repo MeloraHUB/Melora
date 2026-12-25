@@ -296,6 +296,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -421,7 +423,7 @@ jobs:
           else
             gh release create "$TAG" release-final/* \
               --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
+              --target "$TAG" \
               --title "Melora ${VERSION}" \
               --notes-file RELEASE_NOTES.md
           fi
