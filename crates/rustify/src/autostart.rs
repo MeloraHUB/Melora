@@ -170,15 +170,15 @@ mod tests {
         let legacy = command(installed, Mode::Minimized)?.unwrap();
         CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, legacy.clone())?;
 
-        assert_eq!(read(&key, installed)?, Mode::Minimized);
-        write(&key, installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Minimized);
+        write(&key, &installed, Mode::Normal)?;
         let values = CURRENT_USER.open(&key)?;
-        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal)?.unwrap().unwrap());
+        assert_eq!(values.get_string(NAME)?, command(&installed, Mode::Normal)?.unwrap());
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();
         CURRENT_USER.create(&key)?.set_string(LEGACY_NAME, other.clone())?;
-        write(&key, installed, Mode::Off)?;
+        write(&key, &installed, Mode::Off)?;
         assert_eq!(CURRENT_USER.open(&key)?.get_string(LEGACY_NAME)?, other);
         CURRENT_USER.remove_tree(key)?;
         Ok(())
@@ -189,20 +189,20 @@ mod tests {
         let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
         let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
         let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        write(&key, installed, Mode::Normal)?;
-        assert_eq!(read(&key, installed)?, Mode::Normal);
-        write(&key, portable, Mode::Minimized)?;
-        write(&key, installed, Mode::Off)?;
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        assert_eq!(read(&key, portable)?, Mode::Minimized);
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        write(&key, &installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Normal);
+        write(&key, &portable, Mode::Minimized)?;
+        write(&key, &installed, Mode::Off)?;
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
             r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
         );
-        write(&key, portable, Mode::Off)?;
-        write(&key, portable, Mode::Off)?;
-        assert_eq!(read(&key, portable)?, Mode::Off);
+        write(&key, &portable, Mode::Off)?;
+        write(&key, &portable, Mode::Off)?;
+        assert_eq!(read(&key, &portable)?, Mode::Off);
         assert!(CURRENT_USER.open(&key)?.get_string(NAME).is_err());
         CURRENT_USER.remove_tree(key)?;
         Ok(())
