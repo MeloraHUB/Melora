@@ -254,7 +254,7 @@ pub fn default_css_path() -> PathBuf {
     user_data::data_dir().join("custom.css")
 }
 
-const TEMPLATE_CSS: &str = r#"/* Rustify Custom CSS — changes apply immediately (hot-reload)
+const TEMPLATE_CSS: &str = r#"/* Melora Custom CSS — changes apply immediately (hot-reload)
  *
  * Examples:
  *
