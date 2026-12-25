@@ -68,7 +68,7 @@ pub fn startup() -> Option<Result<(), String>> {
     }
     let existing = install::registered();
     if remove && !install::installed(&exe) {
-        return Some(Err(tr("Rustify is not installed here.").into()));
+        return Some(Err(tr("Melora is not installed here.").into()));
     }
     let dir = existing
         .as_deref()
@@ -85,9 +85,9 @@ pub fn startup() -> Option<Result<(), String>> {
     Some(run(
         Options {
             title: if remove {
-                tr("Uninstall Rustify")
+                tr("Uninstall Melora")
             } else {
-                tr("Rustify Setup")
+                tr("Melora Setup")
             }
             .into(),
             icon: Some(chrome::app_icon()),
@@ -162,12 +162,12 @@ impl Setup {
                     ctx.host_commands.push(HostCommand::Close);
                     return;
                 }
-                let player = Path::new(&self.dir).join("Rustify.exe");
+                let player = Path::new(&self.dir).join("Melora.exe");
                 if Command::new(player).current_dir(&self.dir).spawn().is_err() {
                     self.finishing = false;
                     self.existing = true;
                     self.error =
-                        tr("Installed. Couldn’t start Rustify. Try the Start menu.").into();
+                        tr("Installed. Couldn’t start Melora. Try the Start menu.").into();
                 } else {
                     ctx.host_commands.push(HostCommand::Close);
                 }
@@ -217,9 +217,9 @@ impl Setup {
                     let mut path = PathBuf::from(selected);
                     if path
                         .file_name()
-                        .is_none_or(|n| !n.eq_ignore_ascii_case("Rustify"))
+                        .is_none_or(|n| !n.eq_ignore_ascii_case("Melora"))
                     {
-                        path.push("Rustify");
+                        path.push("Melora");
                     }
                     self.dir = path.display().to_string();
                     self.error.clear();
@@ -242,16 +242,16 @@ impl Setup {
         let w = a.width();
         let busy = self.task.is_some() || self.finishing;
         let title = if self.remove {
-            tr("Uninstall Rustify?")
+            tr("Uninstall Melora?")
         } else if self.existing {
-            tr("Reinstall Rustify")
+            tr("Reinstall Melora")
         } else {
-            tr("Install Rustify")
+            tr("Install Melora")
         };
         let subtitle = if self.remove {
             tr("This removes the app and its shortcuts.").into()
         } else if self.existing {
-            tr("Reinstall closes any open Rustify window first.").into()
+            tr("Reinstall closes any open Melora window first.").into()
         } else {
             tf(
                 "For your Windows account  ·  {version}",
@@ -281,9 +281,9 @@ impl Setup {
         }
         if busy {
             let msg = if self.remove {
-                tr("Removing Rustify…")
+                tr("Removing Melora…")
             } else {
-                tr("Installing Rustify…")
+                tr("Installing Melora…")
             };
             center(
                 ui,
@@ -390,7 +390,7 @@ fn setup_screens() {
         }
     };
     let mut app = Setup {
-        dir: r"C:\Users\Listener\AppData\Local\Programs\Rustify".into(),
+        dir: r"C:\Users\Listener\AppData\Local\Programs\Melora".into(),
         desktop: true,
         drives: drives::Picker::preview(),
         ..Default::default()
@@ -416,17 +416,17 @@ fn setup_screens() {
         host.step(app, 0.04, &[E::PointerUp]);
         host.settle(app, 0.35);
     };
-    app.dir = r"C:\Programs\Rustify".into();
+    app.dir = r"C:\Programs\Melora".into();
     click(&mut host, &mut app, 469., 333.);
     save(&host, "drives.png");
     click(&mut host, &mut app, 411., 332.);
-    assert_eq!(app.dir, r"D:\Programs\Rustify");
+    assert_eq!(app.dir, r"D:\Programs\Melora");
     save(&host, "drive-selected.png");
     click(&mut host, &mut app, 469., 333.);
     host.step(&mut app, 0.04, &[E::Key(Key::Down)]);
     host.step(&mut app, 0.04, &[E::Key(Key::Enter)]);
     host.settle(&mut app, 0.35);
-    assert_eq!(app.dir, r"E:\Programs\Rustify");
+    assert_eq!(app.dir, r"E:\Programs\Melora");
     click(&mut host, &mut app, 469., 333.);
     click(&mut host, &mut app, 52., 420.);
     assert!(!app.drives.is_open());
@@ -449,7 +449,7 @@ fn setup_screens() {
     host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
     host.settle(&mut app, 0.35);
     assert!(!app.drives.is_open());
-    assert_eq!(app.dir, r"E:\Programs\Rustify");
+    assert_eq!(app.dir, r"E:\Programs\Melora");
     host.ctx.theme.reduce_motion = false;
     host.step(&mut app, 0.04, &[E::PointerMoved(vec2(82., 331.))]);
     host.step(&mut app, 0.04, &[E::PointerDown]);
