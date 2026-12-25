@@ -9,6 +9,7 @@ members = [
     "crates/rustify-cli",
     "crates/rustify",
     "crates/rustify-mobile",
+    "crates/melora-together",
 ]
 
 [workspace.package]

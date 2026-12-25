@@ -1,0 +1,12 @@
+[package]
+name = "melora-together"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Platform-independent room protocol and synchronization state for Melora Together"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
