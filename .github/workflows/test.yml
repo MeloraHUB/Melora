@@ -38,7 +38,7 @@ jobs:
             name: Linux
           - os: windows-latest
             name: Windows
-          - os: macos-15-intel
+          - os: macos-26-intel
             name: macOS
     runs-on: ${{ matrix.os }}
     env:
@@ -134,7 +134,7 @@ jobs:
   test-macos:
     name: macOS
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'macos' }}
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
