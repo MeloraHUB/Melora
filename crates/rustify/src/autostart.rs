@@ -194,6 +194,8 @@ mod tests {
         std::fs::create_dir_all(&portable_dir)?;
         let installed = installed_dir.join("Melora.exe");
         let portable = portable_dir.join("Melora portable.exe");
+        std::fs::write(&installed, b"")?;
+        std::fs::write(&portable, b"")?;
 
         assert_eq!(read(&key, &installed)?, Mode::Off);
         write(&key, &installed, Mode::Normal)?;
