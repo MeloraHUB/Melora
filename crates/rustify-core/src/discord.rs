@@ -851,7 +851,7 @@ mod tests {
         assert!(json["assets"].get("large_text").is_none());
         assert_eq!(
             json["buttons"],
-            json!([{"label": "GitHub", "url": "https://github.com/Davidonchik/rustify"}])
+            json!([{"label": "GitHub", "url": "https://github.com/MeloraHUB/Melora"}])
         );
         assert_eq!(
             json["details_url"],

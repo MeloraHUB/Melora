@@ -8,6 +8,30 @@ pub struct MenuExit {
     confirmed: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum AddState { Checking(u64), Duplicate, Unknown }
+
+enum AddAction { Checked(u64, Option<bool>), Confirm, Cancel }
+
+fn playlist_action(menu: &mut Option<Menu>, action: AddAction) -> Option<Change> {
+    let Some(ConfirmAdd(_, _, state)) = menu else { return None };
+    match action {
+        AddAction::Checked(id, result) => {
+            if *state != AddState::Checking(id) { return None; }
+            match result {
+                Some(false) => (),
+                Some(true) => { *state = AddState::Duplicate; return None; }
+                None => { *state = AddState::Unknown; return None; }
+            }
+        }
+        AddAction::Confirm if matches!(state, AddState::Checking(_)) => return None,
+        AddAction::Confirm => (),
+        AddAction::Cancel => { *menu = None; return None; }
+    }
+    let ConfirmAdd(item, track, _) = menu.take()? else { return None };
+    Some(Change::Add(item.uri, vec![*track]))
+}
+
 #[derive(Clone)]
 pub enum Menu {
     Create,
@@ -18,6 +42,7 @@ pub enum Menu {
         folder: bool,
     },
     Delete(String, String),
+    ConfirmAdd(LibraryItem, Box<Track>, AddState),
     Logout,
     Clear,
     Song(Box<Track>, Option<(String, String)>),
@@ -80,6 +105,7 @@ impl Menu {
             Create => "create".into(),
             Edit { uri, folder, .. } => format!("edit:{uri}:{folder}"),
             Delete(u, _) => format!("delete:{u}"),
+            ConfirmAdd(item, track, _) => format!("confirm-add:{}:{}", item.uri, track.uri),
             Move(u) => format!("move:{u}"),
             Logout => "logout".into(),
             Clear => "clear".into(),
@@ -899,7 +925,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
     }
 
     fn menu_dims(&self, ctx: &Context, m: &Menu, entries: &[Entry]) -> (f32, f32, f32) {
-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | ProfileEdit { .. });
+        let dialog = matches!(m, Edit { .. } | Delete(..) | ConfirmAdd(..) | Clear | ProfileEdit { .. });
         let w = if matches!(m, ProfileEdit { .. }) {
             448.
         } else if dialog {
@@ -919,7 +945,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
             Edit { uri, folder, .. } if !uri.is_empty() && !*folder => 300.,
             Edit { .. } => 200.,
             ProfileEdit { .. } => 330.,
-            Delete(..) | Clear => 206.,
+            Delete(..) | ConfirmAdd(..) | Clear => 206.,
             _ => (content + pad * 2. + 2.).clamp(62., (ctx.screen.height() - 24.).max(62.)),
         };
         (w, h, pad)
@@ -1017,6 +1043,18 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
         }
     }
 
+    pub fn finish_playlist_check(&mut self, ctx: &mut Context, id: u64, found: Option<bool>) {
+        if self.v.menu_exit.is_some() { return; }
+        let menu = self.v.menu.clone();
+        if let Some(change) = playlist_action(&mut self.v.menu, AddAction::Checked(id, found)) {
+            if let Some(menu) = menu {
+                self.dismiss_menu(ctx, menu, false);
+            }
+            self.change(ctx, change);
+        }
+        ctx.request_repaint();
+    }
+
     pub fn menu(&mut self, ctx: &mut Context) {
         let Some(mut m) = self.v.menu.take() else {
             return;
@@ -1032,7 +1070,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
                 .find(|(rect, _)| rect.contains(pointer))
                 .map(|(_, menu)| menu.clone());
             let (w, h, _) = self.menu_dims(ctx, &m, &entries);
-            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Logout | ProfileEdit { .. }) {
+            let area = if matches!(m, Edit { .. } | Delete(..) | ConfirmAdd(..) | Clear | Logout | ProfileEdit { .. }) {
                 Rect::from_center_size(ctx.screen.center(), vec2(w, h))
             } else {
                 Rect::from_min_size(self.v.menu_pos, vec2(w, h))
@@ -1111,7 +1149,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
             ctx.set_focus(None);
             ctx.request_repaint();
         }
-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | ProfileEdit { .. });
+        let dialog = matches!(m, Edit { .. } | Delete(..) | ConfirmAdd(..) | Clear | ProfileEdit { .. });
         let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
         let area = if picker_only {
             Rect::from_min_size(self.v.submenu_pos, Vec2::ZERO)
@@ -1140,6 +1178,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
             Rect::from_min_size(self.v.submenu_pos, size).clamp_inside(ctx.screen.shrink(8.))
         });
         let mut close = escape;
+        let mut confirm_add = false;
         if ctx.input.pressed {
             if let Some(p) = ctx.input.pointer {
                 if !area.contains(p) && !sub_rect_now.is_some_and(|r| r.contains(p)) {
@@ -1208,6 +1247,22 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
                                 )
                             }))
                         }
+                    }
+                    ConfirmAdd(item, track, state) => {
+                        heading(ui, match state {
+                            AddState::Checking(_) => tr("Checking playlist…"),
+                            AddState::Duplicate => tr("Already in playlist"),
+                            AddState::Unknown => tr("Couldn’t check playlist"),
+                        });
+                        let checking = matches!(state, AddState::Checking(_));
+                        let title = ellipsize(&track.title, 36);
+                        let name = ellipsize(&item.name, 36);
+                        if checking { para(ui, &name); } else {
+                            para(ui, &tf("Add “{track}” to “{playlist}” anyway?", &[("track", &title), ("playlist", &name)]));
+                        }
+                        let ok = tr("Add anyway");
+                        let b = dialog_buttons(ui, a, ok, tr("Don’t add"), &mut close);
+                        confirm_add = !checking && pill(ui, "confirm", b, ok, None, true);
                     }
                     Delete(..) | Clear => {
                         let (label, body, ok) = match &m {
@@ -1492,6 +1547,12 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
         }
         if closing {
             self.v.menu = Some(m);
+        } else if matches!(m, ConfirmAdd(..)) && (close || confirm_add) {
+            self.v.menu = Some(m.clone());
+            let action = if close { AddAction::Cancel } else { AddAction::Confirm };
+            let change = playlist_action(&mut self.v.menu, action);
+            self.dismiss_menu(ctx, m, false);
+            if let Some(change) = change { self.change(ctx, change); }
         } else if let Some(action) = pick_action {
             match action {
                 PickAction::Back => {
@@ -1528,6 +1589,8 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
                         } else if !self.set_hearts(ctx, &tracks, true) {
                             ctx.toast(Some(Icon::Info), tr("Already in Liked Songs"));
                         }
+                    } else if let [track] = &*tracks {
+                        self.request_add(ctx, item, track.clone());
                     } else {
                         self.change(ctx, Change::Add(item.uri, tracks.to_vec()));
                     }
@@ -2105,17 +2168,14 @@ fn sign_out_dialog(
 }
 
 fn buttons(ui: &mut Ui, a: Rect, ok: &str, close: &mut bool) -> bool {
-    let w = button_width(ui, ok, 14., 32., 114.);
-    let b = rect(a.right() - w, a.bottom() - 39., w, 39.);
-    if pill(
-        ui,
-        "cancel",
-        b.translate(vec2(-w - 12., 0.)),
-        tr("Cancel"),
-        None,
-        false,
-    ) {
-        *close = true
-    }
+    let b = dialog_buttons(ui, a, ok, tr("Cancel"), close);
     pill(ui, "confirm", b, ok, None, true)
+}
+
+fn dialog_buttons(ui: &mut Ui, a: Rect, ok: &str, cancel: &str, close: &mut bool) -> Rect {
+    let w = button_width(ui, ok, 14., 32., 114.);
+    let cw = button_width(ui, cancel, 14., 32., 114.);
+    let b = rect(a.right() - w, a.bottom() - 39., w, 39.);
+    if pill(ui, "cancel", rect(b.left() - cw - 12., b.top(), cw, 39.), cancel, None, false) { *close = true; }
+    b
 }
