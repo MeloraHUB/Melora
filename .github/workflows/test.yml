@@ -220,7 +220,6 @@ jobs:
       - name: Verify Snap artifact
         run: test -s "${{ steps.snap.outputs.snap }}"
 
-  package-aur:
     name: AUR package smoke test
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
     runs-on: ubuntu-24.04
