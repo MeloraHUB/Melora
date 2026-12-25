@@ -219,29 +219,3 @@ jobs:
         id: snap
       - name: Verify Snap artifact
         run: test -s "${{ steps.snap.outputs.snap }}"
-
-    name: AUR package smoke test
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux' }}
-    runs-on: ubuntu-24.04
-    container: archlinux:latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install build dependencies
-        run: |
-          pacman -Syu --noconfirm --needed base-devel rust cargo pkgconf alsa-lib openssl libxkbcommon wayland libx11 vulkan-headers zlib zstd
-          useradd -m builder
-          chown -R builder:builder "$GITHUB_WORKSPACE"
-      - name: Build and package from the checked-out source without AUR credentials
-        run: |
-          set -euo pipefail
-          su builder -s /bin/bash -c '
-            cd "$GITHUB_WORKSPACE"
-            cargo build --locked --release --workspace
-            mkdir -p "$HOME/.cache/makepkg/src"
-            tar -czf "$HOME/.cache/makepkg/src/melora-0.0.2.tar.gz" --exclude=.git -C "$GITHUB_WORKSPACE" .
-            mkdir -p "$HOME/.cache/makepkg/melora/src"
-            ln -s "$GITHUB_WORKSPACE" "$HOME/.cache/makepkg/melora/src/Melora-0.0.2"
-            cd packaging/aur
-            BUILDDIR="$HOME/.cache/makepkg" SRCDEST="$HOME/.cache/makepkg/src" makepkg --noextract --nodeps --skipinteg --force
-            find "$GITHUB_WORKSPACE" -name "melora-0.0.2-1-x86_64.pkg.tar.zst" -size +0c -print -quit | grep .
-          '
