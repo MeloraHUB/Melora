@@ -58,8 +58,9 @@ pub fn registered() -> Option<PathBuf> {
 pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
     let left = a.to_string_lossy();
     let right = b.to_string_lossy();
-    let normalize = |value: &str| value.trim_end_matches(['\\', '/']);
-    if normalize(&left).eq_ignore_ascii_case(normalize(&right)) {
+    let left = left.trim_end_matches(['\\', '/']);
+    let right = right.trim_end_matches(['\\', '/']);
+    if left.eq_ignore_ascii_case(right) {
         return true;
     }
     let (Some(left), Some(right)) = (a.file_name(), b.file_name()) else {
