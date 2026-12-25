@@ -210,7 +210,7 @@ mod tests {
         assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            format!("\\"{}\\" --autostart-minimized", portable.display())
+            format!(r#""{}" --autostart-minimized"#, portable.display())
         );
 
         write(&key, &portable, Mode::Off)?;
