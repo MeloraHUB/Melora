@@ -1060,6 +1060,10 @@ pub fn flip(&mut self, pane: Pane) {
         match self.v.pane {
             Pane::Connect => self.connect.refresh(),
             Pane::AudioOutput if self.v.outputs.is_none() => self.jobs.outputs(),
+            Pane::Friends => {
+                self.friends.fetched_at = None;
+                self.refresh_friends()
+            }
             _ => (),
         }
     }
