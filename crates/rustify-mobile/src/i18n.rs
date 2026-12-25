@@ -142,8 +142,8 @@ fn russian_catalog() -> &'static HashMap<String, String> {
 }
 
 /// Translate only exact UI resource keys. Track titles and artist names remain unchanged.
-pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
-    if ACTIVE.load(Ordering::Relaxed) != Language::Russian as u8 {
+fn translate<'a>(language: Language, key: &'a str) -> Cow<'a, str> {
+    if language != Language::Russian {
         return Cow::Borrowed(key);
     }
     let catalog = russian_catalog();
@@ -200,12 +200,19 @@ pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
     Cow::Borrowed(key)
 }
 
+/// Translate only exact UI resource keys. Track titles and artist names remain unchanged.
+pub(crate) fn tr<'a>(key: &'a str) -> Cow<'a, str> {
+    let language = if ACTIVE.load(Ordering::Relaxed) == Language::Russian as u8 {
+        Language::Russian
+    } else {
+        Language::English
+    };
+    translate(language, key)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static TEST_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn supported_locale_detection_is_stable() {
@@ -217,9 +224,6 @@ mod tests {
 
     #[test]
     fn required_android_labels_and_errors_are_present_in_the_russian_catalog() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
-        apply(Choice::Russian);
         for key in [
             "Account",
             "Enabled",
@@ -237,9 +241,8 @@ mod tests {
             "unsupported entity type",
             "Check for updates",
         ] {
-            assert_ne!(tr(key).as_ref(), key, "missing Russian translation: {key}");
+            assert_ne!(translate(Language::Russian, key).as_ref(), key, "missing Russian translation: {key}");
         }
-        apply(Choice::English);
     }
 
     #[test]
@@ -247,11 +250,11 @@ mod tests {
         let _guard = TEST_LOCK.lock().unwrap();
         SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
         apply(Choice::Russian);
-        assert_eq!(tr("Settings"), "Настройки");
-        assert_eq!(tr("Album · The Wall"), "Альбом · The Wall");
-        assert_eq!(tr("13 songs"), "13 песен");
-        assert_eq!(tr("A track title not in the catalog"), "A track title not in the catalog");
+        assert_eq!(translate(Language::Russian, "Settings"), "Настройки");
+        assert_eq!(translate(Language::Russian, "Album · The Wall"), "Альбом · The Wall");
+        assert_eq!(translate(Language::Russian, "13 songs"), "13 песен");
+        assert_eq!(translate(Language::Russian, "A track title not in the catalog"), "A track title not in the catalog");
         apply(Choice::English);
-        assert_eq!(tr("Settings"), "Settings");
+        assert_eq!(translate(Language::English, "Settings"), "Settings");
     }
 }
