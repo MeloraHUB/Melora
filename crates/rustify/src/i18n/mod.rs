@@ -360,8 +360,8 @@ mod tests {
         assert_eq!(lookup(Language::French, "Settings"), Some("Réglages"));
         let map = catalog(Language::Russian).expect("catalog");
         assert_eq!(
-            map["Welcome to Rustify"],
-            lookup(Language::Russian, "Welcome to Rustify").unwrap()
+            map["Welcome to Melora"],
+            lookup(Language::Russian, "Welcome to Melora").unwrap()
         );
     }
 }
