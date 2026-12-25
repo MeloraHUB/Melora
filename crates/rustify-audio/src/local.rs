@@ -227,7 +227,7 @@ impl StreamDecoder {
             enable_gapless: true,
             ..Default::default()
         };
-        let probed = formats()
+        let mut probed = formats()
             .format(&hint, mss, &format_opts, &MetadataOptions::default())
             .map_err(|e| format!("probe: {e}"))?;
         let format = probed.format;
