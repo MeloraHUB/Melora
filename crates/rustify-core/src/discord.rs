@@ -813,7 +813,7 @@ mod tests {
         assert_eq!(payload["args"]["pid"], 42);
         assert_eq!(payload["nonce"], "melora-7");
         assert_eq!(
-            accepted(&json!({"cmd":"SET_ACTIVITY","nonce":"rustify-7"}), &payload),
+            accepted(&json!({"cmd":"SET_ACTIVITY","nonce":"melora-7"}), &payload),
             Some(true)
         );
         assert_eq!(
@@ -878,7 +878,7 @@ mod tests {
         assert_eq!(local["buttons"], json["buttons"]);
         assert!(local.get("details_url").is_none());
         assert!(local["assets"].get("large_url").is_none());
-        assert_eq!(local["assets"]["large_image"], RUSTIFY_LOGO);
+        assert_eq!(local["assets"]["large_image"], MELORA_LOGO);
         assert!(public_link("spotify:episode:0123456789abcdefghijkL").is_some());
         assert!(public_link("spotify:track:0123456789abcdefghijkL?token").is_none());
         assert!(ready(br#"{"evt":"READY"}"#));
