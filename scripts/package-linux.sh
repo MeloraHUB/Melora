@@ -111,14 +111,14 @@ install -m 0755 usr/bin/melora %{buildroot}/usr/bin/melora
 install -m 0755 usr/bin/melora-cli %{buildroot}/usr/bin/melora-cli
 install -m 0644 usr/share/applications/io.github.melorahub.Melora.desktop %{buildroot}/usr/share/applications/io.github.melorahub.Melora.desktop
 install -m 0644 usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml %{buildroot}/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml
-install -m 0644 usr/share/icons/hicolor/scalable/apps/melora.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/melora.svg
+install -m 0644 usr/share/icons/hicolor/512x512/apps/melora.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/melora.png
 cp -a usr/share/doc/melora/. %{buildroot}/usr/share/doc/melora/
 %files
 /usr/bin/melora
 /usr/bin/melora-cli
 /usr/share/applications/io.github.melorahub.Melora.desktop
 /usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml
-/usr/share/icons/hicolor/scalable/apps/melora.svg
+/usr/share/icons/hicolor/512x512/apps/melora.png
 /usr/share/doc/melora
 %changelog
 * Sun Dec 20 2026 Melora contributors <melora@localhost> - ${RPM_VERSION}-${RPM_RELEASE}
@@ -129,7 +129,7 @@ cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/melora-${VERSIO
 
 # Portable tar.gz
 mkdir -p "$WORK/tar/melora-${VERSION}-linux-x86_64"
-cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" \
+cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$ROOT/packaging/linux/hicolor/512x512/apps/melora.png" \
    "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml" \
    "$ROOT/README.md" "$ROOT/LINUX.md" "$ROOT/LICENSE" "$ROOT/ATTRIBUTION.md" "$COMMON/usr/share/doc/melora/copyright" \
    "$WORK/tar/melora-${VERSION}-linux-x86_64/"
@@ -146,7 +146,7 @@ DATA="${XDG_DATA_HOME:-$PREFIX/share}"
 mkdir -p "$BIN" "$DATA/applications" "$DATA/metainfo" "$DATA/icons/hicolor/scalable/apps"
 install -m 755 "$DIR/melora" "$BIN/melora"
 install -m 755 "$DIR/melora-cli" "$BIN/melora-cli"
-install -m 644 "$DIR/melora.svg" "$DATA/icons/hicolor/scalable/apps/melora.svg"
+install -m 644 "$DIR/melora.png" "$DATA/icons/hicolor/512x512/apps/melora.png"
 install -m 644 "$DIR/io.github.melorahub.Melora.metainfo.xml" "$DATA/metainfo/io.github.melorahub.Melora.metainfo.xml"
 cat > "$DATA/applications/io.github.melorahub.Melora.desktop" <<DESKTOP
 [Desktop Entry]
@@ -173,8 +173,8 @@ APPDIR="$WORK/AppDir"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$APPDIR/usr/share/metainfo" "$APPDIR/usr/share/doc/melora"
 cp -a "$COMMON/." "$APPDIR/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$APPDIR/io.github.melorahub.Melora.desktop"
-cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/melora.svg"
-cp "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$APPDIR/.DirIcon"
+cp "$ROOT/packaging/linux/hicolor/512x512/apps/melora.png" "$APPDIR/melora.png"
+cp "$ROOT/packaging/linux/hicolor/512x512/apps/melora.png" "$APPDIR/.DirIcon"
 printf '#!/bin/sh\nset -e\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/melora" "$@"\n' > "$APPDIR/AppRun"
 chmod 755 "$APPDIR/AppRun"
 TOOLS="${TOOLS:-$ROOT/dist/.cache-tools}"
@@ -193,7 +193,7 @@ mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/meta
 cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$AROOT/usr/bin/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$AROOT/usr/share/applications/"
 cp "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml" "$AROOT/usr/share/metainfo/"
-cp "$COMMON/usr/share/icons/hicolor/scalable/apps/melora.svg" "$AROOT/usr/share/icons/hicolor/scalable/apps/"
+cp "$COMMON/usr/share/icons/hicolor/512x512/apps/melora.png" "$AROOT/usr/share/icons/hicolor/scalable/apps/"
 cp -a "$COMMON/usr/share/doc/melora/." "$AROOT/usr/share/doc/melora/"
 BUILDDATE=$(date +%s)
 SIZE=$(du -sb "$AROOT" | cut -f1)
