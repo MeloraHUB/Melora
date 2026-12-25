@@ -56,13 +56,20 @@ pub fn registered() -> Option<PathBuf> {
 // Shell links expand DOS short names. The target itself may already have
 // been moved aside during uninstall, so resolve only the directory.
 pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
-    // Compare complete executable paths. Comparing only the filename and
-    // parent separately can misidentify two portable copies on Windows.
-    if let (Ok(left), Ok(right)) = (a.canonicalize(), b.canonicalize()) {
-        return left == right;
-    }
+    // Canonicalize the parent when possible (shell links can contain DOS
+    // short paths), then compare the complete path case-insensitively.
     let normalize = |path: &Path| {
-        path.to_string_lossy()
+        let resolved = path
+            .canonicalize()
+            .or_else(|_| {
+                let parent = path.parent()?;
+                let name = path.file_name()?;
+                Some(parent.canonicalize().unwrap_or_else(|_| parent.to_path_buf()).join(name))
+                    .ok_or_else(|| std::io::Error::other("path"))
+            })
+            .unwrap_or_else(|_| path.to_path_buf());
+        resolved
+            .to_string_lossy()
             .replace('/', "\\")
             .trim_end_matches('\\')
             .to_ascii_lowercase()
