@@ -454,7 +454,7 @@ impl CssWatcher {
         let stop = self.stop.clone();
         let enabled = self.watch_enabled.clone();
         let _ = std::thread::Builder::new()
-            .name("rustify-css-watch".into())
+            .name("melora-css-watch".into())
             .spawn(move || {
                 let mut pending: Option<(SystemTime, u64)> = None;
                 while !stop.load(Ordering::Relaxed) {
