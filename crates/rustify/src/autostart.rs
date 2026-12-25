@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn startup_round_trip() -> io::Result<()> {
         let key = format!(r"Software\MeloraTest-{}", uuid::Uuid::new_v4());
-        let installed = Path::new(r"C:\Program Files\Rustify\Melora.exe");
+        let installed = Path::new(r"C:\Program Files\Melora\Melora.exe");
         let portable = Path::new(r"D:\Музыка и видео\Melora portable.exe");
         assert_eq!(read(&key, installed)?, Mode::Off);
         write(&key, installed, Mode::Normal)?;
