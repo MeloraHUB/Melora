@@ -245,6 +245,7 @@ mod tests {
         assert_eq!(translate_for_language("Settings", Language::Russian), "Настройки");
         assert_eq!(translate_for_language("Album", Language::Russian), "Альбом");
         assert_eq!(translate_for_language("The Wall", Language::Russian), "The Wall");
+        assert_eq!(translate_for_language("Album · The Wall", Language::Russian), "Альбом · The Wall");
         assert_eq!(translate_for_language("13 songs", Language::Russian), "13 песен");
         assert_eq!(translate_for_language("A track title not in the catalog", Language::Russian), "A track title not in the catalog");
         assert_eq!(translate_for_language("Settings", Language::English), "Settings");
