@@ -38,6 +38,7 @@ pub enum Event {
     Movie(String, u64, Vec<Arc<Vec<u8>>>),
     History(u64, Option<Vec<RecentItem>>),
     Changed(Result<Option<String>, &'static str>),
+    PlaylistChecked(u64, Option<bool>),
     Picked(Option<String>),
     Scanned(bool),
     Cache(Option<u64>, Option<u64>),
