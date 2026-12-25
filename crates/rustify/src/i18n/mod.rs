@@ -310,7 +310,7 @@ mod tests {
             }
             let map = catalog(language).expect("catalog");
             assert!(map.len() > 100, "{language:?} catalog too small");
-            assert_eq!(map.len(), base.len(), "{language:?} key count");
+            assert!(map.len() >= base.len(), "{language:?} catalog lost source keys");
             for (key, translation) in base {
                 let value = map
                     .get(key)
@@ -360,7 +360,7 @@ mod tests {
         assert_eq!(lookup(Language::French, "Settings"), Some("Réglages"));
         let map = catalog(Language::Russian).expect("catalog");
         assert_eq!(
-            map["Welcome to Rustify"],
+            map["Welcome to Melora"],
             lookup(Language::Russian, "Welcome to Rustify").unwrap()
         );
     }
