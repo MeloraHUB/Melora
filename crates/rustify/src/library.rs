@@ -736,6 +736,8 @@ impl Desk {
         }
         y += 180.;
         self.dj_button(sub(a, a.width() * 0.5 - 17., y + 2., 34., 34.));
+        // Reserve room for the button even before access has been granted.
+        y += 40.;
         if self.dj_access == Some(true) {
             y += 40.
         }
