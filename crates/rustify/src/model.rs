@@ -214,6 +214,7 @@ pub enum Pane {
     Lyrics,
     Connect,
     AudioOutput,
+    Friends,
     Details,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
