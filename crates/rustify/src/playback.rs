@@ -1236,6 +1236,10 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
         ui.spacing = 12.;
         let pane = self.v.last_pane;
         let a = row(ui, 36.);
+        if pane == Pane::Friends {
+            let body = ui.available();
+            return self.friends_panel(ui, a, body);
+        }
         let tabs = [Pane::Queue, Pane::Lyrics, Pane::Details];
         let w = a.width() - 44.;
         if let Some(at) = tabs.iter().position(|p| *p == pane) {
@@ -1858,6 +1862,11 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
             .show(ctx, |ui| {
                 ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                 let b = row(ui, 40.);
+                if pane == Pane::Friends {
+                    let body = ui.available();
+                    self.friends_panel(ui, b, body);
+                    return;
+                }
                 if pane == Pane::Queue {
                     let tabs = sub(b, 0., 1., b.width() - 45., 36.);
                     ui.in_rect("queue-tabs", tabs, |ui| {
