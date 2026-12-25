@@ -262,7 +262,7 @@
     "Treble Booster": "Усиление высоких",
     "Treble Reducer": "Ослабление высоких",
     "Try Again": "Повторить попытку",
-    "Try again": "Повторить попытку",
+    "Try again": "Повторить",
     "Try another filter or query.": "Попробуйте другой фильтр или запрос.",
     "Try another title or paste a Spotify link.": "Попробуйте другое название или вставьте ссылку Spotify.",
     "Turn it on to control playback from another device.": "Включите, чтобы управлять воспроизведением с другого устройства.",
@@ -816,5 +816,17 @@
     "unsupported entity type": "Неподдерживаемый тип объекта",
     "12-band Pro equalizer": "12-полосный профессиональный эквалайзер",
     "Toggle Pro equalizer": "Переключить профессиональный эквалайзер",
-    "Updates": "Обновления"
+    "Updates": "Обновления",
+    "Listening activity": "Активность друзей",
+    "Listening activity isn't available": "Активность друзей недоступна",
+    "Spotify didn't let this account read what friends are playing.": "Spotify не разрешил этому аккаунту просматривать, что слушают друзья.",
+    "Couldn't load listening activity": "Не удалось загрузить активность друзей",
+    "Check your connection and try again.": "Проверьте подключение и попробуйте ещё раз.",
+    "No listening activity": "Пока нет активности",
+    "What the people you follow play on Spotify shows here.": "Здесь отображается музыка, которую слушают пользователи, на которых вы подписаны в Spotify.",
+    "now": "сейчас",
+    "1m": "1 мин.",
+    "1h": "1 ч.",
+    "1d": "1 дн.",
+    "1w": "1 нед."
 }
