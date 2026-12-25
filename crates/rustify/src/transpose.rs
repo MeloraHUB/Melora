@@ -1,8 +1,8 @@
 //! Songs in another key: the key of a song, and what opens when it is pressed.
 use super::*;
 use rust_glass::widgets::popup::{popup_at, popup_shown, PopupFrom};
-use melora_core::mix::Tempo;
-use melora_player::{Transpose, MAX_TRANSPOSE};
+use rustify_core::mix::Tempo;
+use rustify_player::{Transpose, MAX_TRANSPOSE};
 
 const NOTES: [&str; 12] = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
 const MINOR_NOTES: [&str; 12] = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"];
