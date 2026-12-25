@@ -132,7 +132,7 @@ impl Desk {
         let mut badge_played = false;
         if !f.cover.sources.is_empty() {
             let badge = rect(avatar.right() - BADGE + 3., avatar.bottom() - BADGE + 3., BADGE, BADGE);
-            let back = if css::spotify() { spotify::panel_color() } else { Color::hex(0x1a1a1a) };
+            let back = if css::spotify() { spotify::RAISED } else { Color::hex(0x1a1a1a) };
             ui.painter().fill(badge.expand(2.), 5., back);
             self.cover(ui, badge, &f.cover, false, Icon::Music);
             if !f.track_uri.is_empty() {
