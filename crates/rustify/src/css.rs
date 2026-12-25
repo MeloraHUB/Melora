@@ -254,7 +254,7 @@ pub fn default_css_path() -> PathBuf {
     user_data::data_dir().join("custom.css")
 }
 
-const TEMPLATE_CSS: &str = r#"/* Rustify Custom CSS — changes apply immediately (hot-reload)
+const TEMPLATE_CSS: &str = r#"/* Melora Custom CSS — changes apply immediately (hot-reload)
  *
  * Examples:
  *
@@ -454,7 +454,7 @@ impl CssWatcher {
         let stop = self.stop.clone();
         let enabled = self.watch_enabled.clone();
         let _ = std::thread::Builder::new()
-            .name("rustify-css-watch".into())
+            .name("melora-css-watch".into())
             .spawn(move || {
                 let mut pending: Option<(SystemTime, u64)> = None;
                 while !stop.load(Ordering::Relaxed) {
