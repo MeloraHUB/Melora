@@ -1005,7 +1005,7 @@ pub fn player_bar(&mut self, ui: &mut Ui, a: Rect, small: bool) {
         let art = sub(a, 14., if small { 10. } else { 14. }, 48., 48.);
         self.now_cover(ui, art);
         let (r, h) = hit(ui, "expand", art, tr("Expand player"));
-        ui.painter().fill(art, 8., Color::black(0.5 * h));
+        ui.painter().fill(art, cover_radius(art.width()), Color::black(0.5 * h));
         ui.painter().icon(art.center(), 20., Icon::ArrowsOut, WHITE.fade(h));
         if r.clicked() {
             self.expand_player(ui.ctx.time)
