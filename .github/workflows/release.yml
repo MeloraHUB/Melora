@@ -29,7 +29,7 @@ jobs:
         name: Automatically bump patch version and create release tag
         run: |
           set -euo pipefail
-          CURRENT="$(sed -n 's/^version = "\\([0-9]*\\.[0-9]*\\.[0-9]*\\)"$/\\1/p' Cargo.toml | head -1)"
+          CURRENT="$(awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml)"
           test -n "$CURRENT" || { echo "::error::Cannot read workspace version"; exit 1; }
           IFS=. read -r MAJOR MINOR PATCH <<< "$CURRENT"
           NEXT="$MAJOR.$MINOR.$((PATCH + 1))"
@@ -43,7 +43,7 @@ jobs:
           sed -i "1s/^# Melora .*/# Melora $NEXT/" RELEASE_NOTES.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Cargo.toml
+          git add Cargo.toml Cargo.lock RELEASE_NOTES.md
           git commit -m "chore(release): bump version to $NEXT"
           git tag -a "$TAG" -m "Melora $NEXT"
           git push origin HEAD:main
