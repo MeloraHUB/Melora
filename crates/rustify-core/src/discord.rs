@@ -2,8 +2,8 @@
 //! Unix domain sockets on Linux/macOS).
 //!
 //! Every install uses the built-in public application id [`DEFAULT_CLIENT_ID`].
-//! The CLI accepts `RUSTIFY_DISCORD_CLIENT_ID` for development/testing.
-//! Optional application logo asset key (e.g. `rustify_logo`) via
+//! The CLI accepts `MELORA_DISCORD_CLIENT_ID` (legacy RUSTIFY_* alias supported).
+//! Optional Melora application logo asset key (e.g. `melora_logo`) via
 //! `RUSTIFY_DISCORD_ASSET` or `%LOCALAPPDATA%\rustify\discord_asset.txt`.
 
 use crate::{catalog::Track, user_data::data_dir};
