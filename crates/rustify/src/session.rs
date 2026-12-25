@@ -1922,6 +1922,7 @@ impl Desk {
                     self.v.history_at = ctx.time;
                 }
                 Event::Changed(result) => self.finish_change(ctx, result),
+                Event::PlaylistChecked(id, found) => self.finish_playlist_check(ctx, id, found),
                 Event::Picked(Some(path)) => self.add_folder(path),
                 Event::Picked(None) => (),
                 Event::Scanned(ok) => {
