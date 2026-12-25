@@ -11,6 +11,9 @@
 /result
 /result-*
 
+# Local implementation and performance plans
+*plan.md
+
 # Android
 /android/.gradle/
 /android/build/
