@@ -35,7 +35,11 @@ install -m 755 "$BIN" "$COMMON/usr/bin/melora"
 install -m 755 "$CLI" "$COMMON/usr/bin/melora-cli"
 strip --strip-unneeded "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" 2>/dev/null || true
 install -m 755 "$COMMON/usr/bin/melora" "$OUT/Melora-${VERSION}-linux-x86_64"
-install -m 644 "$ROOT/packaging/linux/hicolor/scalable/apps/melora.svg" "$COMMON/usr/share/icons/hicolor/scalable/apps/melora.svg"
+for icon in "$ROOT"/packaging/linux/hicolor/*/apps/melora.png; do
+    [[ -f "$icon" ]] || continue
+    size="$(basename "$(dirname "$(dirname "$icon")")")"
+    install -D -m 644 "$icon" "$COMMON/usr/share/icons/hicolor/$size/apps/melora.png"
+done
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.desktop" "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop"
 install -m 644 "$ROOT/packaging/linux/io.github.melorahub.Melora.metainfo.xml" "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml"
 install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/melora/README.md"
