@@ -1060,6 +1060,10 @@ pub fn flip(&mut self, pane: Pane) {
         match self.v.pane {
             Pane::Connect => self.connect.refresh(),
             Pane::AudioOutput if self.v.outputs.is_none() => self.jobs.outputs(),
+            Pane::Friends => {
+                self.friends.fetched_at = None;
+                self.refresh_friends()
+            }
             _ => (),
         }
     }
@@ -1134,7 +1138,7 @@ pub fn more_menu(&mut self, ctx: &mut Context, width: f32) {
                     }
                 }
             }
-            for (i, label, pane) in [(Icon::TrackDetails, "Song details", Pane::Details), (Icon::Connect, "Devices", Pane::Connect), (Icon::Volume, "Audio output", Pane::AudioOutput)] {
+            for (i, label, pane) in [(Icon::TrackDetails, "Song details", Pane::Details), (Icon::Connect, "Devices", Pane::Connect), (Icon::Volume, "Audio output", Pane::AudioOutput), (Icon::People, "Listening activity", Pane::Friends)] {
                 // In the Spotify version the edge of the window opens the song.
                 if pane == Pane::Details && css::spotify() {
                     continue;
@@ -1232,6 +1236,10 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
         ui.spacing = 12.;
         let pane = self.v.last_pane;
         let a = row(ui, 36.);
+        if pane == Pane::Friends {
+            let body = ui.available();
+            return self.friends_panel(ui, a, body);
+        }
         let tabs = [Pane::Queue, Pane::Lyrics, Pane::Details];
         let w = a.width() - 44.;
         if let Some(at) = tabs.iter().position(|p| *p == pane) {
@@ -1854,6 +1862,11 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
             .show(ctx, |ui| {
                 ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                 let b = row(ui, 40.);
+                if pane == Pane::Friends {
+                    let body = ui.available();
+                    self.friends_panel(ui, b, body);
+                    return;
+                }
                 if pane == Pane::Queue {
                     let tabs = sub(b, 0., 1., b.width() - 45., 36.);
                     ui.in_rect("queue-tabs", tabs, |ui| {
@@ -1862,10 +1875,11 @@ pub fn queue_groups(&mut self, ui: &mut Ui) {
                                 .width(tabs.width()),
                         )
                     });
-                } else if matches!(pane, Pane::Connect | Pane::AudioOutput | Pane::Details) {
+                } else if matches!(pane, Pane::Connect | Pane::AudioOutput | Pane::Details | Pane::Friends) {
                     let title = match pane {
                         Pane::Connect => tr("Connect"),
                         Pane::AudioOutput => tr("Audio output"),
+                        Pane::Friends => tr("Listening activity"),
                         _ => tr("Now Playing"),
                     };
                     text(
