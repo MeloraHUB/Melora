@@ -59,15 +59,15 @@ pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
     // Canonicalize the parent when possible (shell links can contain DOS
     // short paths), then compare the complete path case-insensitively.
     let normalize = |path: &Path| {
-        let resolved = path
-            .canonicalize()
-            .or_else(|_| {
-                let parent = path.parent()?;
-                let name = path.file_name()?;
-                Some(parent.canonicalize().unwrap_or_else(|_| parent.to_path_buf()).join(name))
-                    .ok_or_else(|| std::io::Error::other("path"))
-            })
-            .unwrap_or_else(|_| path.to_path_buf());
+        let resolved = path.canonicalize().unwrap_or_else(|_| {
+            match (path.parent(), path.file_name()) {
+                (Some(parent), Some(name)) => parent
+                    .canonicalize()
+                    .unwrap_or_else(|_| parent.to_path_buf())
+                    .join(name),
+                _ => path.to_path_buf(),
+            }
+        });
         resolved
             .to_string_lossy()
             .replace('/', "\\")
