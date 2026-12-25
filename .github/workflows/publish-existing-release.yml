@@ -1,0 +1,152 @@
+name: Publish Existing Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful build run ID whose artifacts should be published"
+        required: true
+        default: "51703870896"
+        type: string
+      tag:
+        description: "Existing release tag to publish (for example v0.0.3)"
+        required: true
+        default: "v0.0.3"
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-existing-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs and source workflow run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || { echo "::error::Invalid release tag"; exit 1; }
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          repo="$(jq -r '.repository.full_name' <<< "$run")"
+          status="$(jq -r '.status' <<< "$run")"
+          head_branch="$(jq -r '.head_branch' <<< "$run")"
+          [[ "$repo" == "$GITHUB_REPOSITORY" ]] || { echo "::error::Source run belongs to another repository"; exit 1; }
+          [[ "$status" == "completed" ]] || { echo "::error::Source run is not completed"; exit 1; }
+          [[ "$head_branch" == "main" ]] || { echo "::error::Source run must come from main"; exit 1; }
+          echo "Source run $SOURCE_RUN_ID validated ($head_branch)."
+
+      - name: Check out release tag for release notes
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify tag and version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="$(awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml)"
+          [[ "$TAG" == "v$VERSION" ]] || { echo "::error::Tag $TAG does not match Cargo.toml version $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Download existing Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: release-assets/windows
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download existing macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: release-assets/macos
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download existing Linux artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: release-assets/linux
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download existing Flatpak artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: flatpak
+          path: release-assets/flatpak
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download existing Snap artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: snap
+          path: release-assets/snap
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download existing Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: release-assets/android
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Assemble release files and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p release-final
+          shopt -s nullglob
+          files=(
+            release-assets/windows/*.exe
+            release-assets/linux/*.deb
+            release-assets/linux/*.rpm
+            release-assets/linux/*.pkg.tar.zst
+            release-assets/linux/*.AppImage
+            release-assets/linux/*.tar.gz
+            release-assets/linux/Melora-*-linux-x86_64
+            release-assets/macos/*.dmg
+            release-assets/macos/*.zip
+            release-assets/android/*.apk
+            release-assets/android/*.aab
+            release-assets/flatpak/*.flatpak
+            release-assets/snap/*.snap
+          )
+          (("${#files[@]}" > 0)) || { echo "::error::No release assets were downloaded"; exit 1; }
+          cp "${files[@]}" release-final/
+          (cd release-final && sha256sum * > SHA256SUMS.txt)
+          echo "Prepared ${#files[@]} existing files; no platform builds were run."
+          ls -lh release-final
+
+      - name: Publish or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Melora $VERSION" --notes-file RELEASE_NOTES.md
+            gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" release-final/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Melora $VERSION" \
+              --notes-file RELEASE_NOTES.md
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,name,assets
