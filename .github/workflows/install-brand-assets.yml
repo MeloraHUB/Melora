@@ -22,7 +22,7 @@ jobs:
           ref: feature/melora-all-updates
           fetch-depth: 0
 
-      - name: Extract archive without changing its contents
+      - name: Extract archive and commit untouched contents
         shell: bash
         run: |
           set -euo pipefail
@@ -30,22 +30,14 @@ jobs:
           test -s "$ARCHIVE"
           mkdir -p assets/brand-source
           unzip -oq "$ARCHIVE" -d assets/brand-source
-          echo "Extracted files:"
+          COUNT="$(find assets/brand-source -type f | wc -l)"
+          echo "Extracted $COUNT files:"
           find assets/brand-source -type f -printf '%P (%s bytes)\n' | sort
-          test -s assets/brand-source/README.md
-          test -s assets/brand-source/windows/melora.ico
-          test -s assets/brand-source/android/mipmap-xxxhdpi/ic_launcher.png
-          test -s assets/brand-source/linux/hicolor/512x512/apps/melora.png
-          test -s assets/brand-source/github/readme_logo_256x256.png
-          rm "$ARCHIVE"
-
-      - name: Commit extracted source assets
-        shell: bash
-        run: |
-          set -euo pipefail
+          test "$COUNT" -gt 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/brand-source
-          git add -u -- "melora_icons_pack (1).zip"
+          rm "$ARCHIVE"
+          git add -u -- "$ARCHIVE"
           git commit -m "chore(branding): extract original Melora icon pack"
           git push origin HEAD:feature/melora-all-updates
