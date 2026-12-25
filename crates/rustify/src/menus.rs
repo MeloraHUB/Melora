@@ -1045,7 +1045,13 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
 
     pub fn finish_playlist_check(&mut self, ctx: &mut Context, id: u64, found: Option<bool>) {
         if self.v.menu_exit.is_some() { return; }
-        let _ = playlist_action(&mut self.v.menu, AddAction::Checked(id, found));
+        let menu = self.v.menu.clone();
+        if let Some(change) = playlist_action(&mut self.v.menu, AddAction::Checked(id, found)) {
+            if let Some(menu) = menu {
+                self.dismiss_menu(ctx, menu, false);
+            }
+            self.change(ctx, change);
+        }
         ctx.request_repaint();
     }
 
