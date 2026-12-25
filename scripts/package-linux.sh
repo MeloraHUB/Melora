@@ -193,7 +193,7 @@ mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/meta
 cp "$COMMON/usr/bin/melora" "$COMMON/usr/bin/melora-cli" "$AROOT/usr/bin/"
 cp "$COMMON/usr/share/applications/io.github.melorahub.Melora.desktop" "$AROOT/usr/share/applications/"
 cp "$COMMON/usr/share/metainfo/io.github.melorahub.Melora.metainfo.xml" "$AROOT/usr/share/metainfo/"
-cp "$COMMON/usr/share/icons/hicolor/512x512/apps/melora.png" "$AROOT/usr/share/icons/hicolor/scalable/apps/"
+cp "$COMMON/usr/share/icons/hicolor/512x512/apps/melora.png" "$AROOT/usr/share/icons/hicolor/512x512/apps/"
 cp -a "$COMMON/usr/share/doc/melora/." "$AROOT/usr/share/doc/melora/"
 BUILDDATE=$(date +%s)
 SIZE=$(du -sb "$AROOT" | cut -f1)
