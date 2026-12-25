@@ -13,7 +13,7 @@ use windows::{
 };
 use windows_registry::{Transaction, CURRENT_USER};
 
-const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Rustify";
+const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Melora";
 const TRAILER: &[u8; 15] = b"Melora.Setup.v1";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -33,7 +33,7 @@ fn copy_payload(source: &Path, dest: &Path) -> Result<()> {
     input.rewind()?;
     let mut output = File::create_new(dest)?;
     if io::copy(&mut input.take(size), &mut output)? != size {
-        return Err(tr("Incomplete installer. Download Rustify again.").into());
+        return Err(tr("Incomplete installer. Download Melora again.").into());
     }
     output.sync_all()?;
     Ok(())
@@ -50,7 +50,7 @@ fn folder(id: &GUID) -> Result<PathBuf> {
 
 pub fn registered() -> Option<PathBuf> {
     let key = CURRENT_USER.open(KEY).ok()?;
-    Some(PathBuf::from(key.get_string("InstallLocation").ok()?).join("Rustify.exe"))
+    Some(PathBuf::from(key.get_string("InstallLocation").ok()?).join("Melora.exe"))
 }
 
 // Shell links expand DOS short names. The target itself may already have
@@ -79,7 +79,7 @@ pub fn downloads_dir() -> Option<PathBuf> {
 pub fn default_dir() -> PathBuf {
     folder(&FOLDERID_LocalAppData)
         .unwrap_or_else(|_| PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()))
-        .join(r"Programs\Rustify")
+        .join(r"Programs\Melora")
 }
 
 pub fn sync_version(exe: &Path) -> bool {
@@ -123,7 +123,7 @@ fn shortcut(path: &Path, exe: &Path, create: bool) -> Result<bool> {
             let ours = same_target(Path::new(&path_text), exe);
             if create && !ours {
                 return Err(
-                    tr("A different Rustify shortcut already exists. Rename it first.").into(),
+                    tr("A different Melora shortcut already exists. Rename it first.").into(),
                 );
             }
             if !create && ours {
@@ -193,8 +193,8 @@ pub fn restyle_shortcuts(choice: &crate::icons::AppIcon) -> Result<()> {
     let pins = folder(&FOLDERID_RoamingAppData)?
         .join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
     let mut links = vec![
-        folder(&FOLDERID_Programs)?.join("Rustify.lnk"),
-        folder(&FOLDERID_Desktop)?.join("Rustify.lnk"),
+        folder(&FOLDERID_Programs)?.join("Melora.lnk"),
+        folder(&FOLDERID_Desktop)?.join("Melora.lnk"),
     ];
     links.extend(fs::read_dir(pins).into_iter().flatten().flatten().map(|e| e.path()));
     let mut changed = false;
@@ -219,17 +219,17 @@ impl Locations {
     fn user(desktop: bool) -> Result<Self> {
         Ok(Self {
             key: KEY.into(),
-            menu: folder(&FOLDERID_Programs)?.join("Rustify.lnk"),
+            menu: folder(&FOLDERID_Programs)?.join("Melora.lnk"),
             desktop: desktop
                 .then(|| folder(&FOLDERID_Desktop))
                 .transpose()?
-                .map(|p| p.join("Rustify.lnk")),
+                .map(|p| p.join("Melora.lnk")),
         })
     }
 
     fn install(&self, source: &Path, dir: &Path) -> Result<()> {
         let _apt = apartment()?;
-        let exe = dir.join("Rustify.exe");
+        let exe = dir.join("Melora.exe");
         let txn = Transaction::new()?;
         let key = CURRENT_USER
             .options()
@@ -257,7 +257,7 @@ impl Locations {
         super::drives::check_space(dir, source.metadata()?.len())?;
         fs::create_dir_all(dir)?;
         let stage = dir.join(format!("{}.tmp", uuid::Uuid::new_v4()));
-        let backup = dir.join(format!("Rustify.exe.{}.previous", uuid::Uuid::new_v4()));
+        let backup = dir.join(format!("Melora.exe.{}.previous", uuid::Uuid::new_v4()));
         let mut saved = false;
         let mut placed = false;
         let mut created = Vec::new();
@@ -276,8 +276,8 @@ impl Locations {
                     created.push(link);
                 }
             }
-            key.set_string("DisplayName", "Rustify")?;
-            key.set_string("Publisher", "Rustify")?;
+            key.set_string("DisplayName", "Melora")?;
+            key.set_string("Publisher", "Melora")?;
             key.set_string("DisplayVersion", CURRENT_VERSION)?;
             key.set_string("InstallLocation", dir.to_string_lossy())?;
             key.set_string("DisplayIcon", format!("\"{}\",0", exe.display()))?;
@@ -333,13 +333,13 @@ pub fn install(dir: &Path, desktop: bool) -> std::result::Result<(), String> {
         Locations::user(desktop)?.install(&source, &dir)?;
         crate::instance::close_running(None).map_err(|error| {
             tf(
-                "Rustify is installed. Close the open app and start Rustify again. {error}",
+                "Melora is installed. Close the open app and start Melora again. {error}",
                 &[("error", &error.to_string())],
             )
         })?;
         if old_link {
             if let (Ok(_apt), Ok(folder)) = (apartment(), folder(&FOLDERID_Desktop)) {
-                let _ = shortcut(&folder.join("Rustify.lnk"), &dir.join("Rustify.exe"), false);
+                let _ = shortcut(&folder.join("Melora.lnk"), &dir.join("Melora.exe"), false);
             }
         }
         Ok(())
@@ -414,11 +414,11 @@ mod tests {
 
     #[test]
     fn only_shortcuts_to_this_copy_get_the_icon() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("Rustify icon {}", uuid::Uuid::new_v4()));
+        let tmp = std::env::temp_dir().join(format!("Melora icon {}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp)?;
         let result = (|| -> Result<()> {
             let _apt = apartment()?;
-            let (exe, other) = (tmp.join("Rustify.exe"), tmp.join("Other.exe"));
+            let (exe, other) = (tmp.join("Melora.exe"), tmp.join("Other.exe"));
             let (icon, link) = (tmp.join("ruby.ico"), tmp.join("Pin.lnk"));
             fs::write(&exe, "exe")?;
             fs::write(&other, "exe")?;
@@ -438,15 +438,15 @@ mod tests {
     #[test]
     fn setup_repairs_and_rolls_back_without_overwriting_other_files() -> Result<()> {
         let id = uuid::Uuid::new_v4();
-        let tmp = std::env::temp_dir().join(format!("Rustify test {id}"));
-        let dir = tmp.join("Музыка & Rustify");
-        let exe = dir.join("Rustify.exe");
+        let tmp = std::env::temp_dir().join(format!("Melora test {id}"));
+        let dir = tmp.join("Музыка & Melora");
+        let exe = dir.join("Melora.exe");
         fs::create_dir_all(&dir)?;
         let setup = tmp.join("Renamed.exe");
         let payload = b"Portable test file, no trailer";
         fs::write(&setup, [payload.as_slice(), TRAILER].concat())?;
         let mut locations = Locations {
-            key: format!(r"Software\RustifyTest-{id}"),
+            key: format!(r"Software\MeloraTest-{id}"),
             menu: tmp.join("Start.lnk"),
             desktop: None,
         };
