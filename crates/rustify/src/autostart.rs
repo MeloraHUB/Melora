@@ -189,20 +189,20 @@ mod tests {
         let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
         let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
         let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        write(&key, installed, Mode::Normal)?;
-        assert_eq!(read(&key, installed)?, Mode::Normal);
-        write(&key, portable, Mode::Minimized)?;
-        write(&key, installed, Mode::Off)?;
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        assert_eq!(read(&key, portable)?, Mode::Minimized);
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        write(&key, &installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Normal);
+        write(&key, &portable, Mode::Minimized)?;
+        write(&key, &installed, Mode::Off)?;
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
             r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
         );
-        write(&key, portable, Mode::Off)?;
-        write(&key, portable, Mode::Off)?;
-        assert_eq!(read(&key, portable)?, Mode::Off);
+        write(&key, &portable, Mode::Off)?;
+        write(&key, &portable, Mode::Off)?;
+        assert_eq!(read(&key, &portable)?, Mode::Off);
         assert!(CURRENT_USER.open(&key)?.get_string(NAME).is_err());
         CURRENT_USER.remove_tree(key)?;
         Ok(())
