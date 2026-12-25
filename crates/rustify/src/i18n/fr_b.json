@@ -751,5 +751,13 @@
  "Downloaded playlists": "Playlists téléchargées",
  "Playlists and albums": "Playlists et albums",
  "No downloaded music yet": "Aucune musique téléchargée",
- "Download tracks, playlists or albums to listen offline": "Téléchargez des titres, des playlists ou des albums pour les écouter hors ligne"
+ "Download tracks, playlists or albums to listen offline": "Téléchargez des titres, des playlists ou des albums pour les écouter hors ligne",
+  "Listening activity": "Activité d'écoute",
+  "Listening activity isn't available": "L'activité d'écoute n'est pas disponible",
+  "Spotify didn't let this account read what friends are playing.": "Spotify n'a pas autorisé ce compte à voir ce que vos amis écoutent.",
+  "Couldn't load listening activity": "Impossible de charger l'activité d'écoute",
+  "Check your connection and try again.": "Vérifiez votre connexion et réessayez.",
+  "No listening activity": "Aucune activité d'écoute",
+  "What the people you follow play on Spotify shows here.": "Ce que les personnes que vous suivez écoutent sur Spotify s'affiche ici.",
+  "now": "à l'instant"
 }
