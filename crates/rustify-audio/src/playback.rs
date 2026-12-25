@@ -683,6 +683,7 @@ impl Output {
             .and_then(|id| host.device_by_id(&id))
             .or_else(|| host.default_output_device())
             .ok_or("audio output device unavailable")?;
+        #[allow(unused_mut)] // Mutable only on Windows, where WASAPI buffer sizing is adjusted below.
         let mut config = device
             .default_output_config()
             .map_err(|e| format!("default output config: {e}"))?
