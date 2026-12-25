@@ -19,7 +19,6 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-5A67D8?style=flat-square" alt="Platforms: Windows, Linux, macOS, Android">
   <img src="https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MeloraHUB/Melora?style=flat-square" alt="MIT license"></a>
-  <a href="https://buymeacoffee.com/Davidonchik"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=flat-square&amp;logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
   <a href="https://t.me/melora_official"><img src="https://img.shields.io/badge/Telegram-@melora__official-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram: @melora_official"></a>
 </p>
 
@@ -263,7 +262,7 @@ cargo test --offline --workspace
 
 ## Support
 
-Melora is a free, independent project. If you find it useful, you can support development on [Buy Me a Coffee](https://buymeacoffee.com/Davidonchik).
+Melora is a free, independent project. If you find Melora useful, consider contributing through the project’s GitHub repository.
 
 ## Community
 
