@@ -818,7 +818,7 @@ mod tests {
         );
         assert_eq!(
             accepted(
-                &json!({"cmd":"SET_ACTIVITY","evt":"ERROR","nonce":"rustify-7"}),
+                &json!({"cmd":"SET_ACTIVITY","evt":"ERROR","nonce":"other-7"}),
                 &payload
             ),
             Some(false)
