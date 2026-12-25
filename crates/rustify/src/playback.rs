@@ -1060,6 +1060,10 @@ pub fn flip(&mut self, pane: Pane) {
         match self.v.pane {
             Pane::Connect => self.connect.refresh(),
             Pane::AudioOutput if self.v.outputs.is_none() => self.jobs.outputs(),
+            Pane::Friends => {
+                self.friends.fetched_at = None;
+                self.refresh_friends()
+            }
             _ => (),
         }
     }
@@ -1134,7 +1138,7 @@ pub fn more_menu(&mut self, ctx: &mut Context, width: f32) {
                     }
                 }
             }
-            for (i, label, pane) in [(Icon::TrackDetails, "Song details", Pane::Details), (Icon::Connect, "Devices", Pane::Connect), (Icon::Volume, "Audio output", Pane::AudioOutput)] {
+            for (i, label, pane) in [(Icon::TrackDetails, "Song details", Pane::Details), (Icon::Connect, "Devices", Pane::Connect), (Icon::Volume, "Audio output", Pane::AudioOutput), (Icon::People, "Listening activity", Pane::Friends)] {
                 // In the Spotify version the edge of the window opens the song.
                 if pane == Pane::Details && css::spotify() {
                     continue;
