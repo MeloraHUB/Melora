@@ -56,32 +56,18 @@ pub fn registered() -> Option<PathBuf> {
 // Shell links expand DOS short names. The target itself may already have
 // been moved aside during uninstall, so resolve only the directory.
 pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
-    let left = a.to_string_lossy();
-    let right = b.to_string_lossy();
-    let left = left.trim_end_matches(['\\', '/']);
-    let right = right.trim_end_matches(['\\', '/']);
-    if left.eq_ignore_ascii_case(right) {
-        return true;
+    // Compare complete executable paths. Comparing only the filename and
+    // parent separately can misidentify two portable copies on Windows.
+    if let (Ok(left), Ok(right)) = (a.canonicalize(), b.canonicalize()) {
+        return left == right;
     }
-    let (Some(left), Some(right)) = (a.file_name(), b.file_name()) else {
-        return false;
+    let normalize = |path: &Path| {
+        path.to_string_lossy()
+            .replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_ascii_lowercase()
     };
-    let same_parent = match (
-        a.parent().and_then(|p| p.canonicalize().ok()),
-        b.parent().and_then(|p| p.canonicalize().ok()),
-    ) {
-        (Some(left), Some(right)) => left == right,
-        _ => a.parent().zip(b.parent()).is_some_and(|(left, right)| {
-            let normalize = |path: &Path| {
-                path.to_string_lossy()
-                    .replace('/', "\\")
-                    .trim_end_matches('\\')
-                    .to_ascii_lowercase()
-            };
-            normalize(left) == normalize(right)
-        }),
-    };
-    left.eq_ignore_ascii_case(right) && same_parent
+    normalize(a) == normalize(b)
 }
 
 pub fn installed(exe: &Path) -> bool {
