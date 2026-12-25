@@ -132,7 +132,7 @@ impl Gpu {
             required_features: features,
             required_limits: wgpu::Limits {
                 max_non_sampler_bindings: MAX_BINDINGS,
-                ..wgpu::Limits::default().using_resolution(adapter.limits())
+                ..limits
             },
             memory_hints: wgpu::MemoryHints::Manual {
                 suballocated_device_memory_block_size: MEMORY_BLOCKS,
