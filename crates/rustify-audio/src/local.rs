@@ -433,7 +433,7 @@ fn probe_source(source: Box<dyn MediaSource>, ext: &str) -> Option<AudioInfo> {
     if !ext.is_empty() {
         hint.with_extension(ext);
     }
-    let mut probed = formats()
+    let probed = formats()
         .format(
             &hint,
             mss,
