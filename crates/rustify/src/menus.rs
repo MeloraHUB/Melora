@@ -1064,7 +1064,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
                 .find(|(rect, _)| rect.contains(pointer))
                 .map(|(_, menu)| menu.clone());
             let (w, h, _) = self.menu_dims(ctx, &m, &entries);
-            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Logout | ProfileEdit { .. }) {
+            let area = if matches!(m, Edit { .. } | Delete(..) | ConfirmAdd(..) | Clear | Logout | ProfileEdit { .. }) {
                 Rect::from_center_size(ctx.screen.center(), vec2(w, h))
             } else {
                 Rect::from_min_size(self.v.menu_pos, vec2(w, h))
@@ -1143,7 +1143,7 @@ pub fn open_profile_edit(&mut self, ctx: &mut Context, username: &str) {
             ctx.set_focus(None);
             ctx.request_repaint();
         }
-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | ProfileEdit { .. });
+        let dialog = matches!(m, Edit { .. } | Delete(..) | ConfirmAdd(..) | Clear | ProfileEdit { .. });
         let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
         let area = if picker_only {
             Rect::from_min_size(self.v.submenu_pos, Vec2::ZERO)
