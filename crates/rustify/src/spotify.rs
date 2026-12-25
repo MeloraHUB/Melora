@@ -288,8 +288,9 @@ impl Desk {
             ui.opacity = shown;
             let w = a.width();
             self.history_buttons(ui, sub(a, 12., 16., 72., 32.));
-            let field = (w * 0.36).clamp(220., 474.);
-            let x = ((w - field - 56.) * 0.5).max(96.);
+            let field = (w * 0.36).clamp(120., 474.).min((w - 398.).max(120.));
+            let right_limit = (w - 246. - field - 56.).max(96.);
+            let x = (((w - field - 56.) * 0.5).max(96.)).min(right_limit);
             let b = sub(a, x, 8., 48., 48.);
             let (r, h) = hit(ui, "Home", b, tr("Home"));
             let on = matches!(self.route, Route::Home(_));
