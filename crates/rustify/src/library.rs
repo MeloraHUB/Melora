@@ -737,6 +737,8 @@ impl Desk {
         // Six navigation destinations occupy six 36-point slots. Keep DJ below the final destination.
         y += 36. * 6.;
         self.dj_button(sub(a, a.width() * 0.5 - 17., y + 2., 34., 34.));
+        // Reserve room for the button even before DJ access has been granted.
+        y += 40.;
         if self.dj_access == Some(true) {
             y += 40.
         }
