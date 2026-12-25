@@ -122,7 +122,7 @@ cp -a usr/share/doc/melora/. %{buildroot}/usr/share/doc/melora/
 /usr/share/doc/melora
 %changelog
 * Sun Dec 20 2026 Melora contributors <melora@localhost> - ${RPM_VERSION}-${RPM_RELEASE}
-- Rustify ${VERSION}
+- Melora ${VERSION}
 EOF
 rpmbuild --define "_topdir $WORK/rpmbuild" -bb "$WORK/rpmbuild/SPECS/melora.spec" > "$WORK/rpmbuild.log" 2>&1 || { tail -60 "$WORK/rpmbuild.log"; exit 1; }
 cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/melora-${VERSION}-1.x86_64.rpm"
