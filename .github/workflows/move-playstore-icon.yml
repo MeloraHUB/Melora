@@ -1,0 +1,23 @@
+name: Move Play Store artwork out of Android resources
+on:
+  push:
+    branches:
+      - feature/melora-all-updates
+permissions:
+  contents: write
+jobs:
+  move-artwork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/melora-all-updates
+          fetch-depth: 0
+      - name: Move Play Store artwork to assets
+        run: |
+          mkdir -p android/app/src/main/assets/playstore
+          git mv android/app/src/main/res/playstore/icon_512x512.png android/app/src/main/assets/playstore/icon_512x512.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fix(android): move Play Store icon out of resource tree"
+          git push origin HEAD:feature/melora-all-updates
