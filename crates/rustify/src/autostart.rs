@@ -100,7 +100,7 @@ fn write(key: &str, exe: &Path, mode: Mode) -> io::Result<()> {
     }
     // An installed copy and a portable copy may coexist. Remove only entries
     // that point to this executable, under both the current and legacy names.
-    let key_handle = match CURRENT_USER.options().write().open(key) {
+    let key_handle = match CURRENT_USER.options().read().write().open(key) {
         Ok(key) => key,
         Err(error) => {
             let error = io::Error::from(error);
@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(read(&key, installed)?, Mode::Minimized);
         write(&key, installed, Mode::Normal)?;
         let values = CURRENT_USER.open(&key)?;
-        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal).unwrap());
+        assert_eq!(values.get_string(NAME)?, command(installed, Mode::Normal)?.unwrap());
         assert!(values.get_string(LEGACY_NAME).is_err());
 
         let other = command(portable, Mode::Minimized)?.unwrap();
@@ -186,25 +186,39 @@ mod tests {
 
     #[test]
     fn startup_round_trip() -> io::Result<()> {
-        let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
-        let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
-        let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        write(&key, installed, Mode::Normal)?;
-        assert_eq!(read(&key, installed)?, Mode::Normal);
-        write(&key, portable, Mode::Minimized)?;
-        write(&key, installed, Mode::Off)?;
-        assert_eq!(read(&key, installed)?, Mode::Off);
-        assert_eq!(read(&key, portable)?, Mode::Minimized);
+        let key = format!(r"Software\\MeloraAutostartTest-{}", uuid::Uuid::new_v4());
+        let root = std::env::temp_dir().join(format!("melora-autostart-{}", uuid::Uuid::new_v4()));
+        let installed_dir = root.join("installed");
+        let portable_dir = root.join("portable");
+        std::fs::create_dir_all(&installed_dir)?;
+        std::fs::create_dir_all(&portable_dir)?;
+        let installed = installed_dir.join("Melora.exe");
+        let portable = portable_dir.join("Melora.exe");
+        std::fs::write(&installed, b"")?;
+        std::fs::write(&portable, b"")?;
+
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        write(&key, &installed, Mode::Normal)?;
+        assert_eq!(read(&key, &installed)?, Mode::Normal);
+
+        // A portable copy replaces the single Run entry, but uninstalling the
+        // installed copy must not remove the portable copy's command.
+        write(&key, &portable, Mode::Minimized)?;
+        assert_eq!(read(&key, &installed)?, Mode::Off);
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
+        write(&key, &installed, Mode::Off)?;
+        assert_eq!(read(&key, &portable)?, Mode::Minimized);
         assert_eq!(
             CURRENT_USER.open(&key)?.get_string(NAME)?,
-            r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#
+            format!(r#""{}" --autostart-minimized"#, portable.display())
         );
-        write(&key, portable, Mode::Off)?;
-        write(&key, portable, Mode::Off)?;
-        assert_eq!(read(&key, portable)?, Mode::Off);
+
+        write(&key, &portable, Mode::Off)?;
+        write(&key, &portable, Mode::Off)?;
+        assert_eq!(read(&key, &portable)?, Mode::Off);
         assert!(CURRENT_USER.open(&key)?.get_string(NAME).is_err());
         CURRENT_USER.remove_tree(key)?;
+        std::fs::remove_dir_all(root)?;
         Ok(())
     }
 }
