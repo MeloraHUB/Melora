@@ -247,14 +247,10 @@ mod tests {
 
     #[test]
     fn catalog_translates_ui_but_leaves_metadata_alone() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        SYSTEM.store(Language::Russian as u8, Ordering::Relaxed);
-        apply(Choice::Russian);
         assert_eq!(translate(Language::Russian, "Settings"), "Настройки");
         assert_eq!(translate(Language::Russian, "Album · The Wall"), "Альбом · The Wall");
         assert_eq!(translate(Language::Russian, "13 songs"), "13 песен");
         assert_eq!(translate(Language::Russian, "A track title not in the catalog"), "A track title not in the catalog");
-        apply(Choice::English);
         assert_eq!(translate(Language::English, "Settings"), "Settings");
     }
 }
