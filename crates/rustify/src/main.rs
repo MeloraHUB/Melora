@@ -525,7 +525,7 @@ impl App for Melora {
     }
     fn closed(&mut self) {
         if let Some(d) = &mut self.desk {
-            d.flush_settings();
+            d.save();
             d.connect.close()
         }
     }
