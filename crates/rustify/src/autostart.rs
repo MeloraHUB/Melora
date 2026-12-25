@@ -186,9 +186,14 @@ mod tests {
 
     #[test]
     fn startup_round_trip() -> io::Result<()> {
-        let key = format!(r"Software\RustifyTest-{}", uuid::Uuid::new_v4());
-        let installed = Path::new(r"C:\Program Files\Rustify\Rustify.exe");
-        let portable = Path::new(r"D:\Музыка и видео\Rustify portable.exe");
+        let key = format!(r"Software\MeloraAutostartTest-{}", uuid::Uuid::new_v4());
+        let root = std::env::temp_dir().join(format!("melora-autostart-{}", uuid::Uuid::new_v4()));
+        let installed_dir = root.join("installed");
+        let portable_dir = root.join("portable");
+        std::fs::create_dir_all(&installed_dir)?;
+        std::fs::create_dir_all(&portable_dir)?;
+        let installed = installed_dir.join("Melora.exe");
+        let portable = portable_dir.join("Melora portable.exe");
         assert_eq!(read(&key, installed)?, Mode::Off);
         write(&key, installed, Mode::Normal)?;
         assert_eq!(read(&key, installed)?, Mode::Normal);
@@ -205,6 +210,7 @@ mod tests {
         assert_eq!(read(&key, portable)?, Mode::Off);
         assert!(CURRENT_USER.open(&key)?.get_string(NAME).is_err());
         CURRENT_USER.remove_tree(key)?;
+        std::fs::remove_dir_all(root)?;
         Ok(())
     }
 }
