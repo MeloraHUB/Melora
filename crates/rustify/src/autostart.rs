@@ -139,7 +139,7 @@ mod tests {
 
     #[test]
     fn parses_and_formats_the_run_command() {
-        let value = r#""D:\Музыка и видео\Rustify portable.exe" --autostart-minimized"#;
+        let value = r#""D:\Музыка и видео\Melora portable.exe" --autostart-minimized"#;
         let (path, arg) = parse(value).unwrap();
         assert_eq!(
             Path::new(path),
